@@ -255,6 +255,8 @@ window.EN_PAGE = [
 ['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
 ['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
 ['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
+['Semaine', 'Week'], ['Dimanche à samedi', 'Sunday to Saturday'], ['Lundi à dimanche', 'Monday to Sunday'],
+['Samedi à vendredi', 'Saturday to Friday'], ['Afficher les périodes', 'Show periods'],
 ];
 </script>
 <!-- EN:fin -->
@@ -320,6 +322,11 @@ window.EN_PAGE = [
   .feuille.mois td.cg .t { color: #5f6368; }
   .feuille.mois td .f { font-size: .95em; margin-top: .25em; color: #c62828; font-weight: 600; }
   .feuille.mois td.fe { box-shadow: inset 0 0 0 2px #c62828; }
+  .feuille td.np { position: relative; }
+  .feuille td.np::before { content: ''; position: absolute; left: 0; top: 0; border-top: .9em solid #188038; border-right: .9em solid transparent; }
+  .feuille i.np { position: relative; background: #fff; }
+  .feuille i.np::before { content: ''; position: absolute; left: 0; top: 0; border-top: .6em solid #188038; border-right: .6em solid transparent; }
+  .feuille.mois td .p { font-size: .95em; margin-top: .25em; color: #188038; font-weight: 600; }
   .feuille .pied .leg { margin: .5em 0 0; }
   .feuille .avert { color: #5f6368; font-size: .88em; margin: .7em 0 0; }
 </style>
@@ -337,6 +344,12 @@ window.EN_PAGE = [
       <label><input type="radio" name="fmt" value="an" checked> Une page pour l'année</label>
       <label><input type="radio" name="fmt" value="mois"> Une page par mois</label>
     </span>
+    <label>Semaine <select id="sem">
+      <option value="0">Dimanche à samedi</option>
+      <option value="1">Lundi à dimanche</option>
+      <option value="6">Samedi à vendredi</option>
+    </select></label>
+    <label><input type="checkbox" id="per"> Afficher les périodes</label>
     <button class="go" id="imprimer" type="button" disabled>🖨 Imprimer</button>
   </div>
   <div class="aide">Projection du cycle 5-4 de l'équipe de la personne, avec les fériés et les congés confirmés. L'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d'équipe.</div>
@@ -363,29 +376,33 @@ const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;'
 const L = (fr, en) => (window.LANG === 'en' ? en : fr);
 
 // ---- the sheets: [{ html, nom }] — one for the year, or one per month
-function feuilles(w, an, format) {
+// sem: the weekday of the first column (0 Sunday, 1 Monday, 6 Saturday); per: mark each new 63-day period
+// (from the start of the current Autobid period, DATA.debut: same dates as the Autobid)
+function feuilles(w, an, format, sem = 0, per = false) {
   const g = DATA.gens.find(x => x[0] === w); if (!g) return [];
   const k = g[1], cg = (DATA.conges || []).filter(c => c[0] === w);
   const enConge = d => cg.some(([, a, b]) => (!a || d >= a) && (!b || d <= b));
   const etat = d => (enConge(d) ? 'cg' : travaille(k, jourDe(d)) ? 'tr' : 'off');
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const nomMois = m => cap(fmt(`${an}-${pad(m + 1)}-01`, { month: 'long' }));
-  const jours = [...Array(7)].map((_, i) => fmt(addDays('2026-11-29', i), { weekday: format === 'an' ? 'narrow' : 'long' }));
+  const jours = [...Array(7)].map((_, i) => fmt(addDays('2026-11-29', sem + i), { weekday: format === 'an' ? 'narrow' : 'long' }));
+  const nouvPer = d => per && ((diff(d, DATA.debut) % 63) + 63) % 63 === 0;
   let trav = 0, fer = 0;
   const grille = m => {
     const d1 = `${an}-${pad(m + 1)}-01`, fin = addDays(m === 11 ? `${an + 1}-01-01` : `${an}-${pad(m + 2)}-01`, -1);
-    let d = addDays(d1, -toUTC(d1).getUTCDay()), h = '', rangs = 0;
+    let d = addDays(d1, -((toUTC(d1).getUTCDay() - sem + 7) % 7)), h = '', rangs = 0;
     while (d <= fin) {
       h += '<tr>'; rangs++;
       for (let i = 0; i < 7; i++, d = addDays(d, 1)) {
         if (d < d1 || d > fin) { h += '<td class="vide"></td>'; continue; }
-        const e = etat(d), f = FERIES[d], nf = f ? escH(T(f)) : '';
+        const e = etat(d), f = FERIES[d], nf = f ? escH(T(f)) : '', np = nouvPer(d);
         if (e === 'tr') { trav++; if (f) fer++; }
+        const cls = `${e}${f ? ' fe' : ''}${np ? ' np' : ''}`, bulle = [nf, np ? L('Nouvelle période', 'New period') : ''].filter(Boolean).join(' · ');
         h += format === 'an'
-          ? `<td class="${e}${f ? ' fe' : ''}"${f ? ` title="${nf}"` : ''}>${+d.slice(8)}</td>`
-          : `<td class="${e}${f ? ' fe' : ''}"><div class="n">${+d.slice(8)}</div>` +
+          ? `<td class="${cls}"${bulle ? ` title="${bulle}"` : ''}>${+d.slice(8)}</td>`
+          : `<td class="${cls}"><div class="n">${+d.slice(8)}</div>` +
             (e === 'tr' ? `<div class="t">${L('Travail', 'Work')}</div>` : e === 'cg' ? `<div class="t">${L('En congé', 'On leave')}</div>` : '') +
-            (f ? `<div class="f">${nf}</div>` : '') + '</td>';
+            (f ? `<div class="f">${nf}</div>` : '') + (np ? `<div class="p">${L('Nouvelle période', 'New period')}</div>` : '') + '</td>';
       }
       h += '</tr>';
     }
@@ -395,7 +412,8 @@ function feuilles(w, an, format) {
   const mois = [...Array(12)].map((_, m) => ({ nom: nomMois(m), g: grille(m) }));
   const legende = `<div class="leg"><span><i class="tr"></i>${L('Travail', 'Work')}</span><span><i class="off"></i>${L('Congé (cycle 5-4)', 'Day off (5-4 cycle)')}</span>` +
     (cg.length ? `<span><i class="cg"></i>${L('En congé', 'On leave')}</span>` : '') +
-    `<span><i class="fe"></i>${L('Férié payé 1,5x', 'Paid holiday (1.5x)')}</span></div>`;
+    `<span><i class="fe"></i>${L('Férié payé 1,5x', 'Paid holiday (1.5x)')}</span>` +
+    (per ? `<span><i class="np"></i>${L('Nouvelle période (aux 63 jours)', 'New period (every 63 days)')}</span>` : '') + '</div>';
   const quand = DATA.at || '?';
   const avert = `<p class="avert">${escH(L(`Projection du cycle 5-4 : l'horaire réel (ESS) peut être différent (OT, échanges, vacances, changement d'équipe). Équipes du ${quand}.`,
     `Projected 5-4 cycle: the real schedule (ESS) can differ (OT, trades, vacation, team changes). Teams as of ${quand}.`))}</p>`;
@@ -411,7 +429,8 @@ function feuilles(w, an, format) {
 
 // ---- form + preview
 const $ = id => document.getElementById(id);
-const choix = () => ({ w: $('ini').value, an: +$('an').value, format: (document.querySelector('input[name="fmt"]:checked') || {}).value || 'an' });
+const choix = () => ({ w: $('ini').value, an: +$('an').value, format: (document.querySelector('input[name="fmt"]:checked') || {}).value || 'an',
+                       sem: +$('sem').value || 0, per: $('per').checked });
 function remplir() {
   const garde = $('ini').value || window.MOI_URL || mem.get('ini') || '';
   $('ini').innerHTML = `<option value="">${L('— choisir —', '— choose —')}</option>` + DATA.gens.map(g => g[0]).sort()
@@ -422,11 +441,11 @@ function remplir() {
   }
 }
 function apercu() {
-  const { w, an, format } = choix(), box = $('apercu');
+  const { w, an, format, sem, per } = choix(), box = $('apercu');
   $('imprimer').disabled = !(DATA && w);
   if (!DATA) { box.innerHTML = `<div class="msg">${L('Chargement des équipes…', 'Loading the teams…')}</div>`; return; }
   if (!w) { box.innerHTML = `<div class="msg">${L('Choisis des initiales pour voir l\'aperçu.', 'Choose initials to see the preview.')}</div>`; return; }
-  const fs = feuilles(w, an, format);
+  const fs = feuilles(w, an, format, sem, per);
   if (page >= fs.length) page = 0;
   const nav = fs.length > 1 ? `<div class="nav"><button type="button" id="pPrec" aria-label="${L('Mois précédent', 'Previous month')}"${page ? '' : ' disabled'}>‹</button>` +
     `<span>${escH(fs[page].nom)} · ${L(`page ${page + 1} de ${fs.length}`, `page ${page + 1} of ${fs.length}`)}</span>` +
@@ -442,8 +461,8 @@ function ajuster() {
   f.style.fontSize = Math.min(12, w / (f.classList.contains('an') ? 68 : 88)) + 'px';
 }
 function imprimer() {
-  const { w, an, format } = choix(); if (!w || !DATA) return;
-  const fs = feuilles(w, an, format), titre = L(`Calendrier 5-4 de ${w} — ${an}`, `${w}'s 5-4 calendar — ${an}`);
+  const { w, an, format, sem, per } = choix(); if (!w || !DATA) return;
+  const fs = feuilles(w, an, format, sem, per), titre = L(`Calendrier 5-4 de ${w} — ${an}`, `${w}'s 5-4 calendar — ${an}`);
   const html = `<!doctype html><html lang="${window.LANG === 'en' ? 'en' : 'fr'}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${escH(titre)}</title><style>` +
     `@page { size: letter ${format === 'an' ? 'portrait' : 'landscape'}; margin: 10mm; }
@@ -472,6 +491,10 @@ function imprimer() {
 $('ini').onchange = () => { mem.set('ini', $('ini').value); apercu(); };
 $('an').onchange = () => { page = 0; apercu(); };
 document.querySelectorAll('input[name="fmt"]').forEach(r => { r.onchange = () => { page = 0; apercu(); }; });
+$('sem').onchange = () => { mem.set('sem', $('sem').value); apercu(); };
+$('per').onchange = () => { mem.set('per', $('per').checked ? '1' : ''); apercu(); };
+if (/^[016]$/.test(mem.get('sem') || '')) $('sem').value = mem.get('sem');
+$('per').checked = mem.get('per') === '1';
 $('imprimer').onclick = imprimer;
 let largeur = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== largeur) { largeur = innerWidth; ajuster(); } });

@@ -13,3 +13,5 @@
 ['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
 ['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
 ['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
+['Semaine', 'Week'], ['Dimanche à samedi', 'Sunday to Saturday'], ['Lundi à dimanche', 'Monday to Sunday'],
+['Samedi à vendredi', 'Saturday to Friday'], ['Afficher les périodes', 'Show periods'],
