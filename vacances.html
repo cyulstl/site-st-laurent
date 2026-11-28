@@ -399,7 +399,7 @@ window.EN_PAGE = [
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); }
   button, select, input, textarea { font: inherit; color: inherit; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 12px 16px 4px; }
   header h1 { margin: 0; font-size: 18px; font-weight: 500; color: #202124; }
   .etat { margin-left: auto; font-size: 12px; color: var(--muted); }
   .etat button { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0 0 0 6px; }
@@ -490,7 +490,7 @@ window.EN_PAGE = [
   .dem h2 { font-size: 16px; font-weight: 500; color: #202124; margin: 0 0 6px; }
   .dem .aide { font-size: 13px; color: var(--muted); line-height: 1.5; }
   .regle-d { margin-top: 6px; }
-  .anciens { margin: 2px 16px 6px; font-size: 13px; color: var(--muted); }
+  .anciens { margin: 0; padding: 0 16px 10px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }   /* under the title, inside the title block */
   .anciens summary { cursor: pointer; width: max-content; }
   .anciens summary:hover { color: var(--accent); }
   .anciens[open] summary { margin-bottom: 4px; }
@@ -570,16 +570,16 @@ window.EN_PAGE = [
   <h1>Vacances — sélection</h1>
   <span class="etat" id="etat">Chargement…</span>
 </header>
+<details class="anciens">
+  <summary>Bids des années précédentes</summary>
+  <div>Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.
+    <a href="https://www.dropbox.com/scl/fo/j67q9bx3tr65454qut28y/AJEoFlUikVRfWraAj0wpvrg?rlkey=s45jsiptdktun1oxi6zh9lalq&amp;dl=0" target="_blank" rel="noopener">Ouvrir le dossier ↗</a></div>
+</details>
 <div class="barre">
   <div class="onglets" id="onglets"></div>
   <label class="moi">Je suis : <select id="moi"><option value="">—</option></select></label>
   <button class="plein" id="bPlein" hidden title="Ouvrir la sélection dans un nouvel onglet, sur toute la largeur de l'écran">&#10530; Plein écran</button>
 </div>
-<details class="anciens">
-  <summary>Bids des années précédentes</summary>
-  <div>Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.
-    <a href="https://www.dropbox.com/scl/fo/j67q9bx3tr65454qut28y/AJEoFlUikVRfWraAj0wpvrg?rlkey=s45jsiptdktun1oxi6zh9lalq&amp;st=ss35shtr&amp;dl=0" target="_blank" rel="noopener">Ouvrir le dossier ↗</a></div>
-</details>
 <div id="tour"></div>
 <div class="modebar" id="modebar" hidden></div>
 <div class="mois" id="mois"></div>
