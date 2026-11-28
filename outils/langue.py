@@ -6,7 +6,7 @@ bloc = open(os.path.join(R, 'outils/langue.html'), encoding='utf-8').read().stri
 PAGES = {  # page: English lists (in order; later entries win)
   'equipes54.html': ['equipes54'], 'conges.html': ['conges'], 'heures_ot.html': ['heures_ot'],
   'echanges.html': ['echanges'], 'comp.html': ['echanges', 'comp'], 'vacances.html': ['vacances'],
-  'horaire_equipe.html': ['horaire_equipe'], 'plan.html': ['horaire_equipe'],
+  'horaire_equipe.html': ['horaire_equipe'], 'plan.html': ['horaire_equipe'], 'calendrier.html': ['calendrier'],
 }
 seul = sys.argv[1:]
 for page, listes in PAGES.items():

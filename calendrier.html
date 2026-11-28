@@ -1,0 +1,512 @@
+<!-- Calendrier 5-4 à imprimer — page du site (élément HTML de la page Wix, chargé par chargeur_calendrier.html).
+     On choisit des initiales, une année et un format (une page pour l'année ou une page par mois) : l'aperçu
+     s'affiche tout de suite, et « Imprimer » ouvre un nouvel onglet prêt à imprimer (ou à enregistrer en PDF).
+     Travail = les 5 jours de l'équipe de la personne dans chaque cycle de 9 jours (onglet « Cycles 5-4 » du fichier
+     Horaire) ; en congé = un congé confirmé (onglet « Congés ») ; fériés = Setup D:E de l'Admin. Worksheet.
+     C'est une projection : l'horaire réel (ESS) peut être différent. -->
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendrier 5-4 — St-Laurent</title>
+<!-- LANGUE:debut — FR/EN switch, the same block in every page (source: outils/langue.html, copied in by outils/langue.py).
+     The page stays written in French; in English, every piece of text shown is looked up in the page's list
+     (window.EN_PAGE, just below this block) and replaced. {x} in a list entry = a part that changes (number, initials,
+     date…), carried over to the English: {ini…} = initials only, {n…} = a number only, any other name = any text. Dates use LOC() ('fr-CA' / 'en-CA'). The choice is kept on the device;
+     …&lang=en in the link (texts and emails to a person set to English) opens the page in English. -->
+<style>
+  #stlLang { position: absolute; top: 6px; right: 8px; z-index: 60; display: flex; border: 1px solid #dadce0; border-radius: 14px;
+             overflow: hidden; background: #fff; font: 600 11.5px/1 Roboto, "Segoe UI", Arial, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  #stlLang button { border: 0; background: none; margin: 0; padding: 5px 8px; cursor: pointer; color: #5f6368; font: inherit; letter-spacing: .03em; }
+  #stlLang button.on { background: #1a73e8; color: #fff; cursor: default; }
+  #stlLang button:not(.on):hover { background: #f1f3f4; }
+  #stlLang.dans { position: static; flex: none; align-self: center; margin-left: 6px; box-shadow: none; }
+  #stlLang.rangee { position: relative; top: 0; right: 0; width: max-content; margin: 6px 8px 2px auto; box-shadow: none; }
+  @media (max-width: 760px) {   /* phones: right end of the title row; the status line goes under it */
+    [data-langue-ici] > #stlLang.dans { order: 2; margin-left: auto; }
+    [data-langue-ici] > .etat { order: 3; }
+  }
+  @media print { #stlLang { display: none; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  var K = 'stl.lang';
+  function lsGet() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+  function lsSet(v) { try { localStorage.setItem(K, v); } catch (e) { /* no storage: this visit only */ } }
+  var q = null;
+  try { q = window.LANG_URL || new URLSearchParams(location.search).get('lang'); } catch (e) { /* none */ }
+  if (q === 'en' || q === 'fr') lsSet(q);
+  window.LANG = q === 'en' || q === 'fr' ? q : lsGet() === 'en' ? 'en' : 'fr';
+  window.LOC = function () { return window.LANG === 'en' ? 'en-CA' : 'fr-CA'; };
+  document.documentElement.lang = window.LANG;
+
+  // ---- the list: exact sentences, sentences with {parts}, and phrases also replaced inside longer text
+  var COMMUN = [
+    ['Aujourd\'hui', 'Today'], ['Chargement…', 'Loading…'], ['Fermer', 'Close'], ['Annuler', 'Cancel'], ['oui', 'yes'], ['non', 'no'],
+    ['Contrôleurs', 'Controllers'], ['Superviseurs', 'Supervisors'], ['Contrôleur', 'Controller'], ['Superviseur', 'Supervisor'],
+  ];
+  var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var norm = function (s) { return String(s).replace(/\s+/g, ' ').trim(); };
+  var exact, pats, phrMap, phrRe, memo, nLu = -1;
+  function compiler() {
+    nLu = (window.EN_PAGE || []).length;
+    exact = new Map(); pats = []; phrMap = new Map(); memo = new Map();
+    COMMUN.concat(window.EN_PAGE || []).forEach(function (e) {
+      var k = norm(e[0]), en = e[1];
+      if (/\{\w+\}/.test(k)) {
+        var noms = [];
+        var src = k.split(/(\{\w+\})/).map(function (p) {
+          var m = /^\{(\w+)\}$/.exec(p);
+          if (m) { noms.push(m[1]); return /^ini/.test(m[1]) ? '([A-Z]{2,3})' : /^n\d*$/.test(m[1]) ? '([-+−]?\\d+(?:[.,]\\d+)?)' : '([\\s\\S]+?)'; }
+          return esc(p);
+        }).join('');
+        pats.push({ re: new RegExp('^' + src + '$'), noms: noms, en: en, poids: k.replace(/\{\w+\}/g, '').length });
+      } else {
+        exact.set(k, en);
+        if (k.indexOf(' ') > 0 && k.length >= 6) phrMap.set(k, en);
+      }
+    });
+    pats.sort(function (a, b) { return b.poids - a.poids; });
+    var ph = Array.from(phrMap.keys()).sort(function (a, b) { return b.length - a.length; }).map(esc);
+    phrRe = ph.length ? new RegExp('(^|[^0-9A-Za-zÀ-ÿ_])(' + ph.join('|') + ')(?=$|[^0-9A-Za-zÀ-ÿ_])', 'g') : null;
+  }
+  // French day and month names inside a changing part (dates written by the server): replaced word for word
+  var DATES = { 'dim.': 'Sun', 'lun.': 'Mon', 'mar.': 'Tue', 'mer.': 'Wed', 'jeu.': 'Thu', 'ven.': 'Fri', 'sam.': 'Sat',
+    dimanche: 'Sunday', lundi: 'Monday', mardi: 'Tuesday', mercredi: 'Wednesday', jeudi: 'Thursday', vendredi: 'Friday', samedi: 'Saturday',
+    'janv.': 'Jan', 'févr.': 'Feb', mars: 'Mar', 'avr.': 'Apr', mai: 'May', juin: 'Jun', 'juil.': 'Jul', 'août': 'Aug', 'sept.': 'Sep',
+    'oct.': 'Oct', 'nov.': 'Nov', 'déc.': 'Dec', janvier: 'January', 'février': 'February', avril: 'April', juillet: 'July',
+    septembre: 'September', octobre: 'October', novembre: 'November', 'décembre': 'December' };
+  var dateRe = new RegExp('(^|[^0-9A-Za-zÀ-ÿ_.])(' + Object.keys(DATES).sort(function (a, b) { return b.length - a.length; }).map(esc).join('|') +
+    ')(?=$|[^0-9A-Za-zÀ-ÿ_])', 'g');
+  function part(v, n) {                 // one changing part: its own translation, else each « ; » item, else dates only
+    if (n >= 3) return v;
+    var t = trad(v, n + 1);
+    if (t != null) return t;
+    if (v.indexOf(' ; ') > 0) return v.split(' ; ').map(function (x) { return part(x, n); }).join('; ');
+    return v.replace(dateRe, function (x, a, b) { return a + DATES[b]; });
+  }
+  function trad(s, n) {
+    if (!exact || nLu !== (window.EN_PAGE || []).length) compiler();
+    var k = norm(s);
+    if (k === ':' && /^\s/.test(s)) return ':' + /\s*$/.exec(s)[0];      // « Mise à jour : » → « Update: »
+    if (!k || !/[A-Za-zÀ-ÿ]/.test(k)) return null;
+    var r;
+    if (!n && memo.has(k)) r = memo.get(k);
+    else {
+      r = exact.get(k);
+      if (r === undefined) for (var i = 0; i < pats.length; i++) {
+        var p = pats[i], m = p.re.exec(k);
+        if (!m) continue;
+        r = p.en.replace(/\{(\w+)\}/g, function (x, nom) {
+          var j = p.noms.indexOf(nom);
+          return j < 0 ? x : part(m[j + 1], n);
+        });
+        break;
+      }
+      if (r === undefined && phrRe && /[a-zà-ÿ]/.test(k)) {
+        var chg = false;
+        var t2 = k.replace(phrRe, function (x, a, b) { chg = true; return a + phrMap.get(b); });
+        if (chg) r = t2;
+      }
+      if (r === undefined) r = null;
+      if (!n) memo.set(k, r);
+    }
+    if (r == null) return null;
+    var deb = /^\s*/.exec(s)[0];
+    if (/^[:;!?]/.test(r)) deb = '';                       // French space before « : » — none in English
+    return deb + r + /\s*$/.exec(s)[0];
+  }
+  // for code that needs a sentence outside the page (a dialog, the tab title): T('…') gives it in the current language
+  window.T = function (s) { if (window.LANG !== 'en') return s; var t = trad(s, 0); return t == null ? s : t; };
+
+  // ---- the page: every text and a few attributes; never what people type, nor marked parts (data-notr)
+  var ORIG = new WeakMap(), AORIG = new WeakMap();
+  var ATTR = ['title', 'placeholder', 'aria-label', 'alt'];
+  var SAUTE = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
+  var bouton = function (el) { return el.tagName === 'INPUT' && /^(button|submit|reset)$/i.test(el.type); };
+  function saute(el) {
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) if (SAUTE.test(e.tagName) || e.hasAttribute('data-notr') || e.isContentEditable) return true;
+    return false;
+  }
+  function texte(nd) {
+    var v = nd.nodeValue, o = ORIG.get(nd);
+    if (o && v === o[1]) return;
+    var en = trad(v, 0);
+    if (en == null || en === v) { if (o) ORIG.delete(nd); return; }
+    ORIG.set(nd, [v, en]); nd.nodeValue = en;
+  }
+  function un(el, a) {
+    var v = el.getAttribute(a);
+    if (v == null) return;
+    var m = AORIG.get(el), o = m && m[a];
+    if (o && v === o[1]) return;
+    var en = trad(v, 0);
+    if (en == null || en === v) return;
+    if (!m) AORIG.set(el, m = {});
+    m[a] = [v, en]; el.setAttribute(a, en);
+  }
+  function attrs(el) {
+    for (var i = 0; i < ATTR.length; i++) if (el.hasAttribute(ATTR[i])) un(el, ATTR[i]);
+    if (bouton(el)) un(el, 'value');
+  }
+  function parcourir(r) {
+    if (!r) return;
+    if (r.nodeType === 3) { if (!saute(r.parentElement)) texte(r); return; }
+    if (r.nodeType !== 1) return;
+    if (saute(r)) { if (r.tagName === 'TEXTAREA' && !saute(r.parentElement)) attrs(r); return; }
+    attrs(r);
+    var w = document.createTreeWalker(r, 5, { acceptNode: function (n) {
+      if (n.nodeType !== 1 || !(SAUTE.test(n.tagName) || n.hasAttribute('data-notr') || n.isContentEditable)) return 1;
+      if (n.tagName === 'TEXTAREA' && !n.hasAttribute('data-notr')) attrs(n);       // its placeholder, never what's typed
+      return 2; } });
+    for (var n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) texte(n); else attrs(n); }
+  }
+  function remettre() {
+    var w = document.createTreeWalker(document.documentElement, 5);
+    for (var n = w.currentNode; n; n = w.nextNode()) {
+      if (n.nodeType === 3) { var o = ORIG.get(n); if (o) { if (n.nodeValue === o[1]) n.nodeValue = o[0]; ORIG.delete(n); } }
+      else { var m = AORIG.get(n); if (m) { for (var a in m) if (n.getAttribute(a) === m[a][1]) n.setAttribute(a, m[a][0]); AORIG.delete(n); } }
+    }
+  }
+  new MutationObserver(function (ms) {
+    if (window.LANG !== 'en') return;
+    ms.forEach(function (m) {
+      if (m.type === 'childList') m.addedNodes.forEach(parcourir);
+      else if (m.type === 'characterData') { if (!saute(m.target.parentElement)) texte(m.target); }
+      else if (m.target.nodeType === 1 && !saute(m.target.parentElement) && !/^(SCRIPT|STYLE)$/.test(m.target.tagName) &&
+        (m.attributeName !== 'value' || bouton(m.target))) un(m.target, m.attributeName);
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true,
+    attributeFilter: ATTR.concat('value') });
+
+  // ---- the switch, upper right
+  function maj() {
+    var d = document.getElementById('stlLang');
+    if (d) Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-l') === window.LANG); });
+  }
+  function poser(l) {
+    if (l === window.LANG) return;
+    window.LANG = l; lsSet(l); document.documentElement.lang = l; maj();
+    if (l === 'fr') remettre();
+    try { if (typeof window.surLangue === 'function') window.surLangue(l); } catch (e) { console.log('surLangue : ' + e); }
+    if (l === 'en') parcourir(document.documentElement);
+  }
+  window.poserLangue = poser;
+  // the page's HTML in French (for « Plein écran », which writes the page into a new tab: it then shows in the chosen language)
+  window.htmlFr = function () {
+    if (window.LANG !== 'en') return document.documentElement.outerHTML;
+    remettre();
+    var h = document.documentElement.outerHTML;
+    parcourir(document.documentElement);
+    return h;
+  };
+  function boutons() {
+    if (document.getElementById('stlLang') || !document.body) return;
+    var d = document.createElement('div');
+    d.id = 'stlLang'; d.setAttribute('data-notr', ''); d.setAttribute('translate', 'no');
+    d.innerHTML = '<button type="button" data-l="fr" title="Français">FR</button><button type="button" data-l="en" title="English">EN</button>';
+    d.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) poser(b.getAttribute('data-l')); });
+    var ici = document.querySelector('[data-langue-ici]');     // the page's own header row, if it has one (and it's shown)
+    if (ici && !ici.getClientRects().length) ici = null;
+    if (ici) { d.className = 'dans'; ici.appendChild(d); }
+    else { d.className = 'rangee'; document.body.insertBefore(d, document.body.firstChild); }   // a thin row of its own, upper right
+    maj();
+  }
+  function init() { boutons(); if (window.LANG === 'en') parcourir(document.documentElement); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<!-- LANGUE:fin -->
+<!-- EN:debut — the English of this page (source: outils/en/) -->
+<script>
+window.EN_PAGE = [
+// shared by every page
+['En test', 'Testing'],
+[': cette page est encore en développement. Vérifie avant de t\'y fier et signale tout problème à UK.', ': this page is still being developed. Double-check before relying on it, and report any problem to UK.'],
+['Données d\'exemple', 'Sample data'],
+['Mis à jour {d}', 'Updated {d}'], ['Mis à jour', 'Updated'], ['Mis à jour : {d}', 'Updated: {d}'],
+['Envoyer', 'Send'], ['Envoi…', 'Sending…'], ['— choisir —', '— choose —'], ['Initiales', 'Initials'],
+['Trop de demandes pour le moment : réessaie dans une heure.', 'Too many requests right now: try again in an hour.'],
+['Envoi impossible pour le moment. Réessaie dans quelques minutes.', 'Can\'t send right now. Try again in a few minutes.'],
+['Initiales inconnues.', 'Unknown initials.'],
+// leave types (from the sheet)
+['Congé', 'Leave'], ['congé', 'leave'], ['Autofinancé', 'Self-funded leave'], ['Parental', 'Parental leave'], ['Formation / affectation', 'Training / assignment'],
+['Sans solde', 'Unpaid leave'], ['Retraite / départ', 'Retirement / departure'], ['Fin de contrat', 'End of contract'],
+['Congé prolongé', 'Extended leave'], ['Autre', 'Other'], ['Maladie', 'Sick leave'],
+// paid holidays (Setup tab)
+['Jour de l\'An', 'New Year\'s Day'], ['Vendredi saint', 'Good Friday'], ['Lundi de Pâques', 'Easter Monday'], ['Fête de la Reine', 'Victoria Day'],
+['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
+['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
+['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
+// calendrier.html — printable 5-4 calendar (the sheets themselves are written in both languages by the page)
+['Calendrier 5-4 — St-Laurent', '5-4 calendar — St-Laurent'],
+['Calendrier 5-4 à imprimer', 'Printable 5-4 calendar'],
+['Chargement des équipes…', 'Loading the teams…'],
+['Initiales', 'Initials'], ['Année', 'Year'], ['— choisir —', '— choose —'],
+['Une page pour l\'année', 'One page for the year'], ['Une page par mois', 'One page per month'],
+['🖨 Imprimer', '🖨 Print'], ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
+['Projection du cycle 5-4 de l\'équipe de la personne, avec les fériés et les congés confirmés. L\'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d\'équipe.',
+ 'Projection of the person\'s team 5-4 cycle, with paid holidays and confirmed leave. The real schedule (ESS) can differ: OT, trades, vacation, team changes.'],
+['Équipes du {d}', 'Teams as of {d}'],
+// paid holidays (Setup tab)
+['Jour de l\'An', 'New Year\'s Day'], ['Vendredi saint', 'Good Friday'], ['Lundi de Pâques', 'Easter Monday'], ['Fête de la Reine', 'Victoria Day'],
+['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
+['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
+['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
+];
+</script>
+<!-- EN:fin -->
+<style>
+  :root { --fg: #3c4043; --muted: #5f6368; --line: #dadce0; --soft: #f1f3f4; --accent: #1a73e8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+  body { font: 14px/1.4 Roboto, "Segoe UI", Arial, sans-serif; color: var(--fg); padding: 4px; }
+  .carte { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .barre h1 { font-size: 18px; font-weight: 500; margin: 0; }
+  .barre .etat { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 16px 6px; }
+  .form label { display: inline-flex; align-items: center; gap: 6px; }
+  .form select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .form .fmt { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+  .form .go { margin-left: auto; border: 0; background: var(--accent); color: #fff; border-radius: 18px; padding: 7px 18px;
+              cursor: pointer; font: inherit; font-weight: 500; }
+  .form .go:disabled { opacity: .45; cursor: default; }
+  .aide { padding: 0 16px 10px; color: var(--muted); font-size: 12.5px; }
+  .apercu { background: #e8eaed; padding: 16px; border-top: 1px solid var(--line); }
+  .apercu .msg { color: var(--muted); text-align: center; padding: 40px 10px; }
+  .apercu .feuille { margin: 0 auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  .nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+  .nav button { border: 1px solid var(--line); background: #fff; border-radius: 16px; width: 34px; padding: 3px 0; cursor: pointer;
+                font: inherit; font-size: 16px; color: var(--fg); }
+  .nav button:disabled { opacity: .4; cursor: default; }
+  @media (max-width: 640px) {
+    body { padding: 0; }
+    .form .go { margin-left: 0; width: 100%; }
+    .apercu { padding: 10px 6px; }
+  }
+</style>
+<style id="cssCal">
+  /* the calendar sheets: same rules in the preview and in the printed tab; sizes in em (the sheet's font size
+     sets the scale: 12 px when printed, smaller to fit the preview) */
+  .feuille { background: #fff; color: #202124; font-family: Roboto, "Segoe UI", Arial, sans-serif; line-height: 1.3; }
+  .feuille * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .feuille.an { width: 68em; min-height: 88em; padding: 3em; }
+  .feuille.mois { width: 88em; min-height: 68em; padding: 3em; }
+  .feuille h1 { font-size: 1.65em; font-weight: 600; margin: 0 0 .15em; }
+  .feuille h1 span { font-weight: 400; color: #5f6368; font-size: .8em; }
+  .feuille .sous { color: #5f6368; font-size: 1.05em; margin-bottom: .4em; }
+  .feuille .leg { display: flex; flex-wrap: wrap; gap: .3em 1.4em; font-size: .95em; color: #3c4043; margin: .5em 0 1em; }
+  .feuille .leg i { display: inline-block; width: 1.25em; height: .95em; border: 1px solid #bdc1c6; border-radius: 2px;
+                    margin-right: .45em; vertical-align: -.1em; }
+  .feuille i.tr, .feuille td.tr { background: #c9dcfb; }
+  .feuille i.off, .feuille td.off { background: #fff; }
+  .feuille i.cg, .feuille td.cg { background: #e3e5e8; }
+  .feuille i.fe { background: #fff; border: 2px solid #c62828; }
+  .feuille .annee { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1em 1.3em; }
+  .feuille .mo h2 { font-size: 1.1em; font-weight: 600; margin: 0 0 .25em; }
+  .feuille table.m { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .feuille.an table.m th { font-size: .8em; color: #5f6368; font-weight: 500; padding: .1em 0; }
+  .feuille.an table.m td { height: 2.3em; text-align: center; font-size: .95em; border: 1px solid #e3e5e8; }
+  .feuille.an table.m td.fe { box-shadow: inset 0 0 0 2px #c62828; font-weight: 700; color: #c62828; }
+  .feuille td.vide { background: #fff; border-color: transparent !important; }
+  .feuille.mois table.m { margin-top: .7em; }
+  .feuille.mois table.m th { font-size: 1em; color: #5f6368; font-weight: 500; padding: .35em 0; border-bottom: 1px solid #dadce0; }
+  .feuille.mois table.m td { vertical-align: top; padding: .35em .5em; border: 1px solid #dadce0; height: var(--h); }
+  .feuille.mois td .n { font-size: 1.15em; font-weight: 600; }
+  .feuille.mois td .t { font-size: 1em; margin-top: .25em; color: #174ea6; font-weight: 500; }
+  .feuille.mois td.cg .t { color: #5f6368; }
+  .feuille.mois td .f { font-size: .95em; margin-top: .25em; color: #c62828; font-weight: 600; }
+  .feuille.mois td.fe { box-shadow: inset 0 0 0 2px #c62828; }
+  .feuille .pied .leg { margin: .5em 0 0; }
+  .feuille .avert { color: #5f6368; font-size: .88em; margin: .7em 0 0; }
+</style>
+</head>
+<body>
+<div class="carte">
+  <div class="barre" data-langue-ici>
+    <h1>Calendrier 5-4 à imprimer</h1>
+    <span class="etat" id="etat">Chargement des équipes…</span>
+  </div>
+  <div class="form">
+    <label>Initiales <select id="ini"><option value="">— choisir —</option></select></label>
+    <label>Année <select id="an"></select></label>
+    <span class="fmt">
+      <label><input type="radio" name="fmt" value="an" checked> Une page pour l'année</label>
+      <label><input type="radio" name="fmt" value="mois"> Une page par mois</label>
+    </span>
+    <button class="go" id="imprimer" type="button" disabled>🖨 Imprimer</button>
+  </div>
+  <div class="aide">Projection du cycle 5-4 de l'équipe de la personne, avec les fériés et les congés confirmés. L'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d'équipe.</div>
+  <div class="apercu" id="apercu" data-notr><div class="msg">Choisis des initiales pour voir l'aperçu.</div></div>
+</div>
+<script>
+const CONFIG = {
+  url: 'https://script.google.com/macros/s/AKfycbzlun0DaIaOlLTwCVXApc4tv6pAecIiLJsfTHMK8mpsCSw0njNe87POvAsIJCePo1Ot/exec',
+};
+const mem = { get(k) { try { return localStorage.getItem('stl.cal.' + k); } catch (e) { return null; } },
+              set(k, v) { try { localStorage.setItem('stl.cal.' + k, v); } catch (e) { /* this visit only */ } } };
+let DATA = null, FERIES = {}, live = false, page = 0;    // page: the month shown in the « une page par mois » preview
+
+// ---- dates (YYYY-MM-DD, no time zone surprises)
+const pad = n => String(n).padStart(2, '0');
+const toUTC = d => new Date(d + 'T00:00:00Z');
+const iso = t => t.toISOString().slice(0, 10);
+const addDays = (d, n) => iso(new Date(toUTC(d).getTime() + n * 864e5));
+const diff = (a, b) => Math.round((toUTC(a) - toUTC(b)) / 864e5);
+const fmt = (d, o) => toUTC(d).toLocaleDateString(LOC(), Object.assign({ timeZone: 'UTC' }, o));
+const jourDe = d => ((diff(d, DATA.debut) % 9) + 9) % 9 + 1;                 // 1…9 in the 5-4 cycle
+const travaille = (k, j) => ((j - k + 9) % 9) < 5;                            // team k works cycle days k … k+4
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const L = (fr, en) => (window.LANG === 'en' ? en : fr);
+
+// ---- the sheets: [{ html, nom }] — one for the year, or one per month
+function feuilles(w, an, format) {
+  const g = DATA.gens.find(x => x[0] === w); if (!g) return [];
+  const k = g[1], cg = (DATA.conges || []).filter(c => c[0] === w);
+  const enConge = d => cg.some(([, a, b]) => (!a || d >= a) && (!b || d <= b));
+  const etat = d => (enConge(d) ? 'cg' : travaille(k, jourDe(d)) ? 'tr' : 'off');
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const nomMois = m => cap(fmt(`${an}-${pad(m + 1)}-01`, { month: 'long' }));
+  const jours = [...Array(7)].map((_, i) => fmt(addDays('2026-11-29', i), { weekday: format === 'an' ? 'narrow' : 'long' }));
+  let trav = 0, fer = 0;
+  const grille = m => {
+    const d1 = `${an}-${pad(m + 1)}-01`, fin = addDays(m === 11 ? `${an + 1}-01-01` : `${an}-${pad(m + 2)}-01`, -1);
+    let d = addDays(d1, -toUTC(d1).getUTCDay()), h = '', rangs = 0;
+    while (d <= fin) {
+      h += '<tr>'; rangs++;
+      for (let i = 0; i < 7; i++, d = addDays(d, 1)) {
+        if (d < d1 || d > fin) { h += '<td class="vide"></td>'; continue; }
+        const e = etat(d), f = FERIES[d], nf = f ? escH(T(f)) : '';
+        if (e === 'tr') { trav++; if (f) fer++; }
+        h += format === 'an'
+          ? `<td class="${e}${f ? ' fe' : ''}"${f ? ` title="${nf}"` : ''}>${+d.slice(8)}</td>`
+          : `<td class="${e}${f ? ' fe' : ''}"><div class="n">${+d.slice(8)}</div>` +
+            (e === 'tr' ? `<div class="t">${L('Travail', 'Work')}</div>` : e === 'cg' ? `<div class="t">${L('En congé', 'On leave')}</div>` : '') +
+            (f ? `<div class="f">${nf}</div>` : '') + '</td>';
+      }
+      h += '</tr>';
+    }
+    const haut = format === 'an' ? '' : ` style="--h:${{ 4: 11.8, 5: 9.4, 6: 7.8 }[rangs] || 7.8}em"`;
+    return `<table class="m"${haut}><thead><tr>${jours.map(x => `<th>${escH(format === 'an' ? x : cap(x))}</th>`).join('')}</tr></thead><tbody>${h}</tbody></table>`;
+  };
+  const mois = [...Array(12)].map((_, m) => ({ nom: nomMois(m), g: grille(m) }));
+  const legende = `<div class="leg"><span><i class="tr"></i>${L('Travail', 'Work')}</span><span><i class="off"></i>${L('Congé (cycle 5-4)', 'Day off (5-4 cycle)')}</span>` +
+    (cg.length ? `<span><i class="cg"></i>${L('En congé', 'On leave')}</span>` : '') +
+    `<span><i class="fe"></i>${L('Férié payé 1,5x', 'Paid holiday (1.5x)')}</span></div>`;
+  const quand = DATA.at || '?';
+  const avert = `<p class="avert">${escH(L(`Projection du cycle 5-4 : l'horaire réel (ESS) peut être différent (OT, échanges, vacances, changement d'équipe). Équipes du ${quand}.`,
+    `Projected 5-4 cycle: the real schedule (ESS) can differ (OT, trades, vacation, team changes). Teams as of ${quand}.`))}</p>`;
+  if (format === 'an') {
+    const total = L(`${trav} jours de travail` + (fer ? ` (dont ${fer} férié${fer > 1 ? 's' : ''})` : ''), `${trav} work days` + (fer ? ` (${fer} on a holiday)` : ''));
+    return [{ nom: String(an), html: `<div class="feuille an"><h1>${escH(L(`Calendrier 5-4 de ${w} — ${an}`, `${w}'s 5-4 calendar — ${an}`))}</h1>` +
+      `<div class="sous">${escH(L(`Équipe ${k}`, `Team ${k}`))} · ${escH(total)}</div>${legende}` +
+      `<div class="annee">${mois.map(x => `<div class="mo"><h2>${escH(x.nom)}</h2>${x.g}</div>`).join('')}</div>${avert}</div>` }];
+  }
+  return mois.map(x => ({ nom: `${x.nom} ${an}`, html: `<div class="feuille mois"><h1>${escH(x.nom)} ${an} <span>· ${escH(w)} · ${escH(L(`Équipe ${k}`, `Team ${k}`))}</span></h1>` +
+    `${x.g}<div class="pied">${legende}${avert}</div></div>` }));
+}
+
+// ---- form + preview
+const $ = id => document.getElementById(id);
+const choix = () => ({ w: $('ini').value, an: +$('an').value, format: (document.querySelector('input[name="fmt"]:checked') || {}).value || 'an' });
+function remplir() {
+  const garde = $('ini').value || window.MOI_URL || mem.get('ini') || '';
+  $('ini').innerHTML = `<option value="">${L('— choisir —', '— choose —')}</option>` + DATA.gens.map(g => g[0]).sort()
+    .map(w => `<option value="${w}"${w === garde ? ' selected' : ''}>${w}</option>`).join('');
+  if (!$('an').options.length) {
+    const n = new Date(), y = n.getFullYear(), def = n.getMonth() >= 10 ? y + 1 : y;   // from November: next year
+    $('an').innerHTML = [y, y + 1, y + 2].map(a => `<option value="${a}"${a === def ? ' selected' : ''}>${a}</option>`).join('');
+  }
+}
+function apercu() {
+  const { w, an, format } = choix(), box = $('apercu');
+  $('imprimer').disabled = !(DATA && w);
+  if (!DATA) { box.innerHTML = `<div class="msg">${L('Chargement des équipes…', 'Loading the teams…')}</div>`; return; }
+  if (!w) { box.innerHTML = `<div class="msg">${L('Choisis des initiales pour voir l\'aperçu.', 'Choose initials to see the preview.')}</div>`; return; }
+  const fs = feuilles(w, an, format);
+  if (page >= fs.length) page = 0;
+  const nav = fs.length > 1 ? `<div class="nav"><button type="button" id="pPrec" aria-label="${L('Mois précédent', 'Previous month')}"${page ? '' : ' disabled'}>‹</button>` +
+    `<span>${escH(fs[page].nom)} · ${L(`page ${page + 1} de ${fs.length}`, `page ${page + 1} of ${fs.length}`)}</span>` +
+    `<button type="button" id="pSuiv" aria-label="${L('Mois suivant', 'Next month')}"${page < fs.length - 1 ? '' : ' disabled'}>›</button></div>` : '';
+  box.innerHTML = nav + fs[page].html;
+  ajuster();
+  if (fs.length > 1) { $('pPrec').onclick = () => { page--; apercu(); }; $('pSuiv').onclick = () => { page++; apercu(); }; }
+}
+// the sheet's font size so it fits the width (68 em for a portrait page, 88 em for a landscape one), at most 12 px
+function ajuster() {
+  const f = $('apercu').querySelector('.feuille'); if (!f) return;
+  const cs = getComputedStyle($('apercu')), w = $('apercu').clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  f.style.fontSize = Math.min(12, w / (f.classList.contains('an') ? 68 : 88)) + 'px';
+}
+function imprimer() {
+  const { w, an, format } = choix(); if (!w || !DATA) return;
+  const fs = feuilles(w, an, format), titre = L(`Calendrier 5-4 de ${w} — ${an}`, `${w}'s 5-4 calendar — ${an}`);
+  const html = `<!doctype html><html lang="${window.LANG === 'en' ? 'en' : 'fr'}"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${escH(titre)}</title><style>` +
+    `@page { size: letter ${format === 'an' ? 'portrait' : 'landscape'}; margin: 10mm; }
+     body { margin: 0; background: #e8eaed; }
+     .outils { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #fff; border-bottom: 1px solid #dadce0; z-index: 2; }
+     .outils button { border: 0; background: #1a73e8; color: #fff; border-radius: 16px; padding: 7px 18px; font: 14px Roboto, Arial, sans-serif; cursor: pointer; }
+     .outils button.sec { background: #fff; color: #1a73e8; border: 1px solid #dadce0; }
+     .feuille { margin: 14px auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); font-size: 12px; }
+     ${$('cssCal').textContent}
+     @media print {
+       body { background: #fff; }
+       .outils { display: none; }
+       .feuille, .feuille.an, .feuille.mois { margin: 0; padding: 0; box-shadow: none; width: auto; min-height: 0; break-inside: avoid; }
+       .feuille.an { font-size: 11.8px; }
+       .feuille.mois { font-size: 11.6px; break-after: page; }
+       .feuille.mois:last-of-type { break-after: auto; }
+     }` +
+    `</style></head><body><div class="outils"><button onclick="print()">🖨 ${L('Imprimer', 'Print')}</button>` +
+    `<button class="sec" onclick="close()">${L('Fermer', 'Close')}</button></div>${fs.map(f => f.html).join('')}` +
+    `<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
+  const t = window.open('', '_blank');
+  if (!t) { $('imprimer').textContent = L('Fenêtre bloquée par le navigateur', 'Window blocked by the browser'); return; }
+  try { t.document.open(); t.document.write(html); t.document.close(); }
+  catch (e) { t.location.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); }
+}
+$('ini').onchange = () => { mem.set('ini', $('ini').value); apercu(); };
+$('an').onchange = () => { page = 0; apercu(); };
+document.querySelectorAll('input[name="fmt"]').forEach(r => { r.onchange = () => { page = 0; apercu(); }; });
+$('imprimer').onclick = imprimer;
+let largeur = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== largeur) { largeur = innerWidth; ajuster(); } });
+window.surLangue = () => { if (DATA) { remplir(); } apercu(); };   // FR/EN switch: month names and words in the new language
+
+// ---- data: the teams (Cycles 5-4 + Congés) and the paid holidays, from the web app; the last copy is kept on the device
+function jsonp(u, ok, ko) {
+  fetch(u, { credentials: 'omit', cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(ok)
+    .catch(() => {
+      const cb = '__cal' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script');
+      const fin = () => { delete window[cb]; s.remove(); };
+      const t = setTimeout(() => { fin(); ko(); }, 20000);
+      window[cb] = d => { clearTimeout(t); fin(); ok(d); };
+      s.onerror = () => { clearTimeout(t); fin(); ko(); };
+      s.src = u + '&callback=' + cb; document.head.appendChild(s);
+    });
+}
+function recevoir(d, copie) {
+  if (!d || d.erreur || !Array.isArray(d.gens) || !d.debut) return false;
+  DATA = d; live = !copie;
+  if (!copie) mem.set('cycles', JSON.stringify(d));
+  $('etat').textContent = live ? L(`Équipes du ${d.at}`, `Teams as of ${d.at}`) : L('Copie gardée sur l\'appareil…', 'Copy kept on this device…');
+  remplir(); apercu();
+  return true;
+}
+try { const c = JSON.parse(mem.get('cycles') || 'null'); if (c) recevoir(c, true); } catch (e) { /* ignore */ }
+try { const f = JSON.parse(mem.get('feries') || 'null'); if (f) FERIES = Object.fromEntries(f); } catch (e) { /* ignore */ }
+jsonp(CONFIG.url + '?type=equipe&quoi=cycles&t=' + Date.now(),
+  d => { if (!recevoir(d, false) && !DATA) $('etat').textContent = L('Équipes indisponibles pour le moment.', 'Teams unavailable right now.'); },
+  () => { if (!live) $('etat').textContent = DATA ? L('Copie gardée sur l\'appareil (version à jour indisponible).', 'Copy kept on this device (latest version unavailable).')
+                                                 : L('Équipes indisponibles pour le moment.', 'Teams unavailable right now.'); });
+jsonp(CONFIG.url + '?type=equipe&quoi=feries',
+  d => { if (d && Array.isArray(d.feries)) { FERIES = Object.fromEntries(d.feries); mem.set('feries', JSON.stringify(d.feries)); apercu(); } },
+  () => {});
+apercu();
+</script>
+</body>
+</html>

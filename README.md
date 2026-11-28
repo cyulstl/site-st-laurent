@@ -15,6 +15,7 @@ Une page modifiée ici est sur le site en 10 minutes au plus, sans rien coller d
 | `equipes54.html` | Équipes 5-4 |
 | `heures_ot.html` | Heures d'OT |
 | `conges.html` | Congés |
+| `calendrier.html` | Calendrier 5-4 (à imprimer) |
 
 Rien de privé ici : ces pages sont déjà visibles sur le site. La page Contacts (clé privée) n'y est pas.
 

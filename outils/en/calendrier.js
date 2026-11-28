@@ -1,0 +1,15 @@
+// calendrier.html — printable 5-4 calendar (the sheets themselves are written in both languages by the page)
+['Calendrier 5-4 — St-Laurent', '5-4 calendar — St-Laurent'],
+['Calendrier 5-4 à imprimer', 'Printable 5-4 calendar'],
+['Chargement des équipes…', 'Loading the teams…'],
+['Initiales', 'Initials'], ['Année', 'Year'], ['— choisir —', '— choose —'],
+['Une page pour l\'année', 'One page for the year'], ['Une page par mois', 'One page per month'],
+['🖨 Imprimer', '🖨 Print'], ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
+['Projection du cycle 5-4 de l\'équipe de la personne, avec les fériés et les congés confirmés. L\'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d\'équipe.',
+ 'Projection of the person\'s team 5-4 cycle, with paid holidays and confirmed leave. The real schedule (ESS) can differ: OT, trades, vacation, team changes.'],
+['Équipes du {d}', 'Teams as of {d}'],
+// paid holidays (Setup tab)
+['Jour de l\'An', 'New Year\'s Day'], ['Vendredi saint', 'Good Friday'], ['Lundi de Pâques', 'Easter Monday'], ['Fête de la Reine', 'Victoria Day'],
+['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
+['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
+['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
