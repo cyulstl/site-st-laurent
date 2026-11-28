@@ -376,6 +376,9 @@ window.EN_PAGE = [
 ['Erreur du serveur : rien n\'est inscrit. UK a été avisé ; réessaie plus tard.', 'Server error: nothing is entered. UK has been told; try again later.'],
 ['Feuille lue à', 'Sheet read at'], ['Journée nationale de la vérité et de la réconciliation', 'National Day for Truth and Reconciliation'],
 ['La plupart des CSS', 'Most school service centres'], ['(probable, à confirmer)', '(likely, to be confirmed)'], ['(à confirmer)', '(to be confirmed)'],
+['Bids des années précédentes', 'Previous years\' bids'],
+['Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.', 'The files from past years\' vacation picks are in a Dropbox folder.'],
+['Ouvrir le dossier ↗', 'Open the folder ↗'],
 ];
 </script>
 <!-- EN:fin -->
@@ -487,6 +490,11 @@ window.EN_PAGE = [
   .dem h2 { font-size: 16px; font-weight: 500; color: #202124; margin: 0 0 6px; }
   .dem .aide { font-size: 13px; color: var(--muted); line-height: 1.5; }
   .regle-d { margin-top: 6px; }
+  .anciens { margin: 2px 16px 6px; font-size: 13px; color: var(--muted); }
+  .anciens summary { cursor: pointer; width: max-content; }
+  .anciens summary:hover { color: var(--accent); }
+  .anciens[open] summary { margin-bottom: 4px; }
+  .anciens a { color: var(--accent); font-weight: 500; white-space: nowrap; }
   .regle-d summary { cursor: pointer; font-weight: 500; color: var(--fg); width: max-content; }
   .regle-d[open] summary { margin-bottom: 2px; }
   .dem .avis { margin: 8px 0; padding: 7px 10px; border-radius: 6px; font-size: 13px; }
@@ -567,6 +575,11 @@ window.EN_PAGE = [
   <label class="moi">Je suis : <select id="moi"><option value="">—</option></select></label>
   <button class="plein" id="bPlein" hidden title="Ouvrir la sélection dans un nouvel onglet, sur toute la largeur de l'écran">&#10530; Plein écran</button>
 </div>
+<details class="anciens">
+  <summary>Bids des années précédentes</summary>
+  <div>Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.
+    <a href="https://www.dropbox.com/home/Vacances%20Annees%20precedentes" target="_blank" rel="noopener">Ouvrir le dossier ↗</a></div>
+</details>
 <div id="tour"></div>
 <div class="modebar" id="modebar" hidden></div>
 <div class="mois" id="mois"></div>

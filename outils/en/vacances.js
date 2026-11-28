@@ -140,3 +140,6 @@
 ['Erreur du serveur : rien n\'est inscrit. UK a été avisé ; réessaie plus tard.', 'Server error: nothing is entered. UK has been told; try again later.'],
 ['Feuille lue à', 'Sheet read at'], ['Journée nationale de la vérité et de la réconciliation', 'National Day for Truth and Reconciliation'],
 ['La plupart des CSS', 'Most school service centres'], ['(probable, à confirmer)', '(likely, to be confirmed)'], ['(à confirmer)', '(to be confirmed)'],
+['Bids des années précédentes', 'Previous years\' bids'],
+['Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.', 'The files from past years\' vacation picks are in a Dropbox folder.'],
+['Ouvrir le dossier ↗', 'Open the folder ↗'],
