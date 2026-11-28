@@ -10,7 +10,3 @@
 ['Mis à jour : {d}', 'Updated: {d}'],
 ['Chargement de la version à jour…', 'Loading the latest version…'],
 ['Version à jour indisponible : copie du {d}.', 'Latest version unavailable: copy from {d}.'],
-['🖨 Imprimer un calendrier', '🖨 Print a calendar'], ['Année', 'Year'], ['Une page pour l\'année', 'One page for the year'],
-['Une page par mois', 'One page per month'], ['Imprimer', 'Print'], ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
-['Projection du cycle 5-4 de l\'équipe de la personne. L\'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d\'équipe.',
- 'Projection of the person\'s team 5-4 cycle. The real schedule (ESS) can differ: OT, trades, vacation, team changes.'],
