@@ -251,6 +251,10 @@ window.EN_PAGE = [
 ['Mis à jour : {d}', 'Updated: {d}'],
 ['Chargement de la version à jour…', 'Loading the latest version…'],
 ['Version à jour indisponible : copie du {d}.', 'Latest version unavailable: copy from {d}.'],
+['🖨 Imprimer un calendrier', '🖨 Print a calendar'], ['Année', 'Year'], ['Une page pour l\'année', 'One page for the year'],
+['Une page par mois', 'One page per month'], ['Imprimer', 'Print'], ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
+['Projection du cycle 5-4 de l\'équipe de la personne. L\'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d\'équipe.',
+ 'Projection of the person\'s team 5-4 cycle. The real schedule (ESS) can differ: OT, trades, vacation, team changes.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -289,6 +293,17 @@ window.EN_PAGE = [
   .note { padding: 10px 14px; color: var(--muted); font-size: 12.5px; }
   .etat { color: var(--muted); font-size: 12px; }
   .tel { display: none; }
+  /* « Imprimer un calendrier » */
+  .bimp { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 4px 12px; cursor: pointer; font: inherit; color: var(--accent); }
+  .bimp:hover, .bimp.on { background: #f1f6fe; }
+  .imp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; background: #f8f9fa; border-bottom: 1px solid var(--line); }
+  .imp[hidden] { display: none; }
+  .imp label { display: inline-flex; align-items: center; gap: 6px; }
+  .imp select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .imp .fmt { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
+  .imp .go { border: 0; background: var(--accent); color: #fff; border-radius: 16px; padding: 6px 16px; cursor: pointer; font: inherit; font-weight: 500; }
+  .imp .go:disabled { opacity: .5; cursor: default; }
+  .imp .aide { width: 100%; color: var(--muted); font-size: 12.5px; }
   /* téléphone : la même grille, resserrée pour tenir dans l'écran (une initiale par ligne dans chaque case) */
   @media (max-width: 640px) {
     body { padding: 0; }
@@ -317,7 +332,18 @@ window.EN_PAGE = [
       <button id="auj">Aujourd'hui</button>
       <button class="fl" id="suiv" aria-label="Cycle suivant">›</button>
     </div>
+    <button class="bimp" id="bImp" type="button" aria-expanded="false" aria-controls="imp">🖨 Imprimer un calendrier</button>
     <div class="periode" id="periode"></div>
+  </div>
+  <div class="imp" id="imp" hidden>
+    <label>Initiales <select id="impIni"></select></label>
+    <label>Année <select id="impAn"></select></label>
+    <span class="fmt">
+      <label><input type="radio" name="impF" value="an" checked> Une page pour l'année</label>
+      <label><input type="radio" name="impF" value="mois"> Une page par mois</label>
+    </span>
+    <button class="go" id="impGo" type="button">Imprimer</button>
+    <div class="aide">Projection du cycle 5-4 de l'équipe de la personne. L'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d'équipe.</div>
   </div>
   <table id="table"></table>
   <div class="note" id="note"></div>
@@ -404,11 +430,152 @@ function afficher() {
     `<span class="etat">${live ? 'Mis à jour : ' + DATA.at : 'Chargement de la version à jour…'}</span>`;
 }
 
+// ---- printable calendar: one person's projected 5-4 pattern for a year, on one page or one page per month.
+// Work = their team's 5 days in each 9-day cycle (from DATA.debut); « en congé » = an approved leave (DATA.conges);
+// paid holidays from …/exec?type=equipe&quoi=feries. Opens a new tab with the pages and the print dialog.
+let FERIES = {};
+function chargerFeries() {
+  const u = CONFIG.url + '?type=equipe&quoi=feries';
+  const ok = d => { if (d && Array.isArray(d.feries)) FERIES = Object.fromEntries(d.feries); };
+  fetch(u, { credentials: 'omit' }).then(r => r.json()).then(ok)
+    .catch(() => {
+      const cb = '__feries54' + Date.now(), sc = document.createElement('script');
+      window[cb] = d => { delete window[cb]; sc.remove(); ok(d); };
+      sc.onerror = () => sc.remove();
+      sc.src = u + '&callback=' + cb; document.head.appendChild(sc);
+    });
+}
+const memo = { get(k) { try { return localStorage.getItem('stl.cal.' + k); } catch (e) { return null; } },
+               set(k, v) { try { localStorage.setItem('stl.cal.' + k, v); } catch (e) { /* this visit only */ } } };
+function remplirImp() {
+  const si = document.getElementById('impIni'), sa = document.getElementById('impAn');
+  const garde = si.value || memo.get('ini') || '';
+  si.innerHTML = '<option value="">—</option>' + DATA.gens.map(g => g[0]).sort()
+    .map(w => `<option value="${w}"${w === garde ? ' selected' : ''}>${w}</option>`).join('');
+  if (!sa.options.length) {
+    const n = new Date(), y = n.getFullYear(), def = n.getMonth() >= 10 ? y + 1 : y;   // from November: next year
+    sa.innerHTML = [y, y + 1, y + 2].map(a => `<option value="${a}"${a === def ? ' selected' : ''}>${a}</option>`).join('');
+  }
+  document.getElementById('impGo').disabled = !si.value;
+}
+function pagesCalendrier(w, an, format) {
+  const en = window.LANG === 'en', L = (fr, eng) => (en ? eng : fr);
+  const g = DATA.gens.find(x => x[0] === w), k = g[1];
+  const cg = (DATA.conges || []).filter(c => c[0] === w);
+  const enConge = d => cg.some(([, a, b]) => (!a || d >= a) && (!b || d <= b));
+  const etat = d => (enConge(d) ? 'cg' : travaille(k, jourDe(d)) ? 'tr' : 'off');
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const nomMois = m => cap(fmt(`${an}-${pad(m + 1)}-01`, { month: 'long' }));
+  const lettres = [...Array(7)].map((_, i) => fmt(addDays('2026-11-29', i), { weekday: format === 'an' ? 'narrow' : 'long' }));
+  const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let trav = 0, fer = 0;
+  const grille = m => {
+    const d1 = `${an}-${pad(m + 1)}-01`, fin = addDays(`${m === 11 ? an + 1 : an}-${pad(m === 11 ? 1 : m + 2)}-01`, -1);
+    let d = addDays(d1, -toUTC(d1).getUTCDay()), h = '';
+    while (d <= fin) {
+      h += '<tr>';
+      for (let i = 0; i < 7; i++, d = addDays(d, 1)) {
+        if (d < d1 || d > fin) { h += '<td class="vide"></td>'; continue; }
+        const e = etat(d), f = FERIES[d];
+        if (e === 'tr') { trav++; if (f) fer++; }
+        const titre = f ? ` title="${escH(T(f))}"` : '';
+        h += format === 'an'
+          ? `<td class="${e}${f ? ' fe' : ''}"${titre}>${+d.slice(8)}</td>`
+          : `<td class="${e}${f ? ' fe' : ''}"><div class="n">${+d.slice(8)}</div>` +
+            (e === 'tr' ? `<div class="t">${L('Travail', 'Work')}</div>` : e === 'cg' ? `<div class="t">${L('En congé', 'On leave')}</div>` : '') +
+            (f ? `<div class="f">${escH(T(f))}</div>` : '') + '</td>';
+      }
+      h += '</tr>';
+    }
+    const rangs = (h.match(/<tr>/g) || []).length, haut = format === 'an' ? '' : ` style="--h:${{ 4: 34, 5: 27, 6: 22 }[rangs] || 22}mm"`;
+    return `<table class="m"${haut}><thead><tr>${lettres.map(x => `<th>${escH(format === 'an' ? x : cap(x))}</th>`).join('')}</tr></thead><tbody>${h}</tbody></table>`;
+  };
+  const mois = [...Array(12)].map((_, m) => ({ nom: nomMois(m), g: grille(m) }));
+  const titre = L(`Calendrier 5-4 de ${w} — ${an}`, `${w}'s 5-4 calendar — ${an}`);
+  const sous = L(`Équipe ${k} · projection du cycle 5-4`, `Team ${k} · projected 5-4 cycle`);
+  const legende = `<div class="leg"><span><i class="tr"></i>${L('Travail', 'Work')}</span><span><i class="off"></i>${L('Congé (cycle 5-4)', 'Day off (5-4 cycle)')}</span>` +
+    (cg.length ? `<span><i class="cg"></i>${L('En congé', 'On leave')}</span>` : '') +
+    `<span><i class="fe"></i>${L('Férié payé 1,5x', 'Paid holiday (1.5x)')}</span></div>`;
+  const avert = L(`L'horaire réel (ESS) peut être différent : OT, échanges, vacances, changement d'équipe. Équipes du ${live ? DATA.at : DATA.at.replace(' (copie)', '') + ' (copie)'}.`,
+    `The real schedule (ESS) can differ: OT, trades, vacation, team changes. Teams as of ${DATA.at.replace(' (copie)', ' (copy)')}.`);
+  const corps = format === 'an'
+    ? `<section class="page an"><h1>${escH(titre)}</h1><div class="sous">${escH(sous)} · ${L(`${trav} jours de travail`, `${trav} work days`)}${fer ? L(` (dont ${fer} férié${fer > 1 ? 's' : ''})`, ` (${fer} on a holiday)`) : ''}</div>` +
+      legende + `<div class="annee">${mois.map(x => `<div class="mo"><h2>${escH(x.nom)}</h2>${x.g}</div>`).join('')}</div><p class="avert">${escH(avert)}</p></section>`
+    : mois.map((x, i) => `<section class="page mois"><h1>${escH(x.nom)} ${an} <span>· ${escH(w)} · ${escH(L(`Équipe ${k}`, `Team ${k}`))}</span></h1>${x.g}` +
+      `<div class="pied">${legende}<p class="avert">${escH(avert)}</p></div></section>`).join('');
+  const css = `
+  @page { size: letter ${format === 'an' ? 'portrait' : 'landscape'}; margin: 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 12px/1.3 Roboto, "Segoe UI", Arial, sans-serif; color: #202124; background: #e8eaed; }
+  .outils { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #fff; border-bottom: 1px solid #dadce0; z-index: 2; }
+  .outils button { border: 0; background: #1a73e8; color: #fff; border-radius: 16px; padding: 7px 18px; font: inherit; font-size: 14px; cursor: pointer; }
+  .outils button.sec { background: #fff; color: #1a73e8; border: 1px solid #dadce0; }
+  .page { background: #fff; margin: 14px auto; padding: 10mm; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .page.an { width: 8.5in; min-height: 11in; }
+  .page.mois { width: 11in; min-height: 8.5in; display: flex; flex-direction: column; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; }
+  h1 span { font-weight: 400; color: #5f6368; font-size: 16px; }
+  .sous { color: #5f6368; font-size: 13px; margin-bottom: 6px; }
+  .leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: #3c4043; margin: 6px 0 10px; }
+  .leg i { display: inline-block; width: 14px; height: 11px; border: 1px solid #bdc1c6; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  i.tr, td.tr { background: #c9dcfb; }
+  i.off, td.off { background: #fff; }
+  i.cg, td.cg { background: #e3e5e8; }
+  i.fe { background: #fff; border: 2px solid #c62828; }
+  .annee { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; }
+  .mo h2 { font-size: 13px; font-weight: 600; margin: 0 0 3px; }
+  table.m { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .an table.m th { font-size: 9.5px; color: #5f6368; font-weight: 500; padding: 1px 0; }
+  .an table.m td { height: 27px; text-align: center; font-size: 11.5px; border: 1px solid #e3e5e8; }
+  .an table.m td.fe { box-shadow: inset 0 0 0 2px #c62828; font-weight: 700; color: #c62828; }
+  td.vide { background: #fff; border-color: transparent !important; }
+  .mois table.m { margin-top: 8px; }
+  .mois table.m th { font-size: 12px; color: #5f6368; font-weight: 500; padding: 4px 0; border-bottom: 1px solid #dadce0; }
+  .mois table.m td { vertical-align: top; padding: 4px 6px; border: 1px solid #dadce0; }
+  .mois table.m td { height: var(--h); }
+  .mois td .n { font-size: 14px; font-weight: 600; }
+  .mois td .t { font-size: 12px; margin-top: 3px; color: #174ea6; font-weight: 500; }
+  .mois td.cg .t { color: #5f6368; }
+  .mois td .f { font-size: 11.5px; margin-top: 3px; color: #c62828; font-weight: 600; }
+  .mois td.fe { box-shadow: inset 0 0 0 2px #c62828; }
+  .pied { margin-top: 6px; }
+  .pied .leg { margin: 0; }
+  .avert { color: #5f6368; font-size: 10.5px; margin: 8px 0 0; }
+  @media print {
+    body { background: #fff; }
+    .outils { display: none; }
+    .page, .page.an, .page.mois { margin: 0; padding: 0; box-shadow: none; width: auto; min-height: 0; }
+    .page.mois { break-after: page; break-inside: avoid; }
+    .page.mois:last-of-type { break-after: auto; }
+  }`;
+  return `<!doctype html><html lang="${en ? 'en' : 'fr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>${escH(titre)}</title><style>${css}</style></head><body>` +
+    `<div class="outils"><button onclick="print()">🖨 ${L('Imprimer', 'Print')}</button><button class="sec" onclick="close()">${L('Fermer', 'Close')}</button></div>` +
+    corps + `<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
+}
+document.getElementById('bImp').onclick = () => {
+  const p = document.getElementById('imp'), b = document.getElementById('bImp');
+  p.hidden = !p.hidden; b.classList.toggle('on', !p.hidden); b.setAttribute('aria-expanded', String(!p.hidden));
+  if (!p.hidden) remplirImp();
+};
+document.getElementById('impIni').onchange = e => { memo.set('ini', e.target.value); document.getElementById('impGo').disabled = !e.target.value; };
+document.getElementById('impGo').onclick = () => {
+  const w = document.getElementById('impIni').value, an = +document.getElementById('impAn').value;
+  const format = (document.querySelector('input[name="impF"]:checked') || {}).value || 'an';
+  if (!w) return;
+  const html = pagesCalendrier(w, an, format);
+  const f = window.open('', '_blank');
+  if (!f) { document.getElementById('impGo').textContent = 'Fenêtre bloquée par le navigateur'; return; }
+  try { f.document.open(); f.document.write(html); f.document.close(); }
+  catch (e) { f.location.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); }
+};
+
 // ---- load the current teams (same way as the schedule page)
 function recevoir(d) {
   if (!d || d.erreur || !Array.isArray(d.gens) || !d.debut) { etatErreur(); return; }
   DATA = d; live = true;
   afficher();
+  if (!document.getElementById('imp').hidden) remplirImp();
 }
 function etatErreur() {
   const e = document.querySelector('#note .etat');
@@ -440,6 +607,7 @@ let largeur = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== largeur) { largeur = innerWidth; afficher(); } });
 afficher();
 charger();
+chargerFeries();
 </script>
 </body>
 </html>
