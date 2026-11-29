@@ -327,12 +327,15 @@ window.EN_PAGE = [
 ['cycle 5-4 : équipe {n} pour tous', '5-4 cycle: team {n} for all'], ['cycle 5-4 : équipes différentes', '5-4 cycle: different teams'],
 // Plan du jour: « Modifier » and « Imprimer »
 ['Modifier', 'Edit'], ['🖨 Imprimer', '🖨 Print'], ['Imprimer', 'Print'], ['Fermer', 'Close'],
-['⏱ Tours de 45 min…', '⏱ 45-min turns…'], ['＋ Ligne', '＋ Line'], ['↺ Revenir au plan calculé', '↺ Back to the computed plan'],
+['＋ Ligne', '＋ Line'], ['↺ Revenir au plan calculé', '↺ Back to the computed plan'],
 ['De', 'From'], ['à', 'to'], ['Appliquer', 'Apply'], ['Annuler', 'Cancel'], ['Heure', 'Time'], ['Ajouter', 'Add'],
 ['{t} (fin)', '{t} (end)'], ['Retirer', 'Remove'], ['Ajouter quelqu\'un', 'Add someone'], ['Supprimer la ligne', 'Delete the line'],
 ['Au travail à cette heure', 'At work at that time'], ['Autres', 'Others'],
-['Les deux groupes qui alternent gardent leurs gens ; les tours deviennent 45 min (14:00, 14:45, 15:30…).',
- 'The two alternating groups keep their people; the turns become 45 min (14:00, 14:45, 15:30…).'],
+['Le bloc devient « ==== Pauses 45 ==== » : seulement les heures (14:00, 14:45, 15:30…) ; sur le plan imprimé, chacun écrit ses initiales en revenant de pause, dans l\'ordre. À l\'heure de fin, le plan reprend avec les initiales.',
+ 'The block becomes « ==== 45-min breaks ==== »: only the times (14:00, 14:45, 15:30…); on the printed plan, everyone writes their initials when they come back from break, in order. At the end time, the plan goes on with initials.'],
+['Pauses 45', '45-min breaks'], ['==== Pauses 45 ====', '==== 45-min breaks ===='], ['{x} fin', '{x} end'],
+['Il manque du monde de {a} à {b}.', 'Short-staffed from {a} to {b}.'], ['⏱ Pauses 45 sur ce bloc', '⏱ 45-min breaks on this block'],
+['⏱ Pauses 45…', '⏱ 45-min breaks…'],
 ['Glisse une personne vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). × la retire, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.',
  'Drag a person to another line to move them (or tap them, then tap the line). × removes them, ＋ adds someone. Your changes stay on this device and also show in Positions, By person, Text and when printing.'],
 ['Plan modifié à la main sur cet appareil : les cases ci-dessous ne le changent plus.', 'Plan edited by hand on this device: the boxes below no longer change it.'],
@@ -638,6 +641,14 @@ window.EN_PAGE = [
   .pc.fantome { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
   .pc.fantome .nb { margin-left: 4px; font-size: 11px; }
   .pm-outils button:disabled { opacity: .4; cursor: default; }
+  .pm-l.p45 { background: #fef7e0; }
+  .pm-l.p45 b { color: #7a4f00; font-weight: 600; }
+  .t45 { margin-left: 8px; font-size: 12px; color: var(--muted); }
+  .plan-pos .p45 { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 22px; border-radius: 5px; background: #fef7e0;
+                   color: #7a4f00; font-weight: 600; font-size: 12.5px; }
+  .plan-pos .p45 span { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  .plan-manque { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: #fce8e6; color: #a50e0e; font-size: 12.5px; }
+  .plan-manque button { margin-left: 6px; border: 1px solid #f4b8b2; background: #fff; color: #a50e0e; border-radius: 14px; padding: 2px 10px; cursor: pointer; font: inherit; }
   .pm-add { flex: none; width: 46px; font: inherit; font-size: 13px; padding: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--accent); cursor: pointer; }
   .pm-del { flex: none; border: 0; background: none; cursor: pointer; font-size: 13px; opacity: .45; padding: 2px 4px; }
   .pm-del:hover { opacity: 1; }
@@ -2051,16 +2062,23 @@ function vueModif(day) {
   const fin = L.length ? L[L.length - 1][0] + 60 : 0;
   let h = '<div class="pm"><div class="pm-outils">' +
     `<button data-plan="mundo"${hist ? '' : ' disabled'} title="Ctrl+Z">↶ Défaire</button>` +
-    '<button data-plan="m45">⏱ Tours de 45 min…</button><button data-plan="mligne">＋ Ligne</button>' +
+    '<button data-plan="m45">⏱ Pauses 45…</button><button data-plan="mligne">＋ Ligne</button>' +
     (ed ? '<button data-plan="mreset">↺ Revenir au plan calculé</button>' : '') + '</div>' +
     `<div class="pm-bar" id="pm45" hidden>De <select id="m45a">${opt(a0)}</select> à <select id="m45b">${opt(b0)}` +
       `<option value="${fin}">${hmP(fin)} (fin)</option></select>` +
       '<button data-plan="m45ok" class="ok">Appliquer</button><button data-plan="mfermer">Annuler</button>' +
-      '<div class="pm-note">Les deux groupes qui alternent gardent leurs gens ; les tours deviennent 45 min (14:00, 14:45, 15:30…).</div></div>' +
+      '<div class="pm-note">Le bloc devient « ==== Pauses 45 ==== » : seulement les heures (14:00, 14:45, 15:30…) ; sur le plan imprimé, chacun écrit ses initiales en revenant de pause, dans l\'ordre. À l\'heure de fin, le plan reprend avec les initiales.</div></div>' +
     '<div class="pm-bar" id="pmLigne" hidden>Heure <input type="time" id="mlT" step="300">' +
       '<button data-plan="mlok" class="ok">Ajouter</button><button data-plan="mfermer">Annuler</button></div>';
   if (!L.length) h += '<div class="plan-aide">Personne à l\'horaire.</div>';
-  L.forEach(([t, qui], r) => {
+  L.forEach(([t, qui, note], r) => {
+    const b45 = fin45([t, qui, note]);
+    if (b45) {
+      h += `<div class="pm-l p45" data-r="${r}"><span class="h">${hmP(t)}</span><span class="pm-q"><b>==== Pauses 45 ====</b>` +
+        `<span class="t45">${tours45(t, b45).slice(1).map(hmP).concat(hmP(b45) + ' ' + T('fin')).join(' · ')}</span></span>` +
+        `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
+      return;
+    }
     h += `<div class="pm-l${sel.length ? ' tap' : ''}" data-r="${r}"><span class="h">${hmP(t)}</span><span class="pm-q">` +
       qui.map((x, k) => {
         const n = nomPlan(x);
@@ -2086,14 +2104,23 @@ function candidats(day, t, qui) {
 // a block [a, b[ in 45-minute turns: the two groups that alternate keep their people (the k-th new turn takes the
 // people of the last original line of the same group that started by then)
 function en45(L, a, b) {
-  const dedans = L.filter(l => l[0] >= a && l[0] < b);
-  if (dedans.length < 2) return L;
-  const nouv = [];
-  for (let t = a, k = 0; t < b; t += 45, k++) {
-    const memes = dedans.filter((l, i) => i % 2 === k % 2), src = memes.filter(l => l[0] <= t).pop() || memes[0];
-    nouv.push([t, src[1].slice(), '']);
-  }
-  return [...L.filter(l => l[0] < a), ...nouv, ...L.filter(l => l[0] >= b)];
+  if (!(b > a)) return L;
+  return [...L.filter(l => l[0] < a), [a, [], 'p45:' + b], ...L.filter(l => l[0] >= b)];
+}
+// a « Pauses 45 » block: from its line's time until b, nobody is planned: the times are written (a, a+45, a+90…) and
+// people put their initials in order when they come back from their 45-minute break (on the printed plan)
+const fin45 = l => (/^p45:\d+$/.test(l[2] || '') ? +l[2].slice(4) : 0);
+const tours45 = (a, b) => { const o = []; for (let t = a; t < b; t += 45) o.push(t); return o; };
+// stretches of the computed plan short of positions (« court ») for 1 h 30 or more, between 06:00 and 22:15: [a, b]
+function manques(L) {
+  const out = []; let a = null;
+  L.forEach((l, r) => {
+    const court = l[2] === 'court' && l[0] >= 360 && l[0] < 1335;
+    if (court && a === null) a = l[0];
+    if (!court && a !== null) { out.push([a, l[0]]); a = null; }
+  });
+  if (a !== null && L.length) out.push([a, L[L.length - 1][0] + 60]);
+  return out.map(([x, y]) => [x, Math.min(y, 1335)]).filter(([x, y]) => y - x >= 90);   // never into the night (22:15)
 }
 function historique(day) {                   // the state before a change, for « ↶ Défaire »
   const h = S.planHist[day] = S.planHist[day] || [];
@@ -2105,7 +2132,7 @@ function modifier(f) {                       // apply a change to the day's plan
   S.planSel = [];
   if (JSON.stringify(L2) === avant && planEdite(day)) { afficher(); return; }   // nothing changed
   historique(day);
-  garderEdit(day, L2.sort((x, y) => x[0] - y[0]).map(l => [l[0], l[1], '']));   // no « 1 position seulement » on an edited plan
+  garderEdit(day, L2.sort((x, y) => x[0] - y[0]).map(l => [l[0], l[1], fin45(l) ? l[2] : '']));   // no « 1 position seulement » on an edited plan
   afficher();
 }
 function defaire() {
@@ -2119,7 +2146,7 @@ function deplacerTous(sel, delta) {
   if (!delta || !sel.length) { S.planSel = []; afficher(); return; }
   modifier(L => {
     const items = sel.filter(([r, k]) => L[r] && L[r][1][k] !== undefined).map(([r, k]) => ({ r, k, x: L[r][1][k] }));
-    const partent = items.filter(it => L[it.r + delta]);
+    const partent = items.filter(it => L[it.r + delta] && !fin45(L[it.r + delta]));
     const retirer = new Set(partent.map(it => it.r + ':' + it.k));
     const L2 = L.map((l, r) => [l[0], l[1].filter((x, k) => !retirer.has(r + ':' + k)), l[2]]);
     partent.forEach(it => {
@@ -2145,7 +2172,15 @@ function tousLesTours(i) {
 // « Imprimer »: the plan (edited or computed) in a new tab, big, like the paper plans
 function imprimerPlan(day) {
   const L = lignesDuPlan(day), titre = T(`Plan du ${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}`);
-  const lignes = L.map(([t, qui]) => `<div class="l"><span class="h">${hhmmP(t)}</span><span class="q">${qui.map(esc).join('&nbsp;&nbsp; ') || '—'}</span></div>`).join('');
+  let nb45 = 0;
+  const lignes = L.map(([t, qui, note]) => {
+    const b45 = fin45([t, qui, note]);
+    if (!b45) return `<div class="l"><span class="h">${hhmmP(t)}</span><span class="q">${qui.map(esc).join('&nbsp;&nbsp; ') || '—'}</span></div>`;
+    const tours = tours45(t, b45); nb45 += tours.length;
+    return `<div class="l p45h"><span class="h">${hhmmP(t)}</span><span class="q">==== ${esc(T('Pauses 45'))} ====</span></div>` +
+      tours.map((x, i) => `<div class="l ecrire"><span class="h">${i ? hhmmP(x) : ''}</span><span class="q"></span></div>`).join('');
+  }).join('');
+  const serre = L.length * 0.9 + nb45 * 1.05 > 22.5;
   const note = T(planEdite(day) ? 'Plan modifié à la main.' : 'Brouillon calculé à partir de l\'horaire ESS.');
   const aide = T('Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.');
   const html = `<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
@@ -2160,13 +2195,16 @@ function imprimerPlan(day) {
     h1 { font-size: 24px; font-weight: 600; margin: 0 0 10px; }
     .l { display: flex; gap: 22px; padding: 4px 4px; border-bottom: 1px solid #dadce0; font-size: 19px; break-inside: avoid; }
     .serre .l { font-size: 15.5px; padding: 3px 4px; }
+    .l.p45h .q { letter-spacing: .02em; }
+    .l.ecrire { min-height: 1.05cm; border-bottom: 1px dashed #bdc1c6; }
+    .serre .l.ecrire { min-height: .9cm; }
     .l .h { font-family: ui-monospace, Menlo, Consolas, monospace; min-width: 3.2em; color: #5f6368; }
     .l .q { font-weight: 600; letter-spacing: .03em; }
     .pied { margin-top: 10px; font-size: 11px; color: #5f6368; }
     @media print { .outils { display: none; } .feuille { margin: 0; padding: 0; max-width: none; } }
     </style></head><body><div class="outils"><button onclick="print()">🖨 ${esc(T('Imprimer'))}</button>` +
     `<button class="sec" onclick="close()">${esc(T('Fermer'))}</button><div class="aide">${esc(aide)}</div></div>` +
-    `<div class="feuille${L.length > 25 ? ' serre' : ''}"><h1>${esc(titre)}</h1>${lignes || esc(T('Personne à l\'horaire.'))}<div class="pied">${esc(note)}</div></div>` +
+    `<div class="feuille${serre ? ' serre' : ''}"><h1>${esc(titre)}</h1>${lignes || esc(T('Personne à l\'horaire.'))}<div class="pied">${esc(note)}</div></div>` +
     `<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
   const w = window.open('', '_blank');
   if (!w) { const c = document.getElementById('planCopie'); if (c) c.textContent = T('Fenêtre bloquée par le navigateur'); return; }
@@ -2190,7 +2228,12 @@ function vuePositions(lignes) {
     avant = lanes;
   });
   let h = `<div class="plan-pos" style="grid-template-columns:44px repeat(${L},minmax(0,1fr))">`;
-  lignes.forEach(([t, , note], r) => { h += `<div class="h${note ? ' court' : ''}" style="grid-row:${r + 1}"${note ? ' title="1 position seulement"' : ''}>${hhmmP(t).replace(/(..)(..)/, '$1:$2')}</div>`; });
+  lignes.forEach(([t, qui, note], r) => {
+    const c = note === 'court', b45 = fin45([t, qui, note]);
+    h += `<div class="h${c ? ' court' : ''}" style="grid-row:${r + 1}"${c ? ' title="1 position seulement"' : ''}>${hhmmP(t).replace(/(..)(..)/, '$1:$2')}</div>`;
+    if (b45) h += `<div class="p45" style="grid-column:2/${L + 2};grid-row:${r + 1}">==== Pauses 45 ==== ` +
+      `<span>${tours45(t, b45).slice(1).map(hmP).concat(hmP(b45) + ' ' + T('fin')).join(' · ')}</span></div>`;
+  });
   blocs.forEach(b => {
     const moi = S.planMoi === b.n.i ? ' moi' : '';
     h += `<div class="q${b.n.opt ? ' opt' : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
@@ -2235,7 +2278,11 @@ function vueDuPlan(day) {
 function texteDuPlan(day) {
   const lignes = lignesDuPlan(day);
   return T(`Plan du ${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}`) + '\n' +   // the text to copy: in the chosen language
-    (lignes.length ? lignes.map(([t, qui, note]) => `${hhmmP(t)} -> ${qui.join(' ') || '—'}${note ? '  ' + T('(1 position seulement)') : ''}`).join('\n') : T('Personne à l\'horaire.'));
+    (lignes.length ? lignes.map(([t, qui, note]) => {
+      const b45 = fin45([t, qui, note]);
+      if (b45) return [`${hhmmP(t)} ==== ${T('Pauses 45')} ====`, ...tours45(t, b45).slice(1).map(hhmmP)].join('\n');
+      return `${hhmmP(t)} -> ${qui.join(' ') || '—'}${note === 'court' ? '  ' + T('(1 position seulement)') : ''}`;
+    }).join('\n') : T('Personne à l\'horaire.'));
 }
 function ouvrirPlan(el) {
   if (CONFIG.mode === 'plan') { afficher(); return; }
@@ -2256,6 +2303,8 @@ function htmlDuPlan(day) {
     `<div class="plan-vues${S.planModif ? ' edition' : ''}">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
       `<button data-plan="vue" data-v="${v}"${S.planVue === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
       `<button class="pm-bascule${S.planModif ? ' on' : ''}" data-plan="mbasc" aria-pressed="${!!S.planModif}">✏️ Modifier</button></div>` +
+    (!ed ? manques(lignesDuPlan(day)).map(([x, y]) => `<div class="plan-manque">Il manque du monde de ${hmP(x)} à ${hmP(y)}. ` +
+      `<button data-plan="p45sug" data-a="${x}" data-b="${y}">⏱ Pauses 45 sur ce bloc</button></div>`).join('') : '') +
     `<div id="planVue">${vueDuPlan(day)}</div>` +
     `<div class="plan-act"><button data-plan="copier">Copier</button><button data-plan="imprimer">🖨 Imprimer</button><span id="planCopie"></span></div>` +
     (ed ? `<div class="plan-edite">Plan modifié à la main sur cet appareil : les cases ci-dessous ne le changent plus. ` +
@@ -2287,6 +2336,7 @@ const clicPlan = e => {
     retirerTous(dedans ? S.planSel : [[r, k]]); return;
   }
   if (a === 'mundo') { defaire(); return; }
+  if (a === 'p45sug') { const x = +b.dataset.a, y = +b.dataset.b; modifier(L => en45(L, x, y)); return; }
   if (a === 'mdel') { const r = +b.dataset.r; modifier(L => { L.splice(r, 1); return L; }); return; }
   if (a === 'm45') { barre('pm45'); return; }
   if (a === 'mligne') { barre('pmLigne'); const i = document.getElementById('mlT'); if (i && !document.getElementById('pmLigne').hidden) i.focus(); return; }
@@ -2327,7 +2377,7 @@ document.getElementById('view').addEventListener('click', e => { if (CONFIG.mode
 document.getElementById('view').addEventListener('change', e => {
   const s = e.target.closest('[data-plan-ch="madd"]'); if (!s || !s.value || CONFIG.mode !== 'plan') return;
   const r = +s.dataset.r, x = s.value;
-  modifier(L => { if (L[r] && !L[r][1].some(y => nomPlan(y).i === nomPlan(x).i)) L[r][1].push(x); return L; });
+  modifier(L => { if (L[r] && !fin45(L[r]) && !L[r][1].some(y => nomPlan(y).i === nomPlan(x).i)) L[r][1].push(x); return L; });
 });
 // « Modifier »: drag a person to another line (mouse or finger); a short tap selects them instead
 (() => {
