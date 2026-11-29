@@ -341,6 +341,9 @@ window.EN_PAGE = [
  'If the print window doesn\'t open: Ctrl+P on a computer; on a phone, browser menu → Share → Print.'],
 ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
 ['✏️ Modifier', '✏️ Edit'],
+['↶ Défaire', '↶ Undo'],
+['Glisse une personne vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart (14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. ↶ Défaire annule la dernière modification. × retire une personne, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.',
+ 'Drag a person to another line to move them (or tap them, then tap the line). Double-click a person (or tap them twice) to select all their turns: drag them together, they keep their spacing (14:00, 16:00, 18:00 dragged one line → 15:00, 17:00, 19:00), and × removes them all. ↶ Undo reverses the last change. × removes a person, ＋ adds someone. Your changes stay on this device and also show in Positions, By person, Text and when printing.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -633,6 +636,8 @@ window.EN_PAGE = [
   .pc button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 3px; opacity: .7; }
   .pc button:hover { opacity: 1; }
   .pc.fantome { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .pc.fantome .nb { margin-left: 4px; font-size: 11px; }
+  .pm-outils button:disabled { opacity: .4; cursor: default; }
   .pm-add { flex: none; width: 46px; font: inherit; font-size: 13px; padding: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--accent); cursor: pointer; }
   .pm-del { flex: none; border: 0; background: none; cursor: pointer; font-size: 13px; opacity: .45; padding: 2px 4px; }
   .pm-del:hover { opacity: 1; }
@@ -2005,7 +2010,8 @@ S.planJour = null; S.planSans = {};
 S.planVue = (() => { try { return localStorage.getItem('planVue') || 'pos'; } catch (x) { return 'pos'; } })();
 S.planMoi = null;
 S.planEdit = {};        // day → the plan as edited by hand (« Modifier »), or null; kept on the device
-S.planPris = null;      // « Modifier »: the person tapped, { r, k }, moved by the next tap on a line
+S.planSel = [];         // « Modifier »: the chips selected, [[line, index]…]: a tap selects one, a double tap all of a person's turns
+S.planHist = {};        // « Modifier »: day → the earlier states (for « ↶ Défaire »), this visit only
 S.planModif = false;    // « ✏️ Modifier » on: the plan's lines can be edited (drag, ＋, ×…); off: the normal views
 if (S.planVue === 'mod') S.planVue = 'pos';
 // the plan's lines for a day: the hand-edited plan if there is one, else the computed one without the people unticked
@@ -2038,11 +2044,13 @@ const hmP = t => hhmmP(t).replace(/(..)(..)/, '$1:$2');
 // « Modifier »: one line per time, the people as chips (drag to another line, or tap then tap a line; × removes),
 // ＋ adds someone, a line can be added or deleted, and a block of hours can be turned into 45-minute turns
 function vueModif(day) {
-  const L = lignesDuPlan(day), ed = !!planEdite(day), pp = S.planPris;
+  const L = lignesDuPlan(day), ed = !!planEdite(day), sel = S.planSel, choisi = (r, k) => sel.some(([a, b]) => a === r && b === k);
+  const hist = (S.planHist[day] || []).length;
   const opt = (v, sel) => L.map(l => `<option value="${l[0]}"${l[0] === v ? ' selected' : ''}>${hmP(l[0])}</option>`).join('');
   const a0 = (L.find(l => l[0] >= 840) || L[0] || [0])[0], b0 = (L.find(l => l[0] >= a0 + 240) || L[L.length - 1] || [0])[0];
   const fin = L.length ? L[L.length - 1][0] + 60 : 0;
   let h = '<div class="pm"><div class="pm-outils">' +
+    `<button data-plan="mundo"${hist ? '' : ' disabled'} title="Ctrl+Z">↶ Défaire</button>` +
     '<button data-plan="m45">⏱ Tours de 45 min…</button><button data-plan="mligne">＋ Ligne</button>' +
     (ed ? '<button data-plan="mreset">↺ Revenir au plan calculé</button>' : '') + '</div>' +
     `<div class="pm-bar" id="pm45" hidden>De <select id="m45a">${opt(a0)}</select> à <select id="m45b">${opt(b0)}` +
@@ -2053,17 +2061,19 @@ function vueModif(day) {
       '<button data-plan="mlok" class="ok">Ajouter</button><button data-plan="mfermer">Annuler</button></div>';
   if (!L.length) h += '<div class="plan-aide">Personne à l\'horaire.</div>';
   L.forEach(([t, qui], r) => {
-    h += `<div class="pm-l${pp && pp.r !== r ? ' tap' : ''}" data-r="${r}"><span class="h">${hmP(t)}</span><span class="pm-q">` +
+    h += `<div class="pm-l${sel.length ? ' tap' : ''}" data-r="${r}"><span class="h">${hmP(t)}</span><span class="pm-q">` +
       qui.map((x, k) => {
-        const n = nomPlan(x), sel = pp && pp.r === r && pp.k === k;
-        return `<span class="pc${n.opt ? ' opt' : ''}${sel ? ' sel' : ''}" data-r="${r}" data-k="${k}">${esc(n.i)}${n.sup ? ' (S)' : ''}` +
+        const n = nomPlan(x);
+        return `<span class="pc${n.opt ? ' opt' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}">${esc(n.i)}${n.sup ? ' (S)' : ''}` +
           `<button type="button" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer">×</button></span>`;
       }).join('') +
       `</span><select class="pm-add" data-plan-ch="madd" data-r="${r}" aria-label="Ajouter quelqu'un">${candidats(day, t, qui)}</select>` +
       `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
   });
   return h + '<div class="plan-aide">Glisse une personne vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
-    '× la retire, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.</div></div>';
+    'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
+    '(14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. ↶ Défaire annule la dernière modification. ' +
+    '× retire une personne, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.</div></div>';
 }
 // ＋ menu of a line: the day's people not already on it, those at work at that time first
 function candidats(day, t, qui) {
@@ -2085,22 +2095,52 @@ function en45(L, a, b) {
   }
   return [...L.filter(l => l[0] < a), ...nouv, ...L.filter(l => l[0] >= b)];
 }
+function historique(day) {                   // the state before a change, for « ↶ Défaire »
+  const h = S.planHist[day] = S.planHist[day] || [];
+  h.push(JSON.stringify(planEdite(day))); if (h.length > 100) h.shift();
+}
 function modifier(f) {                       // apply a change to the day's plan, keep it, redraw
-  const day = S.planJour, L = lignesDuPlan(day);
+  const day = S.planJour, L = lignesDuPlan(day), avant = JSON.stringify(L);
   const L2 = f(L) || L;
-  S.planPris = null;
+  S.planSel = [];
+  if (JSON.stringify(L2) === avant && planEdite(day)) { afficher(); return; }   // nothing changed
+  historique(day);
   garderEdit(day, L2.sort((x, y) => x[0] - y[0]).map(l => [l[0], l[1], '']));   // no « 1 position seulement » on an edited plan
   afficher();
 }
-function deplacer(r, k, r2) {
-  if (r === r2) { S.planPris = null; afficher(); return; }
+function defaire() {
+  const day = S.planJour, h = S.planHist[day] || [];
+  if (!h.length) return;
+  S.planSel = []; garderEdit(day, JSON.parse(h.pop())); afficher();
+}
+// move chips [[r, k]…] by the same number of lines (one person's 14:00, 16:00, 18:00 one line down → 15:00, 17:00, 19:00);
+// a turn that would leave the plan, or land where that person already is, stays put
+function deplacerTous(sel, delta) {
+  if (!delta || !sel.length) { S.planSel = []; afficher(); return; }
   modifier(L => {
-    if (!L[r] || !L[r2] || L[r][1][k] === undefined) return L;
-    const x = L[r][1][k], n = nomPlan(x);
-    L[r][1].splice(k, 1);
-    if (!L[r2][1].some(y => nomPlan(y).i === n.i)) L[r2][1].push(x);
-    return L;
+    const items = sel.filter(([r, k]) => L[r] && L[r][1][k] !== undefined).map(([r, k]) => ({ r, k, x: L[r][1][k] }));
+    const partent = items.filter(it => L[it.r + delta]);
+    const retirer = new Set(partent.map(it => it.r + ':' + it.k));
+    const L2 = L.map((l, r) => [l[0], l[1].filter((x, k) => !retirer.has(r + ':' + k)), l[2]]);
+    partent.forEach(it => {
+      const dest = L2[it.r + delta][1];
+      if (dest.some(y => nomPlan(y).i === nomPlan(it.x).i)) L2[it.r][1].push(it.x);   // already there: stays
+      else dest.push(it.x);
+    });
+    return L2;
   });
+}
+function retirerTous(sel) {
+  modifier(L => {
+    const out = new Set(sel.map(([r, k]) => r + ':' + k));
+    return L.map((l, r) => [l[0], l[1].filter((x, k) => !out.has(r + ':' + k)), l[2]]);
+  });
+}
+// all of a person's turns, as [[r, k]…]
+function tousLesTours(i) {
+  const out = [];
+  lignesDuPlan(S.planJour).forEach(([, qui], r) => qui.forEach((x, k) => { if (nomPlan(x).i === i) out.push([r, k]); }));
+  return out;
 }
 // « Imprimer »: the plan (edited or computed) in a new tab, big, like the paper plans
 function imprimerPlan(day) {
@@ -2235,13 +2275,18 @@ function htmlDuPlan(day) {
 // (the calendar no longer has a « Plan du jour » button: the plan has its own page, plan.html)
 const clicPlan = e => {
   // « Modifier »: a person tapped before, then a tap on another line → moved there
-  if (S.planModif && S.planPris && !e.target.closest('.pc, button, select, input')) {
-    const l = e.target.closest('.pm-l'); if (l) { deplacer(S.planPris.r, S.planPris.k, +l.dataset.r); return; }
+  if (S.planModif && S.planSel.length && !e.target.closest('.pc, button, select, input')) {
+    const l = e.target.closest('.pm-l');
+    if (l) { const r0 = Math.min(...S.planSel.map(x => x[0])); deplacerTous(S.planSel, +l.dataset.r - r0); return; }
   }
   const b = e.target.closest('[data-plan]'); if (!b) return;
   const a = b.dataset.plan, day = S.planJour;
   const barre = id => { ['pm45', 'pmLigne'].forEach(x => { const el = document.getElementById(x); if (el) el.hidden = x !== id || !el.hidden; }); };
-  if (a === 'mx') { const r = +b.dataset.r, k = +b.dataset.k; modifier(L => { L[r][1].splice(k, 1); return L; }); return; }
+  if (a === 'mx') {                       // × on a selected chip removes all the selected ones
+    const r = +b.dataset.r, k = +b.dataset.k, dedans = S.planSel.some(([x, y]) => x === r && y === k);
+    retirerTous(dedans ? S.planSel : [[r, k]]); return;
+  }
+  if (a === 'mundo') { defaire(); return; }
   if (a === 'mdel') { const r = +b.dataset.r; modifier(L => { L.splice(r, 1); return L; }); return; }
   if (a === 'm45') { barre('pm45'); return; }
   if (a === 'mligne') { barre('pmLigne'); const i = document.getElementById('mlT'); if (i && !document.getElementById('pmLigne').hidden) i.focus(); return; }
@@ -2258,11 +2303,11 @@ const clicPlan = e => {
     modifier(L => { if (!L.some(l => l[0] === t)) L.push([t, [], '']); return L; });
     return;
   }
-  if (a === 'mreset') { S.planPris = null; garderEdit(day, null); afficher(); return; }
+  if (a === 'mreset') { S.planSel = []; if (planEdite(day)) historique(day); garderEdit(day, null); afficher(); return; }
   if (a === 'imprimer') { imprimerPlan(day); return; }
-  if (a === 'mbasc') { S.planModif = !S.planModif; S.planPris = null; afficher(); return; }
+  if (a === 'mbasc') { S.planModif = !S.planModif; S.planSel = []; afficher(); return; }
   if (a === 'prec' || a === 'suiv') { S.planJour = addDays(day, a === 'prec' ? -1 : 1); ouvrirPlan(); }
-  else if (a === 'vue') { S.planModif = false; S.planPris = null; S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
+  else if (a === 'vue') { S.planModif = false; S.planSel = []; S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
   else if (a === 'moi') { S.planMoi = S.planMoi === b.dataset.i ? null : b.dataset.i; document.getElementById('planVue').innerHTML = vueDuPlan(day); }
   else if (a === 'qui') {
     const l = new Set(S.planSans[day] || []); if (b.checked) l.delete(b.value); else l.add(b.value);
@@ -2286,18 +2331,24 @@ document.getElementById('view').addEventListener('change', e => {
 });
 // « Modifier »: drag a person to another line (mouse or finger); a short tap selects them instead
 (() => {
-  let dr = null;
+  let dr = null, dernierTap = { i: '', t: 0 };
   const v = document.getElementById('view');
-  const nettoyer = d => { if (d.ghost) d.ghost.remove(); d.el.classList.remove('part'); if (d.cible) d.cible.classList.remove('vise'); };
+  const nettoyer = d => { if (d.ghost) d.ghost.remove(); document.querySelectorAll('.pc.part').forEach(x => x.classList.remove('part')); if (d.cible) d.cible.classList.remove('vise'); };
   v.addEventListener('pointerdown', e => {
     if (CONFIG.mode !== 'plan' || !S.planModif || e.button > 0) return;
     const c = e.target.closest('.pc'); if (!c || e.target.closest('button')) return;
-    dr = { el: c, r: +c.dataset.r, k: +c.dataset.k, x: e.clientX, y: e.clientY, ghost: null, cible: null, id: e.pointerId };
+    const r = +c.dataset.r, k = +c.dataset.k, groupe = S.planSel.length > 1 && S.planSel.some(([a, b]) => a === r && b === k);
+    dr = { el: c, r, k, groupe, x: e.clientX, y: e.clientY, ghost: null, cible: null, id: e.pointerId };
   });
   addEventListener('pointermove', e => {
     if (!dr || e.pointerId !== dr.id) return;
     if (!dr.ghost && Math.hypot(e.clientX - dr.x, e.clientY - dr.y) < 6) return;
-    if (!dr.ghost) { dr.ghost = dr.el.cloneNode(true); dr.ghost.classList.add('fantome'); document.body.appendChild(dr.ghost); dr.el.classList.add('part'); }
+    if (!dr.ghost) {
+      dr.ghost = dr.el.cloneNode(true); dr.ghost.classList.add('fantome');
+      if (dr.groupe) { const n = document.createElement('b'); n.className = 'nb'; n.textContent = '×' + S.planSel.length; dr.ghost.appendChild(n); }
+      document.body.appendChild(dr.ghost);
+      (dr.groupe ? document.querySelectorAll('.pc.sel') : [dr.el]).forEach(x => x.classList.add('part'));
+    }
     dr.ghost.style.left = e.clientX + 'px'; dr.ghost.style.top = e.clientY + 'px';
     const sous = document.elementFromPoint(e.clientX, e.clientY), l = sous && sous.closest('.pm-l');
     if (dr.cible !== l) { if (dr.cible) dr.cible.classList.remove('vise'); dr.cible = l; if (l) l.classList.add('vise'); }
@@ -2306,11 +2357,24 @@ document.getElementById('view').addEventListener('change', e => {
   addEventListener('pointerup', e => {
     if (!dr || e.pointerId !== dr.id) return;
     const d = dr; dr = null; nettoyer(d);
-    if (d.ghost) { if (d.cible) deplacer(d.r, d.k, +d.cible.dataset.r); return; }
-    S.planPris = S.planPris && S.planPris.r === d.r && S.planPris.k === d.k ? null : { r: d.r, k: d.k };   // a tap
+    if (d.ghost) { if (d.cible) deplacerTous(d.groupe ? S.planSel : [[d.r, d.k]], +d.cible.dataset.r - d.r); return; }
+    // a tap: selects this turn (or unselects it); a second tap on the same person within 0.4 s: all their turns
+    const i = nomPlan(lignesDuPlan(S.planJour)[d.r][1][d.k]).i, now = Date.now();
+    if (dernierTap.i === i && now - dernierTap.t < 400) { S.planSel = tousLesTours(i); dernierTap = { i: '', t: 0 }; }
+    else {
+      const deja = S.planSel.length === 1 && S.planSel[0][0] === d.r && S.planSel[0][1] === d.k;
+      S.planSel = deja ? [] : [[d.r, d.k]]; dernierTap = { i, t: now };
+    }
     afficher();
   });
   addEventListener('pointercancel', () => { if (dr) nettoyer(dr); dr = null; });
+  // keyboard: Delete removes the selected turns, Ctrl+Z undoes, Escape unselects
+  addEventListener('keydown', e => {
+    if (CONFIG.mode !== 'plan' || !S.planModif || e.target.closest('input, select, textarea')) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && S.planSel.length) { e.preventDefault(); retirerTous(S.planSel); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); defaire(); }
+    else if (e.key === 'Escape' && S.planSel.length) { S.planSel = []; afficher(); }
+  });
 })();
 if (CONFIG.mode === 'plan') { document.body.classList.add('mode-plan'); document.title = 'Plan du jour — St-Laurent'; }
 

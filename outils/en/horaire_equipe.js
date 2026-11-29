@@ -105,3 +105,6 @@
  'If the print window doesn\'t open: Ctrl+P on a computer; on a phone, browser menu → Share → Print.'],
 ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
 ['✏️ Modifier', '✏️ Edit'],
+['↶ Défaire', '↶ Undo'],
+['Glisse une personne vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart (14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. ↶ Défaire annule la dernière modification. × retire une personne, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.',
+ 'Drag a person to another line to move them (or tap them, then tap the line). Double-click a person (or tap them twice) to select all their turns: drag them together, they keep their spacing (14:00, 16:00, 18:00 dragged one line → 15:00, 17:00, 19:00), and × removes them all. ↶ Undo reverses the last change. × removes a person, ＋ adds someone. Your changes stay on this device and also show in Positions, By person, Text and when printing.'],
