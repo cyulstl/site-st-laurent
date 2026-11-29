@@ -319,6 +319,7 @@ window.EN_PAGE = [
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
 ['Deux côtés qui alternent d\'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu\'un de côté seulement s\'il manque une position. Quelqu\'un qui arrive en cours d\'heure s\'assoit tout de suite plutôt que d\'attendre plus d\'une heure. Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).',
  'Two sides alternating every hour like the real plans (05:45 and odd hours / 06:15 and even hours, switch 13:00-13:30 / 13:30-14:00), everyone stays on their side; someone only changes sides if a position is missing. Someone arriving mid-hour sits right away rather than waiting more than an hour. No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5). In brackets, “(XV)”: optional, depending on traffic (a supervisor helping to keep 3 positions).'],
+['Pauses ensemble (même côté quand leurs quarts se chevauchent) :', 'Breaks together (same side when their shifts overlap):'],
 // activities (ESS)
 ['Admin', 'Admin'], ['Coverage', 'Coverage'], ['Nat Refresher', 'Nat Refresher'],
 ['Cadre {a} px · écran {b} · tactile seulement : {c} · affichage réduit : {d} · compact : {e}', 'Frame {a} px · screen {b} · touch only: {c} · shrunk view: {d} · compact: {e}'],
@@ -792,6 +793,9 @@ const CONFIG = {
     minPos: [[0, 1], [600, 2], [1140, 1]], // positions au minimum : 1 avant 10 h, 2 de 10 h à 19 h, 1 ensuite (et la nuit)
     maxPos: 5,
     coupureNuit: 120,                      // 2 nuits : le 1er jusqu'à 02:00, le 2e ensuite jusqu'au matin
+    // qui aime prendre ses pauses ensemble : mis du même côté (mêmes tours, mêmes pauses) quand leurs quarts se
+    // chevauchent — sauf à l'ouverture (0545 / 0615), où chacun garde son côté (demande de UK, 29 nov. 2026)
+    ensemble: [['ZZ', 'OF', 'YH']],
   },
 };
 
@@ -1807,6 +1811,9 @@ const PLAN = Object.assign({
 // quelqu'un, on prend une personne qui a eu au moins 30 min de pause, sinon il y a une position de moins (« court »).
 // Pas de longues pauses non plus : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir (entre deux tours, en arrivant
 // ou avant de partir) s'assoit tout de suite — une position de plus, jusqu'à 5 ; s'il est de l'autre côté, il change de côté.
+// Ceux qui prennent leurs pauses ensemble (CONFIG.plan.ensemble : ZZ, OF, YH) vont du côté de celui qui est déjà là (s'il
+// reste encore 3 h et que ce côté n'a pas déjà 2 personnes de plus que l'autre) ; quand un côté a plus de monde que de
+// positions, on ne les sépare pas ; pour un flip, on prend d'abord quelqu'un qui n'a personne de son groupe de son côté.
 // La nuit, les nuits qui entrent tôt et le superviseur pour le minimum : réglages de PLAN (plus haut).
 const COTES = Object.assign({}, PLAN, {
   grille: [[345, 375, 'X'], [375, 420, 'Y'], [420, 480, 'X'], [480, 540, 'Y'], [540, 600, 'X'], [600, 660, 'Y'],
@@ -1868,10 +1875,20 @@ function planCotes(gens, cfg) {
   // (decided when they arrive, with the sides as they are then — after any flip)
   const cote = new Map(), origine = new Map(), finDe = p => p.blocs[p.blocs.length - 1][1];
   const fixe = { 345: 'X', 375: 'Y', 810: 'X', 855: 'Y', 915: 'X' };
+  // buddies (CONFIG.plan.ensemble): those who take their breaks together — same side when their shifts overlap
+  const groupes = (C.ensemble || []).map(g => g.map(x => String(x).toUpperCase()));
+  const amis = p => { const g = groupes.find(x => x.includes(p.i)); return g ? jour.filter(q => q !== p && q.i !== p.i && g.includes(q.i)) : []; };
   const placer = t => jour.filter(p => !cote.has(p) && p.s <= t).forEach(p => {
-    let c = fixe[p.s] || (P.some(q => q.tot && q.i === p.i && q.s === p.s) ? 'Y' : null);
+    const tot = P.some(q => q.tot && q.i === p.i && q.s === p.s);
+    let c = fixe[p.s] || (tot ? 'Y' : null);
+    const charge = k => jour.filter(q => cote.get(q) === k && finDe(q) >= p.s + C.resteCote).length;
+    // a buddy already here who stays a while: their side (not at the opening, not for an early night's evening, and
+    // not onto a side that already has 2 more people than the other)
+    if (p.s !== 345 && p.s !== 375 && !tot) {
+      const ami = amis(p).filter(q => cote.has(q) && finDe(q) >= p.s + C.resteCote).sort((x, y) => finDe(y) - finDe(x))[0];
+      if (ami) { const k = cote.get(ami); if (charge(k) - charge(k === 'X' ? 'Y' : 'X') < 3) c = k; }
+    }
     if (!c) {
-      const charge = k => jour.filter(q => cote.get(q) === k && finDe(q) >= p.s + C.resteCote).length;
       const prochain = k => { const g = C.grille.find(([a, b, s]) => s === k && a >= p.s && b - a >= 60); return g ? g[0] : 1e9; };
       const cx = charge('X'), cy = charge('Y');
       c = cx < cy ? 'X' : cy < cx ? 'Y' : prochain('X') > prochain('Y') ? 'X' : 'Y';
@@ -1889,13 +1906,48 @@ function planCotes(gens, cfg) {
   const peut = (p, a, f) => run(p, a, f) <= C.maxAssis;
   const longue = (p, a, f) => run(p, a, f) > 60 ? 1 : 0;                           // 1 h 30: only if nothing else
   const noter = (p, a, f) => { if (dernier.get(p) !== a) debutRun.set(p, a); dernier.set(p, f); };
+  // more people than seats on a side: buddies are not split — one of them left out takes the seat of the last seated
+  // person who has no buddy seated (unless that would make the buddy's sit a 1 h 30 one when the other's isn't)
+  const sansSeparer = (L, n, t, b) => {
+    if (!groupes.length || n <= 0 || n >= L.length) return L;
+    L = L.slice();
+    for (let j = n; j < L.length; j++) {
+      const m = L[j], assis = L.slice(0, n);
+      if (!amis(m).some(q => assis.includes(q))) continue;
+      for (let x = n - 1; x >= 0; x--) {
+        const q = L[x];
+        if (amis(m).includes(q) || amis(q).some(z => assis.includes(z))) continue;
+        if (longue(m, t, dispoDe(m, t, b)) > longue(q, t, dispoDe(q, t, b))) continue;
+        L[x] = m; L[j] = q; break;
+      }
+    }
+    return L;
+  };
+  // has a buddy on their side, still here after t (a flip would split them)
+  const lie = (p, t) => amis(p).some(q => cote.get(q) === cote.get(p) && finDe(q) > t) ? 1 : 0;
+  // buddies split since the morning (a borrow when one arrived, the opening…) meet again at the 13:00 / 13:30 flip,
+  // where changing sides costs nothing: X's sit 13:00 → 14:00 straight then go on with Y; Y's skip 13:30 and go on
+  // with X at 14:00. The fewer of the group move; 1 and 1: the move that balances the sides best.
+  const reunir = t => groupes.forEach(g => {
+    const m = jour.filter(p => g.includes(p.i) && cote.has(p) && finDe(p) >= t + 90);
+    const x = m.filter(p => cote.get(p) === 'X'), y = m.filter(p => cote.get(p) === 'Y');
+    if (!x.length || !y.length) return;
+    const charge = k => jour.filter(q => cote.get(q) === k && finDe(q) >= t + C.resteCote).length;
+    const cx = charge('X'), cy = charge('Y');
+    const ex = Math.abs(cx - cy - 2 * x.filter(p => finDe(p) >= t + C.resteCote).length);
+    const ey = Math.abs(cx - cy + 2 * y.filter(p => finDe(p) >= t + C.resteCote).length);
+    const bouger = x.length !== y.length ? (x.length < y.length ? x : y) : (ex < ey ? x : y);
+    const vers = bouger === x ? 'Y' : 'X';
+    bouger.forEach(p => { cote.set(p, vers); origine.set(p, vers); });
+  });
   const finOuverture = jour.filter(p => p.s >= 375 && p.s < 420).length;   // the 06:15s relieve one for one
   placer(t0);
   for (const [a, b, k] of C.grille) {
     if (b <= t0) continue;
     const t = Math.max(a, t0);
     placer(t);
-    let qui = jour.filter(p => cote.get(p) === k && dispoDe(p, t, b) != null && dispoDe(p, t, b) - t >= C.minSit && peut(p, t, dispoDe(p, t, b)));
+    if (a === 810 && t === a && groupes.length) reunir(t);
+    let qui =jour.filter(p => cote.get(p) === k && dispoDe(p, t, b) != null && dispoDe(p, t, b) - t >= C.minSit && peut(p, t, dispoDe(p, t, b)));
     // the closer keeps fresh for 22:15 (not in the 21:00-22:15 slot when someone else can sit)
     if (a === 1260) qui = qui.filter(p => !closerDe(p) || qui.length === 1);
     // opening: as many as the 06:15s who will relieve them
@@ -1907,7 +1959,7 @@ function planCotes(gens, cfg) {
     qui.sort((x, y) => longue(x, t, dispoDe(x, t, b)) - longue(y, t, dispoDe(y, t, b)) || neuf(x) - neuf(y) || repos(y, t) - repos(x, t) || (origine.get(x) === k ? 0 : 1) - (origine.get(y) === k ? 0 : 1) ||
       finDe(y) - finDe(x) || tri(x, y));
     const nn = tranches.filter(([, x, y]) => t >= x && t < y).length;
-    qui = qui.slice(0, Math.max(0, C.maxPos - nn));
+    qui = sansSeparer(qui, Math.max(0, C.maxPos - nn), t, b).slice(0, Math.max(0, C.maxPos - nn));
     // positions wanted: the profile, at most half of those here (rounded up), at least the minimum
     // (the pool: those who can sit in this slot or the next one; the wanted number is reached when there are 2
     // people per position, otherwise half the pool — a supervisor who helps is his own choice)
@@ -1915,13 +1967,14 @@ function planCotes(gens, cfg) {
     const pool = jour.filter(p => p.s <= (suivant ? suivant[0] : b) && p.blocs.some(([x, y]) => x < b2 && y - Math.max(x, t) >= C.minSit)).length;
     let voulu = 1; for (const [de, x] of C.voulu) if ((t % 1440) >= de) voulu = x;
     const cible = Math.max(minPos(t) - nn, (pool >= 2 * voulu ? voulu : Math.min(voulu, Math.floor(pool / 2))) - nn);
+    qui = sansSeparer(qui, Math.max(cible, 0), t, b);
     qui.slice(Math.max(cible, 0)).forEach(p => { if (origine.get(p) !== k) cote.set(p, origine.get(p)); });
     qui = qui.slice(0, Math.max(cible, 0));
     // too few: borrow from the other side — the most rested (a 30 min break or more), else someone who has sat only
     // this last hour (a 2 h sit) — and they switch sides (a flip); then a supervisor for the minimum
     const autres = () => jour.filter(p => cote.get(p) !== k && !qui.includes(p) && dispoDe(p, t, b) != null &&
       dispoDe(p, t, b) - t >= C.minSit && repos(p, t) >= C.reposFlip && peut(p, t, dispoDe(p, t, b)))
-      .sort((x, y) => longue(x, t, dispoDe(x, t, b)) - longue(y, t, dispoDe(y, t, b)) || repos(y, t) - repos(x, t));
+      .sort((x, y) => longue(x, t, dispoDe(x, t, b)) - longue(y, t, dispoDe(y, t, b)) || lie(x, t) - lie(y, t) || repos(y, t) - repos(x, t));
     while (qui.length < cible) { const x = autres()[0]; if (!x) break; qui.push(x); cote.set(x, k); }
     // the minimum: a supervisor (the most rested, under the cap)
     const supsLibres = () => sups.filter(s => !qui.includes(s) && dispoDe(s, t, b) != null && dispoDe(s, t, b) - t >= C.minSit && peut(s, t, dispoDe(s, t, b)))
@@ -2296,6 +2349,9 @@ function ouvrirPlan(el) {
 function htmlDuPlan(day) {
   const { pris, hors } = gensPlan(day), sans = S.planSans[day] || [], ed = !!planEdite(day);
   const nb = pris.length - pris.filter(p => sans.includes(p.i)).length;
+  // the buddies (CONFIG.plan.ensemble) at work that day, at least 2 of a group
+  const ens = ((CONFIG.plan || {}).ensemble || []).map(g => g.filter(x => pris.some(p => p.i === x && !sans.includes(x))))
+    .filter(g => g.length > 1);
   const html = `<h3>Plan du jour <span class="beta">bêta</span></h3>` +
     `<div class="plan-beta">En test : un brouillon calculé à partir de l'horaire ESS, pas le plan officiel. Le superviseur décide.</div>` +
     `<div class="plan-nav"><button data-plan="prec" aria-label="Jour précédent">&#8249;</button><b>${esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</b>` +
@@ -2318,7 +2374,9 @@ function htmlDuPlan(day) {
     ` <span>Deux côtés qui alternent d'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, ` +
       `bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu'un de côté seulement s'il manque une position. ` +
       `Quelqu'un qui arrive en cours d'heure s'assoit tout de suite plutôt que d'attendre plus d'une heure. ` +
-      `Pas de longues pauses : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir s'assoit (une position de plus, jusqu'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).</span></div>`;
+      `Pas de longues pauses : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir s'assoit (une position de plus, jusqu'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).</span>` +
+    (ens.length ? ` <span>${T('Pauses ensemble (même côté quand leurs quarts se chevauchent) :')} ${ens.map(g => g.map(esc).join(' + ')).join(', ')}.</span>` : '') +
+    `</div>`;
   return html;
 }
 // (the calendar no longer has a « Plan du jour » button: the plan has its own page, plan.html)
