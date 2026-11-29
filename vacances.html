@@ -376,9 +376,6 @@ window.EN_PAGE = [
 ['Erreur du serveur : rien n\'est inscrit. UK a été avisé ; réessaie plus tard.', 'Server error: nothing is entered. UK has been told; try again later.'],
 ['Feuille lue à', 'Sheet read at'], ['Journée nationale de la vérité et de la réconciliation', 'National Day for Truth and Reconciliation'],
 ['La plupart des CSS', 'Most school service centres'], ['(probable, à confirmer)', '(likely, to be confirmed)'], ['(à confirmer)', '(to be confirmed)'],
-['Bids des années précédentes', 'Previous years\' bids'],
-['Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.', 'The files from past years\' vacation picks are in a Dropbox folder.'],
-['Ouvrir le dossier ↗', 'Open the folder ↗'],
 ];
 </script>
 <!-- EN:fin -->
@@ -399,7 +396,7 @@ window.EN_PAGE = [
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); }
   button, select, input, textarea { font: inherit; color: inherit; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 12px 16px 4px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   header h1 { margin: 0; font-size: 18px; font-weight: 500; color: #202124; }
   .etat { margin-left: auto; font-size: 12px; color: var(--muted); }
   .etat button { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0 0 0 6px; }
@@ -490,11 +487,6 @@ window.EN_PAGE = [
   .dem h2 { font-size: 16px; font-weight: 500; color: #202124; margin: 0 0 6px; }
   .dem .aide { font-size: 13px; color: var(--muted); line-height: 1.5; }
   .regle-d { margin-top: 6px; }
-  .anciens { margin: 0; padding: 0 16px 10px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }   /* under the title, inside the title block */
-  .anciens summary { cursor: pointer; width: max-content; }
-  .anciens summary:hover { color: var(--accent); }
-  .anciens[open] summary { margin-bottom: 4px; }
-  .anciens a { color: var(--accent); font-weight: 500; white-space: nowrap; }
   .regle-d summary { cursor: pointer; font-weight: 500; color: var(--fg); width: max-content; }
   .regle-d[open] summary { margin-bottom: 2px; }
   .dem .avis { margin: 8px 0; padding: 7px 10px; border-radius: 6px; font-size: 13px; }
@@ -570,11 +562,6 @@ window.EN_PAGE = [
   <h1>Vacances — sélection</h1>
   <span class="etat" id="etat">Chargement…</span>
 </header>
-<details class="anciens">
-  <summary>Bids des années précédentes</summary>
-  <div>Les fichiers des sélections de vacances des années passées sont dans un dossier Dropbox.
-    <a href="https://www.dropbox.com/scl/fo/j67q9bx3tr65454qut28y/AJEoFlUikVRfWraAj0wpvrg?rlkey=s45jsiptdktun1oxi6zh9lalq&amp;st=7gaai78s&amp;dl=0" target="_blank" rel="noopener">Ouvrir le dossier ↗</a></div>
-</details>
 <div class="barre">
   <div class="onglets" id="onglets"></div>
   <label class="moi">Je suis : <select id="moi"><option value="">—</option></select></label>
