@@ -351,6 +351,8 @@ window.EN_PAGE = [
   .leg { display: inline-block; width: 18px; height: 8px; border-radius: 4px; vertical-align: middle; margin: 0 3px 1px; }
   .tag.neg { color: var(--x); border-color: #f2b8b5; font-weight: 600; }
   .tag { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+  td.ini .tags { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 2px; }
+  td.ini .tags .tag { margin: 0; }
   .ok { color: var(--ok); } .w { color: var(--w); font-weight: 500; } .x { color: var(--x); font-weight: 600; }
   .note { font-size: 12px; color: var(--muted); background: #f8f9fa; border-radius: 8px; padding: 8px 10px; margin-top: 12px; line-height: 1.5; }
   /* period navigation: ‹ previous · current · next › */
@@ -373,7 +375,7 @@ window.EN_PAGE = [
     section { overflow: visible; } section + section { border-left: 0; border-top: 1px solid var(--line); }
     .etat { margin-left: 0; width: 100%; }
     .barre { min-width: 36px; }
-    td.ini .tag { display: inline-block; white-space: normal; margin: 2px 4px 0 0; }
+    td.ini .tags .tag { white-space: normal; }
     #periode td.n, #periode th.n { white-space: nowrap; padding-left: 3px; padding-right: 3px; font-size: 12.5px; }
     /* phones: one list at a time (call list or period), so the Wix box stays a reasonable height */
     .onglets { display: flex; gap: 6px; padding: 10px 16px 0; border-bottom: 1px solid var(--line); }
@@ -494,11 +496,15 @@ function afficher() {
   // balance of the current period (maximum − done − planned); null when there is no maximum
   const kc = T.cur || 0;                                   // index of the current period
   const resteDe = g => (T.max ? Math.round((T.max - utilise(g, kc)) * 100) / 100 : null);
-  const ligne = (g, rang) => `<tr><td class="rang">${rang}</td><td class="ini"><b>${esc(g.i)}</b>` +
-    `${tagConge(g)}${g.aj ? `<span class="tag" title="Ajustement entré à la main">aj. ${h(g.aj)} h</span>` : ''}` +
-    `${resteDe(g) !== null && resteDe(g) < 0 ? `<span class="tag neg" title="Au-delà du maximum de la période en cours (calculé comme ESS)">période ${h(resteDe(g))} h</span>` : ''}</td>` +
+  // the bubbles (leave coming, adjustment, period over the maximum) are stacked under the initials, so a person
+  // with several doesn't push the bar and the hours off the screen
+  const ligne = (g, rang) => {
+    const tags = tagConge(g) + (g.aj ? `<span class="tag" title="Ajustement entré à la main">aj. ${h(g.aj)} h</span>` : '') +
+      (resteDe(g) !== null && resteDe(g) < 0 ? `<span class="tag neg" title="Au-delà du maximum de la période en cours (calculé comme ESS)">période ${h(resteDe(g))} h</span>` : '');
+    return `<tr><td class="rang">${rang}</td><td class="ini"><b>${esc(g.i)}</b>${tags ? `<span class="tags">${tags}</span>` : ''}</td>` +
     `<td><div class="barre">${barre(g)}</div></td>` +
     `<td class="n">${h(g.an)} h${g.anp ? `<small>(${h(g.anp)} h prévues)</small>` : ''}</td></tr>`;
+  };
   let a = `<h2>Liste d'appel</h2><div class="sous">Année OT depuis le ${fmt(T.annee.debut, { day: 'numeric', month: 'long', year: 'numeric' })}` +
     `${T.annee.auto ? ' (date automatique)' : ''} · OT faits et prévus · le moins d'heures est appelé en premier · moyenne ${h(T.annee.moyenne)} h</div>` + filtre +
     `<table><thead><tr>${entete('r', 'Rang', 'n', S.triA, 'tria', 'rang d\'appel')}${entete('i', 'Initiales', '', S.triA, 'tria')}` +
