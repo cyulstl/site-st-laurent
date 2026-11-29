@@ -319,7 +319,7 @@ window.EN_PAGE = [
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
 ['Deux côtés qui alternent d\'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu\'un de côté seulement s\'il manque une position. Quelqu\'un qui arrive en cours d\'heure s\'assoit tout de suite plutôt que d\'attendre plus d\'une heure. Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).',
  'Two sides alternating every hour like the real plans (05:45 and odd hours / 06:15 and even hours, switch 13:00-13:30 / 13:30-14:00), everyone stays on their side; someone only changes sides if a position is missing. Someone arriving mid-hour sits right away rather than waiting more than an hour. No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5). In brackets, “(XV)”: optional, depending on traffic (a supervisor helping to keep 3 positions).'],
-['Pauses ensemble (même côté quand leurs quarts se chevauchent) :', 'Breaks together (same side when their shifts overlap):'],
+['du même côté pour prendre leurs pauses ensemble.', 'on the same side to take their breaks together.'],
 // activities (ESS)
 ['Admin', 'Admin'], ['Coverage', 'Coverage'], ['Nat Refresher', 'Nat Refresher'],
 ['Cadre {a} px · écran {b} · tactile seulement : {c} · affichage réduit : {d} · compact : {e}', 'Frame {a} px · screen {b} · touch only: {c} · shrunk view: {d} · compact: {e}'],
@@ -584,12 +584,15 @@ window.EN_PAGE = [
   body.mode-plan #view { max-width: 680px; margin: 0 auto; padding: 4px 12px 24px; box-sizing: border-box; }
   body.mode-plan #status { max-width: 680px; margin: 0 auto; padding: 6px 12px 0; box-sizing: border-box; }
   .plan-page h3 { margin: 4px 0 8px; font-size: 18px; font-weight: 500; }
-  .plan-vues { display: flex; gap: 2px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
-  .plan-vues button { border: 0; background: none; color: var(--muted); padding: 6px 10px; cursor: pointer; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  /* the toggles (🃏 Card game, ✏️ Modifier) go on a line above the tabs when there isn't room (wrap-reverse) */
+  .plan-vues { display: flex; flex-wrap: wrap-reverse; align-items: flex-end; gap: 2px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
+  .plan-vues button { border: 0; background: none; color: var(--muted); padding: 6px 10px; cursor: pointer; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .plan-vues .pm-bascules { display: flex; gap: 6px; margin: 0 0 4px auto; }
   .plan-vues button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
   .plan-vues.edition button.on { color: var(--muted); border-bottom-color: transparent; font-weight: 400; }
-  .plan-vues button.pm-bascule { margin: 0 0 4px auto; border: 1px solid var(--line); border-radius: 14px; padding: 3px 12px; color: var(--accent); }
+  .plan-vues button.pm-bascule { margin: 0; border: 1px solid var(--line); border-radius: 14px; padding: 3px 12px; color: var(--accent); }
   .plan-vues button.pm-bascule.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .plan-vues button.pm-bascule:disabled { opacity: .45; cursor: default; }
   .plan-pos { display: grid; gap: 3px; font-size: 13px; }
   .plan-pos .h { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); align-self: center; }
   .plan-pos .h.court { color: var(--partiel); }
@@ -793,8 +796,9 @@ const CONFIG = {
     minPos: [[0, 1], [600, 2], [1140, 1]], // positions au minimum : 1 avant 10 h, 2 de 10 h à 19 h, 1 ensuite (et la nuit)
     maxPos: 5,
     coupureNuit: 120,                      // 2 nuits : le 1er jusqu'à 02:00, le 2e ensuite jusqu'au matin
-    // qui aime prendre ses pauses ensemble : mis du même côté (mêmes tours, mêmes pauses) quand leurs quarts se
-    // chevauchent — sauf à l'ouverture (0545 / 0615), où chacun garde son côté (demande de UK, 29 nov. 2026)
+    // « 🃏 Card game » (bouton du Plan du jour, éteint par défaut) : qui aime prendre ses pauses ensemble est mis du
+    // même côté (mêmes tours, mêmes pauses) quand leurs quarts se chevauchent — sauf à l'ouverture (0545 / 0615), où
+    // chacun garde son côté (demande de UK, 29 nov. 2026). Éteint : le plan normal.
     ensemble: [['ZZ', 'OF', 'YH']],
   },
 };
@@ -1811,7 +1815,7 @@ const PLAN = Object.assign({
 // quelqu'un, on prend une personne qui a eu au moins 30 min de pause, sinon il y a une position de moins (« court »).
 // Pas de longues pauses non plus : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir (entre deux tours, en arrivant
 // ou avant de partir) s'assoit tout de suite — une position de plus, jusqu'à 5 ; s'il est de l'autre côté, il change de côté.
-// Ceux qui prennent leurs pauses ensemble (CONFIG.plan.ensemble : ZZ, OF, YH) vont du côté de celui qui est déjà là (s'il
+// Avec « 🃏 Card game » (cfg.cartes), ceux qui prennent leurs pauses ensemble (CONFIG.plan.ensemble : ZZ, OF, YH) vont du côté de celui qui est déjà là (s'il
 // reste encore 3 h et que ce côté n'a pas déjà 2 personnes de plus que l'autre) ; quand un côté a plus de monde que de
 // positions, on ne les sépare pas ; pour un flip, on prend d'abord quelqu'un qui n'a personne de son groupe de son côté.
 // La nuit, les nuits qui entrent tôt et le superviseur pour le minimum : réglages de PLAN (plus haut).
@@ -1875,8 +1879,9 @@ function planCotes(gens, cfg) {
   // (decided when they arrive, with the sides as they are then — after any flip)
   const cote = new Map(), origine = new Map(), finDe = p => p.blocs[p.blocs.length - 1][1];
   const fixe = { 345: 'X', 375: 'Y', 810: 'X', 855: 'Y', 915: 'X' };
-  // buddies (CONFIG.plan.ensemble): those who take their breaks together — same side when their shifts overlap
-  const groupes = (C.ensemble || []).map(g => g.map(x => String(x).toUpperCase()));
+  // buddies (CONFIG.plan.ensemble), only with « 🃏 Card game » on (cfg.cartes): those who take their breaks together —
+  // same side when their shifts overlap
+  const groupes = (C.cartes ? C.ensemble || [] : []).map(g => g.map(x => String(x).toUpperCase()));
   const amis = p => { const g = groupes.find(x => x.includes(p.i)); return g ? jour.filter(q => q !== p && q.i !== p.i && g.includes(q.i)) : []; };
   const placer = t => jour.filter(p => !cote.has(p) && p.s <= t).forEach(p => {
     const tot = P.some(q => q.tot && q.i === p.i && q.s === p.s);
@@ -2076,6 +2081,7 @@ S.planMoi = null;
 S.planEdit = {};        // day → the plan as edited by hand (« Modifier »), or null; kept on the device
 S.planSel = [];         // « Modifier »: the chips selected, [[line, index]…]: a tap selects one, a double tap all of a person's turns
 S.planHist = {};        // « Modifier »: day → the earlier states (for « ↶ Défaire »), this visit only
+S.planCartes = (() => { try { return localStorage.getItem('planCartes') === '1'; } catch (x) { return false; } })();   // « 🃏 Card game »: buddies on the same side (kept on the device)
 S.planModif = false;    // « ✏️ Modifier » on: the plan's lines can be edited (drag, ＋, ×…); off: the normal views
 if (S.planVue === 'mod') S.planVue = 'pos';
 // the plan's lines for a day: the hand-edited plan if there is one, else the computed one without the people unticked
@@ -2083,7 +2089,7 @@ function lignesDuPlan(day) {
   const e = planEdite(day);
   if (e) return e.map(l => [l[0], l[1].slice(), l[2] || '']);
   const { pris } = gensPlan(day), sans = S.planSans[day] || [];
-  return planCotes(pris.filter(p => !sans.includes(p.i)));
+  return planCotes(pris.filter(p => !sans.includes(p.i)), { cartes: S.planCartes });
 }
 // ---- the plan edited by hand: kept per day in this device's storage (other devices still see the computed plan)
 const cleEdit = d => 'planEdit.' + d;
@@ -2183,20 +2189,20 @@ function modifier(f) {                       // apply a change to the day's plan
   const day = S.planJour, L = lignesDuPlan(day), avant = JSON.stringify(L);
   const L2 = f(L) || L;
   S.planSel = [];
-  if (JSON.stringify(L2) === avant && planEdite(day)) { afficher(); return; }   // nothing changed
+  if (JSON.stringify(L2) === avant && planEdite(day)) { ouvrirPlan(); return; }   // nothing changed
   historique(day);
   garderEdit(day, L2.sort((x, y) => x[0] - y[0]).map(l => [l[0], l[1], fin45(l) ? l[2] : '']));   // no « 1 position seulement » on an edited plan
-  afficher();
+  ouvrirPlan();
 }
 function defaire() {
   const day = S.planJour, h = S.planHist[day] || [];
   if (!h.length) return;
-  S.planSel = []; garderEdit(day, JSON.parse(h.pop())); afficher();
+  S.planSel = []; garderEdit(day, JSON.parse(h.pop())); ouvrirPlan();
 }
 // move chips [[r, k]…] by the same number of lines (one person's 14:00, 16:00, 18:00 one line down → 15:00, 17:00, 19:00);
 // a turn that would leave the plan, or land where that person already is, stays put
 function deplacerTous(sel, delta) {
-  if (!delta || !sel.length) { S.planSel = []; afficher(); return; }
+  if (!delta || !sel.length) { S.planSel = []; ouvrirPlan(); return; }
   modifier(L => {
     const items = sel.filter(([r, k]) => L[r] && L[r][1][k] !== undefined).map(([r, k]) => ({ r, k, x: L[r][1][k] }));
     const partent = items.filter(it => L[it.r + delta] && !fin45(L[it.r + delta]));
@@ -2337,6 +2343,7 @@ function texteDuPlan(day) {
       return `${hhmmP(t)} -> ${qui.join(' ') || '—'}${note === 'court' ? '  ' + T('(1 position seulement)') : ''}`;
     }).join('\n') : T('Personne à l\'horaire.'));
 }
+// (re)draws the plan: the Plan du jour page, or the plan's window over the calendar (kept open: afficher() would close it)
 function ouvrirPlan(el) {
   if (CONFIG.mode === 'plan') { afficher(); return; }
   const day = S.planJour || S.cur;
@@ -2349,8 +2356,8 @@ function ouvrirPlan(el) {
 function htmlDuPlan(day) {
   const { pris, hors } = gensPlan(day), sans = S.planSans[day] || [], ed = !!planEdite(day);
   const nb = pris.length - pris.filter(p => sans.includes(p.i)).length;
-  // the buddies (CONFIG.plan.ensemble) at work that day, at least 2 of a group
-  const ens = ((CONFIG.plan || {}).ensemble || []).map(g => g.filter(x => pris.some(p => p.i === x && !sans.includes(x))))
+  // « 🃏 Card game » on: the buddies (CONFIG.plan.ensemble) at work that day, at least 2 of a group
+  const ens = (S.planCartes ? (CONFIG.plan || {}).ensemble || [] : []).map(g => g.filter(x => pris.some(p => p.i === x && !sans.includes(x))))
     .filter(g => g.length > 1);
   const html = `<h3>Plan du jour <span class="beta">bêta</span></h3>` +
     `<div class="plan-beta">En test : un brouillon calculé à partir de l'horaire ESS, pas le plan officiel. Le superviseur décide.</div>` +
@@ -2358,7 +2365,8 @@ function htmlDuPlan(day) {
     `<button data-plan="suiv" aria-label="Jour suivant">&#8250;</button></div>` +
     `<div class="plan-vues${S.planModif ? ' edition' : ''}">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
       `<button data-plan="vue" data-v="${v}"${S.planVue === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
-      `<button class="pm-bascule${S.planModif ? ' on' : ''}" data-plan="mbasc" aria-pressed="${!!S.planModif}">✏️ Modifier</button></div>` +
+      `<span class="pm-bascules"><button class="pm-bascule${S.planCartes ? ' on' : ''}" data-plan="cartes" aria-pressed="${!!S.planCartes}"${ed ? ' disabled' : ''}>🃏 Card game</button>` +
+      `<button class="pm-bascule${S.planModif ? ' on' : ''}" data-plan="mbasc" aria-pressed="${!!S.planModif}">✏️ Modifier</button></span></div>` +
     (!ed ? manques(lignesDuPlan(day)).map(([x, y]) => `<div class="plan-manque">Il manque du monde de ${hmP(x)} à ${hmP(y)}. ` +
       `<button data-plan="p45sug" data-a="${x}" data-b="${y}">⏱ Pauses 45 sur ce bloc</button></div>`).join('') : '') +
     `<div id="planVue">${vueDuPlan(day)}</div>` +
@@ -2375,7 +2383,7 @@ function htmlDuPlan(day) {
       `bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu'un de côté seulement s'il manque une position. ` +
       `Quelqu'un qui arrive en cours d'heure s'assoit tout de suite plutôt que d'attendre plus d'une heure. ` +
       `Pas de longues pauses : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir s'assoit (une position de plus, jusqu'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).</span>` +
-    (ens.length ? ` <span>${T('Pauses ensemble (même côté quand leurs quarts se chevauchent) :')} ${ens.map(g => g.map(esc).join(' + ')).join(', ')}.</span>` : '') +
+    (ens.length ? ` <span>🃏 Card game : ${ens.map(g => g.map(esc).join(' + ')).join(', ')} ${T('du même côté pour prendre leurs pauses ensemble.')}</span>` : '') +
     `</div>`;
   return html;
 }
@@ -2411,9 +2419,10 @@ const clicPlan = e => {
     modifier(L => { if (!L.some(l => l[0] === t)) L.push([t, [], '']); return L; });
     return;
   }
-  if (a === 'mreset') { S.planSel = []; if (planEdite(day)) historique(day); garderEdit(day, null); afficher(); return; }
+  if (a === 'mreset') { S.planSel = []; if (planEdite(day)) historique(day); garderEdit(day, null); ouvrirPlan(); return; }
   if (a === 'imprimer') { imprimerPlan(day); return; }
-  if (a === 'mbasc') { S.planModif = !S.planModif; S.planSel = []; afficher(); return; }
+  if (a === 'mbasc') { S.planModif = !S.planModif; S.planSel = []; ouvrirPlan(); return; }
+  if (a === 'cartes') { S.planCartes = !S.planCartes; try { localStorage.setItem('planCartes', S.planCartes ? '1' : '0'); } catch (x) { /* not kept */ } ouvrirPlan(); return; }
   if (a === 'prec' || a === 'suiv') { S.planJour = addDays(day, a === 'prec' ? -1 : 1); ouvrirPlan(); }
   else if (a === 'vue') { S.planModif = false; S.planSel = []; S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
   else if (a === 'moi') { S.planMoi = S.planMoi === b.dataset.i ? null : b.dataset.i; document.getElementById('planVue').innerHTML = vueDuPlan(day); }
@@ -2473,7 +2482,7 @@ document.getElementById('view').addEventListener('change', e => {
       const deja = S.planSel.length === 1 && S.planSel[0][0] === d.r && S.planSel[0][1] === d.k;
       S.planSel = deja ? [] : [[d.r, d.k]]; dernierTap = { i, t: now };
     }
-    afficher();
+    ouvrirPlan();
   });
   addEventListener('pointercancel', () => { if (dr) nettoyer(dr); dr = null; });
   // keyboard: Delete removes the selected turns, Ctrl+Z undoes, Escape unselects
@@ -2481,7 +2490,7 @@ document.getElementById('view').addEventListener('change', e => {
     if (CONFIG.mode !== 'plan' || !S.planModif || e.target.closest('input, select, textarea')) return;
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.planSel.length) { e.preventDefault(); retirerTous(S.planSel); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); defaire(); }
-    else if (e.key === 'Escape' && S.planSel.length) { S.planSel = []; afficher(); }
+    else if (e.key === 'Escape' && S.planSel.length) { S.planSel = []; ouvrirPlan(); }
   });
 })();
 if (CONFIG.mode === 'plan') { document.body.classList.add('mode-plan'); document.title = 'Plan du jour — St-Laurent'; }
