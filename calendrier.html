@@ -467,7 +467,8 @@ function imprimer() {
     `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${escH(titre)}</title><style>` +
     `@page { size: letter ${format === 'an' ? 'portrait' : 'landscape'}; margin: 10mm; }
      body { margin: 0; background: #e8eaed; }
-     .outils { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #fff; border-bottom: 1px solid #dadce0; z-index: 2; }
+     .outils { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 10px; background: #fff; border-bottom: 1px solid #dadce0; z-index: 2; }
+     .outils .aide { width: 100%; text-align: center; font: 12px Roboto, Arial, sans-serif; color: #5f6368; }
      .outils button { border: 0; background: #1a73e8; color: #fff; border-radius: 16px; padding: 7px 18px; font: 14px Roboto, Arial, sans-serif; cursor: pointer; }
      .outils button.sec { background: #fff; color: #1a73e8; border: 1px solid #dadce0; }
      .feuille { margin: 14px auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); font-size: 12px; }
@@ -481,7 +482,9 @@ function imprimer() {
        .feuille.mois:last-of-type { break-after: auto; }
      }` +
     `</style></head><body><div class="outils"><button onclick="print()">🖨 ${L('Imprimer', 'Print')}</button>` +
-    `<button class="sec" onclick="close()">${L('Fermer', 'Close')}</button></div>${fs.map(f => f.html).join('')}` +
+    `<button class="sec" onclick="close()">${L('Fermer', 'Close')}</button>` +
+    `<div class="aide">${L('Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.',
+      'If the print window doesn\'t open: Ctrl+P on a computer; on a phone, browser menu → Share → Print.')}</div></div>${fs.map(f => f.html).join('')}` +
     `<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
   const t = window.open('', '_blank');
   if (!t) { $('imprimer').textContent = L('Fenêtre bloquée par le navigateur', 'Window blocked by the browser'); return; }
