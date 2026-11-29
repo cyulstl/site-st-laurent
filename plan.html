@@ -340,6 +340,7 @@ window.EN_PAGE = [
 ['Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.',
  'If the print window doesn\'t open: Ctrl+P on a computer; on a phone, browser menu → Share → Print.'],
 ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
+['✏️ Modifier', '✏️ Edit'],
 ];
 </script>
 <!-- EN:fin -->
@@ -579,6 +580,9 @@ window.EN_PAGE = [
   .plan-vues { display: flex; gap: 2px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
   .plan-vues button { border: 0; background: none; color: var(--muted); padding: 6px 10px; cursor: pointer; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .plan-vues button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .plan-vues.edition button.on { color: var(--muted); border-bottom-color: transparent; font-weight: 400; }
+  .plan-vues button.pm-bascule { margin: 0 0 4px auto; border: 1px solid var(--line); border-radius: 14px; padding: 3px 12px; color: var(--accent); }
+  .plan-vues button.pm-bascule.on { background: var(--accent); color: #fff; border-color: var(--accent); }
   .plan-pos { display: grid; gap: 3px; font-size: 13px; }
   .plan-pos .h { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); align-self: center; }
   .plan-pos .h.court { color: var(--partiel); }
@@ -2002,6 +2006,8 @@ S.planVue = (() => { try { return localStorage.getItem('planVue') || 'pos'; } ca
 S.planMoi = null;
 S.planEdit = {};        // day → the plan as edited by hand (« Modifier »), or null; kept on the device
 S.planPris = null;      // « Modifier »: the person tapped, { r, k }, moved by the next tap on a line
+S.planModif = false;    // « ✏️ Modifier » on: the plan's lines can be edited (drag, ＋, ×…); off: the normal views
+if (S.planVue === 'mod') S.planVue = 'pos';
 // the plan's lines for a day: the hand-edited plan if there is one, else the computed one without the people unticked
 function lignesDuPlan(day) {
   const e = planEdite(day);
@@ -2181,7 +2187,7 @@ function vuePersonnes(lignes) {
   return h + '</div></div>';
 }
 function vueDuPlan(day) {
-  if (S.planVue === 'mod') return vueModif(day);
+  if (S.planModif) return vueModif(day);
   if (S.planVue === 'txt') return `<textarea class="plan-txt" id="planTxt" spellcheck="false">${esc(texteDuPlan(day))}</textarea>`;
   const l = lignesDuPlan(day);
   return S.planVue === 'pers' ? vuePersonnes(l) : vuePositions(l);
@@ -2207,8 +2213,9 @@ function htmlDuPlan(day) {
     `<div class="plan-beta">En test : un brouillon calculé à partir de l'horaire ESS, pas le plan officiel. Le superviseur décide.</div>` +
     `<div class="plan-nav"><button data-plan="prec" aria-label="Jour précédent">&#8249;</button><b>${esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</b>` +
     `<button data-plan="suiv" aria-label="Jour suivant">&#8250;</button></div>` +
-    `<div class="plan-vues">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte'], ['mod', 'Modifier']].map(([v, n]) =>
-      `<button data-plan="vue" data-v="${v}"${S.planVue === v ? ' class="on"' : ''}>${n}</button>`).join('')}</div>` +
+    `<div class="plan-vues${S.planModif ? ' edition' : ''}">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
+      `<button data-plan="vue" data-v="${v}"${S.planVue === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
+      `<button class="pm-bascule${S.planModif ? ' on' : ''}" data-plan="mbasc" aria-pressed="${!!S.planModif}">✏️ Modifier</button></div>` +
     `<div id="planVue">${vueDuPlan(day)}</div>` +
     `<div class="plan-act"><button data-plan="copier">Copier</button><button data-plan="imprimer">🖨 Imprimer</button><span id="planCopie"></span></div>` +
     (ed ? `<div class="plan-edite">Plan modifié à la main sur cet appareil : les cases ci-dessous ne le changent plus. ` +
@@ -2228,7 +2235,7 @@ function htmlDuPlan(day) {
 // (the calendar no longer has a « Plan du jour » button: the plan has its own page, plan.html)
 const clicPlan = e => {
   // « Modifier »: a person tapped before, then a tap on another line → moved there
-  if (S.planVue === 'mod' && S.planPris && !e.target.closest('.pc, button, select, input')) {
+  if (S.planModif && S.planPris && !e.target.closest('.pc, button, select, input')) {
     const l = e.target.closest('.pm-l'); if (l) { deplacer(S.planPris.r, S.planPris.k, +l.dataset.r); return; }
   }
   const b = e.target.closest('[data-plan]'); if (!b) return;
@@ -2253,8 +2260,9 @@ const clicPlan = e => {
   }
   if (a === 'mreset') { S.planPris = null; garderEdit(day, null); afficher(); return; }
   if (a === 'imprimer') { imprimerPlan(day); return; }
+  if (a === 'mbasc') { S.planModif = !S.planModif; S.planPris = null; afficher(); return; }
   if (a === 'prec' || a === 'suiv') { S.planJour = addDays(day, a === 'prec' ? -1 : 1); ouvrirPlan(); }
-  else if (a === 'vue') { S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
+  else if (a === 'vue') { S.planModif = false; S.planPris = null; S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
   else if (a === 'moi') { S.planMoi = S.planMoi === b.dataset.i ? null : b.dataset.i; document.getElementById('planVue').innerHTML = vueDuPlan(day); }
   else if (a === 'qui') {
     const l = new Set(S.planSans[day] || []); if (b.checked) l.delete(b.value); else l.add(b.value);
@@ -2282,7 +2290,7 @@ document.getElementById('view').addEventListener('change', e => {
   const v = document.getElementById('view');
   const nettoyer = d => { if (d.ghost) d.ghost.remove(); d.el.classList.remove('part'); if (d.cible) d.cible.classList.remove('vise'); };
   v.addEventListener('pointerdown', e => {
-    if (CONFIG.mode !== 'plan' || S.planVue !== 'mod' || e.button > 0) return;
+    if (CONFIG.mode !== 'plan' || !S.planModif || e.button > 0) return;
     const c = e.target.closest('.pc'); if (!c || e.target.closest('button')) return;
     dr = { el: c, r: +c.dataset.r, k: +c.dataset.k, x: e.clientX, y: e.clientY, ghost: null, cible: null, id: e.pointerId };
   });

@@ -104,3 +104,4 @@
 ['Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.',
  'If the print window doesn\'t open: Ctrl+P on a computer; on a phone, browser menu → Share → Print.'],
 ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
+['✏️ Modifier', '✏️ Edit'],
