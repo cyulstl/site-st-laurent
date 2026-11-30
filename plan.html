@@ -2246,16 +2246,30 @@ function tousLesTours(i) {
 }
 // « Imprimer »: the plan (edited or computed) in a new tab, big, like the paper plans
 // 🖨 Imprimer: on the LEFT HALF of a letter page in landscape (folded in half after printing: a half-letter sheet);
-// the text shrinks until the plan fits that half (Pauses 45 writing rows keep at least 8 mm to write in)
+// the Positions grid in black and white (outlined boxes, no fill, to save ink): one column per position, a taller box for
+// a longer sit, dashed for an optional one; a Pauses 45 block = its header then one writing row per turn (at least 8 mm);
+// the text shrinks until the plan fits that half
 function imprimerPlan(day) {
   const L = lignesDuPlan(day), titre = T(`Plan du ${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}`);
-  const lignes = L.map(([t, qui, note]) => {
+  const { L: nc, blocs } = L.length ? lanesDuPlan(L) : { L: 1, blocs: [] };
+  const rang = [];                       // plan line → its row on the sheet (a Pauses 45 block takes several)
+  let n = 0, cellules = '';
+  L.forEach(([t, qui, note], r) => {
     const b45 = fin45([t, qui, note]);
-    if (!b45) return `<div class="l"><span class="h">${hhmmP(t)}</span><span class="q">${qui.map(esc).join('&nbsp;&nbsp; ') || '—'}</span></div>`;
-    const tours = tours45(t, b45);
-    return `<div class="l p45h"><span class="h">${hhmmP(t)}</span><span class="q">==== ${esc(T('Pauses 45'))} ====</span></div>` +
-      tours.map((x, i) => `<div class="l ecrire"><span class="h">${i ? hhmmP(x) : ''}</span><span class="q"></span></div>`).join('');
-  }).join('');
+    rang[r] = ++n;
+    cellules += `<div class="fond" style="grid-row:${n}"></div><div class="h" style="grid-row:${n}">${hhmmP(t)}</div>`;
+    if (!b45) { if (!qui.length) cellules += `<div class="vide" style="grid-row:${n}">—</div>`; return; }
+    cellules += `<div class="p45" style="grid-row:${n}">==== ${esc(T('Pauses 45'))} ====</div>`;
+    tours45(t, b45).forEach((x, i) => {
+      n++;
+      cellules += `<div class="h" style="grid-row:${n}">${i ? hhmmP(x) : ''}</div><div class="ecrire" style="grid-row:${n}"></div>`;
+    });
+  });
+  blocs.forEach(b => {
+    cellules += `<div class="q${b.n.opt ? ' opt' : ''}" style="grid-column:${b.j + 2};grid-row:${rang[b.debut]}/${rang[b.fin - 1] + 1}">` +
+      `${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
+  });
+  const lignes = L.length ? `<div class="grille" style="grid-template-columns:3.3em repeat(${nc},minmax(0,1fr))">${cellules}</div>` : '';
   const note = T(planEdite(day) ? 'Plan modifié à la main.' : 'Brouillon calculé à partir de l\'horaire ESS.');
   const aide = T('Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.');
   const moitie = T('Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».');
@@ -2270,11 +2284,15 @@ function imprimerPlan(day) {
     /* the half page: 5.5 in wide, minus the 8 mm page margin and ~8 mm before the fold */
     .feuille { width: 123mm; box-sizing: border-box; margin: 16px auto; padding: 8mm 6mm; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 19px; }
     h1 { font-size: 1.25em; font-weight: 600; margin: 0 0 .45em; }
-    .l { display: flex; gap: 1.1em; padding: .2em .2em; border-bottom: 1px solid #dadce0; break-inside: avoid; }
-    .l.p45h .q { letter-spacing: .02em; }
-    .l.ecrire { min-height: max(2.1em, 8mm); border-bottom: 1px dashed #bdc1c6; }
-    .l .h { font-family: ui-monospace, Menlo, Consolas, monospace; min-width: 3.2em; color: #5f6368; }
-    .l .q { font-weight: 600; letter-spacing: .03em; }
+    .grille { display: grid; grid-auto-rows: minmax(1.55em, auto); column-gap: .3em; row-gap: .22em; }
+    .grille .fond { grid-column: 1 / -1; border-bottom: 1px solid #e0e0e0; margin-bottom: -.12em; }
+    .grille .h { grid-column: 1; align-self: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; color: #5f6368; }
+    .grille .q { display: flex; align-items: center; justify-content: center; border: 1.5px solid #3c4043; border-radius: 4px;
+                 font-weight: 600; letter-spacing: .03em; background: #fff; }
+    .grille .q.opt { border-style: dashed; border-color: #80868b; font-weight: 400; color: #3c4043; }
+    .grille .vide { grid-column: 2; align-self: center; color: #80868b; padding-left: .3em; }
+    .grille .p45 { grid-column: 2 / -1; align-self: center; font-weight: 600; letter-spacing: .02em; padding-left: .3em; }
+    .grille .ecrire { grid-column: 2 / -1; min-height: max(2.1em, 8mm); border-bottom: 1px dashed #9aa0a6; }
     .pied { margin-top: .6em; font-size: .58em; color: #5f6368; }
     @media print { body { background: #fff; } .outils { display: none; } .feuille { margin: 0; padding: 0; width: 123mm; box-shadow: none; } }
     </style></head><body><div class="outils"><button onclick="print()">🖨 ${esc(T('Imprimer'))}</button>` +
