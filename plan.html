@@ -2303,9 +2303,11 @@ function imprimerPlan(day) {
   });
   blocs.forEach(b => {
     cellules += `<div class="q${b.n.opt ? ' opt' : ''}" style="grid-column:${b.j + 2};grid-row:${rang[b.debut]}/${rang[b.fin - 1] + 1}">` +
-      `${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
+      `<span>${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</span></div>`;
   });
-  const lignes = L.length ? `<div class="grille" style="grid-template-columns:3.3em repeat(${nc},minmax(0,1fr))">${cellules}</div>` : '';
+  // one blank column more than the busiest line (at least 5 in all), to add someone by hand once printed
+  const cols = Math.max(nc + 1, 5);
+  const lignes = L.length ? `<div class="grille" style="grid-template-columns:3.3em repeat(${cols},minmax(0,1fr))">${cellules}</div>` : '';
   const note = T(planEdite(day) ? 'Plan modifié à la main.' : 'Brouillon calculé à partir de l\'horaire ESS.');
   const aide = T('Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.');
   const moitie = T('Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».');
@@ -2324,7 +2326,7 @@ function imprimerPlan(day) {
     .grille .fond { grid-column: 1 / -1; border-bottom: 1px solid #e0e0e0; margin-bottom: -.12em; }
     .grille .h { grid-column: 1; align-self: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; color: #5f6368; }
     .grille .q { display: flex; align-items: center; justify-content: center; border: 1.5px solid #3c4043; border-radius: 4px;
-                 font-weight: 600; letter-spacing: .03em; background: #fff; }
+                 font-weight: 600; letter-spacing: .03em; background: #fff; white-space: nowrap; overflow: hidden; }
     .grille .q.opt { border-style: dashed; border-color: #80868b; font-weight: 400; color: #3c4043; }
     .grille .vide { grid-column: 2; align-self: center; color: #80868b; padding-left: .3em; }
     .grille .p45 { grid-column: 2 / -1; align-self: center; font-weight: 600; letter-spacing: .02em; padding-left: .3em; }
@@ -2339,9 +2341,13 @@ function imprimerPlan(day) {
     `<script>
       // fit the half page: 8.5 in − 2 × 8 mm ≈ 199 mm high (a little room kept); measured without the screen padding
       (function () {
+        // and every name fits its box (the boxes are narrower with the blank column)
         var f = document.querySelector('.feuille'), haut = 192 * 96 / 25.4, px = 19;
+        var trop = function () {
+          return f.offsetHeight > haut || [].some.call(f.querySelectorAll('.q span'), function (s) { return s.offsetWidth > s.parentNode.clientWidth - 4; });
+        };
         f.style.padding = '0';
-        while (f.offsetHeight > haut && px > 9) { px -= 0.5; f.style.fontSize = px + 'px'; }
+        while (trop() && px > 9) { px -= 0.5; f.style.fontSize = px + 'px'; }
         f.style.padding = '';
       })();
       addEventListener('load', () => setTimeout(() => print(), 400));
