@@ -2170,7 +2170,8 @@ function outilsModif(day) {
 function candidats(day, t, qui) {
   const deja = qui.map(x => nomPlan(x).i), { pris } = gensPlan(day);
   const gens = pris.filter(p => !deja.includes(p.i)), la = gens.filter(p => p.s <= t && t < p.e), autres = gens.filter(p => !la.includes(p));
-  const o = p => `<option value="${esc(p.i)}${p.sup ? ' (S)' : ''}">${esc(p.i)}${p.sup ? ' (S)' : ''}</option>`;
+  const o = p => `<option value="${esc(p.i)}${p.sup ? ' (S)' : ''}">${esc(p.i)}${p.sup ? ' (S)' : ''}</option>` +
+    (p.sup ? `<option value="(${esc(p.i)})" style="font-style:italic">${esc(p.i)} (S) backup</option>` : '');   // optional: dashed white box
   return '<option value="">＋</option>' + (la.length ? `<optgroup label="${T('Au travail à cette heure')}">${la.map(o).join('')}</optgroup>` : '') +
     (autres.length ? `<optgroup label="${T('Autres')}">${autres.map(o).join('')}</optgroup>` : '');
 }
@@ -2285,7 +2286,7 @@ function imprimerPlan(day) {
   catch (e) { w.location.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); }
 }
 // 'DW' | 'XV (S)' | '(XV)' → { i, opt }
-const nomPlan = s => ({ i: s.replace(/^\(|\)$/g, '').replace(/ \(S\)$/, ''), opt: /^\(/.test(s), sup: / \(S\)$/.test(s) });
+const nomPlan = s => ({ i: s.replace(/ \(S\)$/, '').replace(/^\((.*)\)$/, '$1'), opt: /^\(/.test(s), sup: / \(S\)$/.test(s) });
 // Positions: one column per position; a person keeps their column while seated, so a sit that goes on over several
 // lines is one tall box (07:00 DW YM, 07:30 + IF: DW and YM are not written again)
 // the boxes of the Positions grid: each person keeps their column from one line to the next (one block per run of turns;
