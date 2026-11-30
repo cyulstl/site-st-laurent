@@ -346,8 +346,9 @@ window.EN_PAGE = [
 ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
 ['✏️ Modifier', '✏️ Edit'],
 ['↶ Défaire', '↶ Undo'],
-['Glisse une personne vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart (14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. ↶ Défaire annule la dernière modification. × retire une personne, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.',
- 'Drag a person to another line to move them (or tap them, then tap the line). Double-click a person (or tap them twice) to select all their turns: drag them together, they keep their spacing (14:00, 16:00, 18:00 dragged one line → 15:00, 17:00, 19:00), and × removes them all. ↶ Undo reverses the last change. × removes a person, ＋ adds someone. Your changes stay on this device and also show in Positions, By person, Text and when printing.'],
+['Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart (14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. × retire une personne, ＋ au bout de la ligne en ajoute une, 🗑 supprime la ligne, ↶ annule la dernière modification (Ctrl+Z). Tes changements restent sur cet appareil et s\'affichent aussi dans Par personne, Texte et à l\'impression.',
+ 'Drag a box to another line to move it (or tap it, then tap the line). Double-click a person (or tap them twice) to select all their turns: drag them together, they keep their spacing (14:00, 16:00, 18:00 dragged one line → 15:00, 17:00, 19:00), and × removes them all. × removes a person, ＋ at the end of the line adds someone, 🗑 deletes the line, ↶ undoes the last change (Ctrl+Z). Your changes stay on this device and also show in By person, Text and when printing.'],
+['Défaire (Ctrl+Z)', 'Undo (Ctrl+Z)'], ['Défaire', 'Undo'],
 ];
 </script>
 <!-- EN:fin -->
@@ -629,25 +630,32 @@ window.EN_PAGE = [
   .pm-bar[hidden] { display: none; }
   .pm-bar select, .pm-bar input { font: inherit; padding: 2px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
   .pm-note { width: 100%; font-size: 11.5px; color: var(--muted); }
-  .pm-l { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-bottom: 1px solid var(--soft); border-radius: 6px; min-height: 30px; }
-  .pm-l.vise { background: #e6f4ea; outline: 2px dashed #188038; }
-  .pm-l.tap { cursor: pointer; }
-  .pm-l.tap:hover { background: #f1f6fe; }
-  .pm-l .h { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); width: 40px; flex: none; }
-  .pm-q { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
-  .pc { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 12px; background: #e8f0fe; color: #174ea6;
-        font-weight: 500; font-size: 13px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .pc.opt { background: none; border: 1px dashed #8ab4f8; color: var(--muted); }
-  .pc.sel { background: var(--accent); color: #fff; }
-  .pc.part { opacity: .35; }
-  .pc button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 3px; opacity: .7; }
-  .pc button:hover { opacity: 1; }
-  .pc.fantome { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
-  .pc.fantome .nb { margin-left: 4px; font-size: 11px; }
-  .pm-outils button:disabled { opacity: .4; cursor: default; }
-  .pm-l.p45 { background: #fef7e0; }
-  .pm-l.p45 b { color: #7a4f00; font-weight: 600; }
-  .t45 { margin-left: 8px; font-size: 12px; color: var(--muted); }
+  /* ✏️ Modifier: the Positions grid itself (the look barely changes) — a faint × on each box, ＋ and 🗑 at the end of each line;
+     .pm-l = an invisible strip under each line, the drop target */
+  .plan-pos.edit .h, .plan-pos.edit .p45 { pointer-events: none; }
+  .plan-pos .pm-l { border-radius: 5px; }
+  .plan-pos .pm-l.vise { background: #e6f4ea; outline: 2px dashed #188038; }
+  .plan-pos .pm-l.tap { cursor: pointer; }
+  .plan-pos .pm-l.tap:hover { background: #f1f6fe; }
+  .plan-pos.edit .mc { position: relative; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .plan-pos.edit .mc.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .plan-pos.edit .mc.part { opacity: .35; }
+  .plan-pos.edit .mc .px { position: absolute; top: 0; right: 1px; border: 0; background: none; color: inherit; cursor: pointer;
+                           font-size: 12px; line-height: 1; padding: 1px 3px; opacity: .3; }
+  .plan-pos.edit .mc:hover .px, .plan-pos.edit .mc.sel .px { opacity: .9; }
+  .plan-pos .pm-fin { display: flex; align-items: center; justify-content: flex-end; gap: 1px; }
+  .plan-pos .pm-fin .pm-add { width: 22px; height: 18px; padding: 0; font-size: 12px; text-align: center; text-align-last: center; border-style: dashed;
+                              -webkit-appearance: none; appearance: none; opacity: .45; }
+  .plan-pos .pm-fin .pm-add:hover, .plan-pos .pm-fin .pm-add:focus { opacity: 1; }
+  .plan-pos .pm-fin .pm-del { font-size: 11px; padding: 0 2px; opacity: .25; }
+  .plan-pos .pm-fin .pm-del:hover { opacity: 1; }
+  .mc.fantome { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -60%); box-shadow: 0 2px 8px rgba(0,0,0,.3);
+                display: flex; align-items: center; justify-content: center; min-height: 22px; border-radius: 5px; background: #e8f0fe;
+                color: #174ea6; font-weight: 500; font-size: 13px; }
+  .mc.fantome .px { display: none; }
+  .mc.fantome .nb { margin-left: 4px; font-size: 11px; }
+  .plan-act button:disabled, .plan-vues button.pm-undo:disabled { opacity: .4; cursor: default; }
+  .plan-vues button.pm-undo { padding: 3px 10px; }
   .plan-pos .p45 { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 22px; border-radius: 5px; background: #fef7e0;
                    color: #7a4f00; font-weight: 600; font-size: 12.5px; }
   .plan-pos .p45 span { font-weight: 400; color: var(--muted); font-size: 11.5px; }
@@ -2113,44 +2121,50 @@ function garderEdit(day, L) {
 const hmP = t => hhmmP(t).replace(/(..)(..)/, '$1:$2');
 // « Modifier »: one line per time, the people as chips (drag to another line, or tap then tap a line; × removes),
 // ＋ adds someone, a line can be added or deleted, and a block of hours can be turned into 45-minute turns
+// ✏️ Modifier: the same Positions grid, so the look barely changes — one box per turn (a run of turns isn't one long
+// block, so each turn can be dragged or removed), a faint × on each box, ＋ (add someone) and 🗑 (delete the line) at the
+// end of each line; ↶ is next to ✏️ Modifier, ⏱ Pauses 45… and ＋ Ligne under the plan (outilsModif)
 function vueModif(day) {
-  const L = lignesDuPlan(day), ed = !!planEdite(day), sel = S.planSel, choisi = (r, k) => sel.some(([a, b]) => a === r && b === k);
-  const hist = (S.planHist[day] || []).length;
-  const opt = (v, sel) => L.map(l => `<option value="${l[0]}"${l[0] === v ? ' selected' : ''}>${hmP(l[0])}</option>`).join('');
+  const lignes = lignesDuPlan(day), sel = S.planSel, choisi = (r, k) => sel.some(([a, b]) => a === r && b === k);
+  if (!lignes.length) return '<div class="plan-aide">Personne à l\'horaire.</div>';
+  const { L, blocs } = lanesDuPlan(lignes);
+  let h = `<div class="plan-pos edit" style="grid-template-columns:44px repeat(${L},minmax(0,1fr)) 38px">`;
+  lignes.forEach(([t, qui, note], r) => {
+    const c = note === 'court', b45 = fin45([t, qui, note]);
+    h += `<div class="pm-l${sel.length ? ' tap' : ''}" data-r="${r}" style="grid-column:1/-1;grid-row:${r + 1}"></div>` +
+      `<div class="h${c ? ' court' : ''}" style="grid-column:1;grid-row:${r + 1}">${hhmmP(t).replace(/(..)(..)/, '$1:$2')}</div>`;
+    if (b45) h += `<div class="p45" style="grid-column:2/${L + 2};grid-row:${r + 1}">==== Pauses 45 ==== ` +
+      `<span>${tours45(t, b45).slice(1).map(hmP).concat(hmP(b45) + ' ' + T('fin')).join(' · ')}</span></div>`;
+    h += `<div class="pm-fin" style="grid-column:${L + 2};grid-row:${r + 1}">` +
+      (b45 ? '' : `<select class="pm-add" data-plan-ch="madd" data-r="${r}" aria-label="Ajouter quelqu'un" title="Ajouter quelqu'un">${candidats(day, t, qui)}</select>`) +
+      `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
+  });
+  blocs.forEach(b => b.cases.forEach(([r, k]) => {
+    const n = nomPlan(lignes[r][1][k]);
+    h += `<div class="q mc${n.opt ? ' opt' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" style="grid-column:${b.j + 2};grid-row:${r + 1}">` +
+      `${esc(n.i)}${n.sup ? ' (S)' : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
+  }));
+  return h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
+    'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
+    '(14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. × retire une personne, ＋ au bout de la ligne ' +
+    'en ajoute une, 🗑 supprime la ligne, ↶ annule la dernière modification (Ctrl+Z). Tes changements restent sur cet appareil et ' +
+    's\'affichent aussi dans Par personne, Texte et à l\'impression.</div>';
+}
+// ✏️ Modifier's tools under the plan (next to Copier / Imprimer) and their bars
+function outilsModif(day) {
+  const L = lignesDuPlan(day);
+  const opt = v => L.map(l => `<option value="${l[0]}"${l[0] === v ? ' selected' : ''}>${hmP(l[0])}</option>`).join('');
   const a0 = (L.find(l => l[0] >= 840) || L[0] || [0])[0], b0 = (L.find(l => l[0] >= a0 + 240) || L[L.length - 1] || [0])[0];
   const fin = L.length ? L[L.length - 1][0] + 60 : 0;
-  let h = '<div class="pm"><div class="pm-outils">' +
-    `<button data-plan="mundo"${hist ? '' : ' disabled'} title="Ctrl+Z">↶ Défaire</button>` +
-    '<button data-plan="m45">⏱ Pauses 45…</button><button data-plan="mligne">＋ Ligne</button>' +
-    (ed ? '<button data-plan="mreset">↺ Revenir au plan calculé</button>' : '') + '</div>' +
-    `<div class="pm-bar" id="pm45" hidden>De <select id="m45a">${opt(a0)}</select> à <select id="m45b">${opt(b0)}` +
+  return {
+    boutons: '<button data-plan="m45">⏱ Pauses 45…</button><button data-plan="mligne">＋ Ligne</button>',
+    barres: `<div class="pm-bar" id="pm45" hidden>De <select id="m45a">${opt(a0)}</select> à <select id="m45b">${opt(b0)}` +
       `<option value="${fin}">${hmP(fin)} (fin)</option></select>` +
       '<button data-plan="m45ok" class="ok">Appliquer</button><button data-plan="mfermer">Annuler</button>' +
       '<div class="pm-note">Le bloc devient « ==== Pauses 45 ==== » : seulement les heures (14:00, 14:45, 15:30…) ; sur le plan imprimé, chacun écrit ses initiales en revenant de pause, dans l\'ordre. À l\'heure de fin, le plan reprend avec les initiales.</div></div>' +
-    '<div class="pm-bar" id="pmLigne" hidden>Heure <input type="time" id="mlT" step="300">' +
-      '<button data-plan="mlok" class="ok">Ajouter</button><button data-plan="mfermer">Annuler</button></div>';
-  if (!L.length) h += '<div class="plan-aide">Personne à l\'horaire.</div>';
-  L.forEach(([t, qui, note], r) => {
-    const b45 = fin45([t, qui, note]);
-    if (b45) {
-      h += `<div class="pm-l p45" data-r="${r}"><span class="h">${hmP(t)}</span><span class="pm-q"><b>==== Pauses 45 ====</b>` +
-        `<span class="t45">${tours45(t, b45).slice(1).map(hmP).concat(hmP(b45) + ' ' + T('fin')).join(' · ')}</span></span>` +
-        `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
-      return;
-    }
-    h += `<div class="pm-l${sel.length ? ' tap' : ''}" data-r="${r}"><span class="h">${hmP(t)}</span><span class="pm-q">` +
-      qui.map((x, k) => {
-        const n = nomPlan(x);
-        return `<span class="pc${n.opt ? ' opt' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}">${esc(n.i)}${n.sup ? ' (S)' : ''}` +
-          `<button type="button" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer">×</button></span>`;
-      }).join('') +
-      `</span><select class="pm-add" data-plan-ch="madd" data-r="${r}" aria-label="Ajouter quelqu'un">${candidats(day, t, qui)}</select>` +
-      `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
-  });
-  return h + '<div class="plan-aide">Glisse une personne vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
-    'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
-    '(14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. ↶ Défaire annule la dernière modification. ' +
-    '× retire une personne, ＋ en ajoute une. Tes changements restent sur cet appareil et s\'affichent aussi dans Positions, Par personne, Texte et à l\'impression.</div></div>';
+      '<div class="pm-bar" id="pmLigne" hidden>Heure <input type="time" id="mlT" step="300">' +
+      '<button data-plan="mlok" class="ok">Ajouter</button><button data-plan="mfermer">Annuler</button></div>'
+  };
 }
 // ＋ menu of a line: the day's people not already on it, those at work at that time first
 function candidats(day, t, qui) {
@@ -2274,18 +2288,27 @@ function imprimerPlan(day) {
 const nomPlan = s => ({ i: s.replace(/^\(|\)$/g, '').replace(/ \(S\)$/, ''), opt: /^\(/.test(s), sup: / \(S\)$/.test(s) });
 // Positions: one column per position; a person keeps their column while seated, so a sit that goes on over several
 // lines is one tall box (07:00 DW YM, 07:30 + IF: DW and YM are not written again)
-function vuePositions(lignes) {
-  if (!lignes.length) return '<div class="plan-aide">Personne à l\'horaire.</div>';
+// the boxes of the Positions grid: each person keeps their column from one line to the next (one block per run of turns;
+// cases = the [line, index] of each turn of the block, for ✏️ Modifier)
+function lanesDuPlan(lignes) {
   const L = Math.max(1, ...lignes.map(l => l[1].length)), blocs = [];
   let avant = Array(L).fill(null);
   lignes.forEach(([t, qui], r) => {
-    const noms = qui.map(nomPlan), lanes = Array(L).fill(null);
-    avant.forEach((x, j) => { const n = x && noms.find(y => y.i === x.n.i && y.opt === x.n.opt); if (n) { lanes[j] = { n, b: x.b }; x.b.fin = r + 1; } });
+    const noms = qui.map((x, k) => Object.assign({ k }, nomPlan(x))), lanes = Array(L).fill(null);
+    avant.forEach((x, j) => {
+      const n = x && noms.find(y => y.i === x.n.i && y.opt === x.n.opt);
+      if (n) { lanes[j] = { n, b: x.b }; x.b.fin = r + 1; x.b.cases.push([r, n.k]); }
+    });
     noms.filter(n => !lanes.some(x => x && x.n === n)).forEach(n => {
-      const j = lanes.findIndex(x => !x); const b = { n, j, debut: r, fin: r + 1 }; blocs.push(b); lanes[j] = { n, b };
+      const j = lanes.findIndex(x => !x); const b = { n, j, debut: r, fin: r + 1, cases: [[r, n.k]] }; blocs.push(b); lanes[j] = { n, b };
     });
     avant = lanes;
   });
+  return { L, blocs };
+}
+function vuePositions(lignes) {
+  if (!lignes.length) return '<div class="plan-aide">Personne à l\'horaire.</div>';
+  const { L, blocs } = lanesDuPlan(lignes);
   let h = `<div class="plan-pos" style="grid-template-columns:44px repeat(${L},minmax(0,1fr))">`;
   lignes.forEach(([t, qui, note], r) => {
     const c = note === 'court', b45 = fin45([t, qui, note]);
@@ -2359,18 +2382,21 @@ function htmlDuPlan(day) {
   // « 🃏 Card game » on: the buddies (CONFIG.plan.ensemble) at work that day, at least 2 of a group
   const ens = (S.planCartes ? (CONFIG.plan || {}).ensemble || [] : []).map(g => g.filter(x => pris.some(p => p.i === x && !sans.includes(x))))
     .filter(g => g.length > 1);
+  const om = S.planModif ? outilsModif(day) : null;
   const html = `<h3>Plan du jour <span class="beta">bêta</span></h3>` +
     `<div class="plan-beta">En test : un brouillon calculé à partir de l'horaire ESS, pas le plan officiel. Le superviseur décide.</div>` +
     `<div class="plan-nav"><button data-plan="prec" aria-label="Jour précédent">&#8249;</button><b>${esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</b>` +
     `<button data-plan="suiv" aria-label="Jour suivant">&#8250;</button></div>` +
-    `<div class="plan-vues${S.planModif ? ' edition' : ''}">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
-      `<button data-plan="vue" data-v="${v}"${S.planVue === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
+    `<div class="plan-vues">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
+      `<button data-plan="vue" data-v="${v}"${(S.planModif ? 'pos' : S.planVue) === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
       `<span class="pm-bascules"><button class="pm-bascule${S.planCartes ? ' on' : ''}" data-plan="cartes" aria-pressed="${!!S.planCartes}"${ed ? ' disabled' : ''}>🃏 Card game</button>` +
+      (S.planModif ? `<button class="pm-bascule pm-undo" data-plan="mundo" title="Défaire (Ctrl+Z)" aria-label="Défaire"${(S.planHist[day] || []).length ? '' : ' disabled'}>↶</button>` : '') +
       `<button class="pm-bascule${S.planModif ? ' on' : ''}" data-plan="mbasc" aria-pressed="${!!S.planModif}">✏️ Modifier</button></span></div>` +
     (!ed ? manques(lignesDuPlan(day)).map(([x, y]) => `<div class="plan-manque">Il manque du monde de ${hmP(x)} à ${hmP(y)}. ` +
       `<button data-plan="p45sug" data-a="${x}" data-b="${y}">⏱ Pauses 45 sur ce bloc</button></div>`).join('') : '') +
     `<div id="planVue">${vueDuPlan(day)}</div>` +
-    `<div class="plan-act"><button data-plan="copier">Copier</button><button data-plan="imprimer">🖨 Imprimer</button><span id="planCopie"></span></div>` +
+    `<div class="plan-act"><button data-plan="copier">Copier</button><button data-plan="imprimer">🖨 Imprimer</button>` +
+      `${S.planModif ? om.boutons : ''}<span id="planCopie"></span></div>${S.planModif ? om.barres : ''}` +
     (ed ? `<div class="plan-edite">Plan modifié à la main sur cet appareil : les cases ci-dessous ne le changent plus. ` +
       `<button data-plan="mreset">↺ Revenir au plan calculé</button></div>` : '') +
     `<div class="plan-gens${ed ? ' fige' : ''}">${pris.map(p => `<label><input type="checkbox" data-plan="qui" value="${esc(p.i)}"${sans.includes(p.i) ? '' : ' checked'}${ed ? ' disabled' : ''}> ${esc(p.i)} ` +
@@ -2390,7 +2416,7 @@ function htmlDuPlan(day) {
 // (the calendar no longer has a « Plan du jour » button: the plan has its own page, plan.html)
 const clicPlan = e => {
   // « Modifier »: a person tapped before, then a tap on another line → moved there
-  if (S.planModif && S.planSel.length && !e.target.closest('.pc, button, select, input')) {
+  if (S.planModif && S.planSel.length && !e.target.closest('.mc, button, select, input')) {
     const l = e.target.closest('.pm-l');
     if (l) { const r0 = Math.min(...S.planSel.map(x => x[0])); deplacerTous(S.planSel, +l.dataset.r - r0); return; }
   }
@@ -2450,10 +2476,10 @@ document.getElementById('view').addEventListener('change', e => {
 (() => {
   let dr = null, dernierTap = { i: '', t: 0 };
   const v = document.getElementById('view');
-  const nettoyer = d => { if (d.ghost) d.ghost.remove(); document.querySelectorAll('.pc.part').forEach(x => x.classList.remove('part')); if (d.cible) d.cible.classList.remove('vise'); };
+  const nettoyer = d => { if (d.ghost) d.ghost.remove(); document.querySelectorAll('.mc.part').forEach(x => x.classList.remove('part')); if (d.cible) d.cible.classList.remove('vise'); };
   v.addEventListener('pointerdown', e => {
     if (CONFIG.mode !== 'plan' || !S.planModif || e.button > 0) return;
-    const c = e.target.closest('.pc'); if (!c || e.target.closest('button')) return;
+    const c = e.target.closest('.mc'); if (!c || e.target.closest('button')) return;
     const r = +c.dataset.r, k = +c.dataset.k, groupe = S.planSel.length > 1 && S.planSel.some(([a, b]) => a === r && b === k);
     dr = { el: c, r, k, groupe, x: e.clientX, y: e.clientY, ghost: null, cible: null, id: e.pointerId };
   });
@@ -2461,13 +2487,15 @@ document.getElementById('view').addEventListener('change', e => {
     if (!dr || e.pointerId !== dr.id) return;
     if (!dr.ghost && Math.hypot(e.clientX - dr.x, e.clientY - dr.y) < 6) return;
     if (!dr.ghost) {
-      dr.ghost = dr.el.cloneNode(true); dr.ghost.classList.add('fantome');
+      dr.ghost = dr.el.cloneNode(true); dr.ghost.classList.add('fantome'); dr.ghost.style.width = dr.el.offsetWidth + 'px';
       if (dr.groupe) { const n = document.createElement('b'); n.className = 'nb'; n.textContent = '×' + S.planSel.length; dr.ghost.appendChild(n); }
       document.body.appendChild(dr.ghost);
-      (dr.groupe ? document.querySelectorAll('.pc.sel') : [dr.el]).forEach(x => x.classList.add('part'));
+      (dr.groupe ? document.querySelectorAll('.mc.sel') : [dr.el]).forEach(x => x.classList.add('part'));
     }
     dr.ghost.style.left = e.clientX + 'px'; dr.ghost.style.top = e.clientY + 'px';
-    const sous = document.elementFromPoint(e.clientX, e.clientY), l = sous && sous.closest('.pm-l');
+    // the line under the pointer: its strip, or the line of the box / ＋ / 🗑 under it
+    const sous = document.elementFromPoint(e.clientX, e.clientY), z = sous && sous.closest('.plan-pos [data-r]');
+    const l = z && (z.classList.contains('pm-l') ? z : document.querySelector(`.plan-pos .pm-l[data-r="${z.dataset.r}"]`));
     if (dr.cible !== l) { if (dr.cible) dr.cible.classList.remove('vise'); dr.cible = l; if (l) l.classList.add('vise'); }
     e.preventDefault();
   }, { passive: false });
