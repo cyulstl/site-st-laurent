@@ -349,6 +349,7 @@ window.EN_PAGE = [
 ['Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart (14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. × retire une personne, ＋ au bout de la ligne en ajoute une, 🗑 supprime la ligne, ↶ annule la dernière modification (Ctrl+Z). Tes changements restent sur cet appareil et s\'affichent aussi dans Par personne, Texte et à l\'impression.',
  'Drag a box to another line to move it (or tap it, then tap the line). Double-click a person (or tap them twice) to select all their turns: drag them together, they keep their spacing (14:00, 16:00, 18:00 dragged one line → 15:00, 17:00, 19:00), and × removes them all. × removes a person, ＋ at the end of the line adds someone, 🗑 deletes the line, ↶ undoes the last change (Ctrl+Z). Your changes stay on this device and also show in By person, Text and when printing.'],
 ['Défaire (Ctrl+Z)', 'Undo (Ctrl+Z)'], ['Défaire', 'Undo'],
+['Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».', 'Printed in landscape, on the left half of the sheet: fold it in half. If the printer stays in portrait, choose “Landscape”.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -2244,42 +2245,51 @@ function tousLesTours(i) {
   return out;
 }
 // « Imprimer »: the plan (edited or computed) in a new tab, big, like the paper plans
+// 🖨 Imprimer: on the LEFT HALF of a letter page in landscape (folded in half after printing: a half-letter sheet);
+// the text shrinks until the plan fits that half (Pauses 45 writing rows keep at least 8 mm to write in)
 function imprimerPlan(day) {
   const L = lignesDuPlan(day), titre = T(`Plan du ${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}`);
-  let nb45 = 0;
   const lignes = L.map(([t, qui, note]) => {
     const b45 = fin45([t, qui, note]);
     if (!b45) return `<div class="l"><span class="h">${hhmmP(t)}</span><span class="q">${qui.map(esc).join('&nbsp;&nbsp; ') || '—'}</span></div>`;
-    const tours = tours45(t, b45); nb45 += tours.length;
+    const tours = tours45(t, b45);
     return `<div class="l p45h"><span class="h">${hhmmP(t)}</span><span class="q">==== ${esc(T('Pauses 45'))} ====</span></div>` +
       tours.map((x, i) => `<div class="l ecrire"><span class="h">${i ? hhmmP(x) : ''}</span><span class="q"></span></div>`).join('');
   }).join('');
-  const serre = L.length * 0.9 + nb45 * 1.05 > 22.5;
   const note = T(planEdite(day) ? 'Plan modifié à la main.' : 'Brouillon calculé à partir de l\'horaire ESS.');
   const aide = T('Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.');
+  const moitie = T('Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».');
   const html = `<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<title>${esc(titre)}</title><style>
-    @page { size: letter portrait; margin: 14mm; }
-    body { margin: 0; font: 16px/1.3 Roboto, "Segoe UI", Arial, sans-serif; color: #202124; }
-    .outils { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 10px; background: #f8f9fa; border-bottom: 1px solid #dadce0; }
+    @page { size: letter landscape; margin: 8mm; }
+    body { margin: 0; font: 16px/1.3 Roboto, "Segoe UI", Arial, sans-serif; color: #202124; background: #e8eaed; }
+    .outils { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 10px; background: #f8f9fa; border-bottom: 1px solid #dadce0; }
     .outils button { border: 0; background: #1a73e8; color: #fff; border-radius: 16px; padding: 7px 18px; font: inherit; font-size: 14px; cursor: pointer; }
     .outils button.sec { background: #fff; color: #1a73e8; border: 1px solid #dadce0; }
     .outils .aide { width: 100%; text-align: center; font-size: 12px; color: #5f6368; }
-    .feuille { max-width: 7.5in; margin: 16px auto; padding: 0 12px; }
-    h1 { font-size: 24px; font-weight: 600; margin: 0 0 10px; }
-    .l { display: flex; gap: 22px; padding: 4px 4px; border-bottom: 1px solid #dadce0; font-size: 19px; break-inside: avoid; }
-    .serre .l { font-size: 15.5px; padding: 3px 4px; }
+    /* the half page: 5.5 in wide, minus the 8 mm page margin and ~8 mm before the fold */
+    .feuille { width: 123mm; box-sizing: border-box; margin: 16px auto; padding: 8mm 6mm; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 19px; }
+    h1 { font-size: 1.25em; font-weight: 600; margin: 0 0 .45em; }
+    .l { display: flex; gap: 1.1em; padding: .2em .2em; border-bottom: 1px solid #dadce0; break-inside: avoid; }
     .l.p45h .q { letter-spacing: .02em; }
-    .l.ecrire { min-height: 1.05cm; border-bottom: 1px dashed #bdc1c6; }
-    .serre .l.ecrire { min-height: .9cm; }
+    .l.ecrire { min-height: max(2.1em, 8mm); border-bottom: 1px dashed #bdc1c6; }
     .l .h { font-family: ui-monospace, Menlo, Consolas, monospace; min-width: 3.2em; color: #5f6368; }
     .l .q { font-weight: 600; letter-spacing: .03em; }
-    .pied { margin-top: 10px; font-size: 11px; color: #5f6368; }
-    @media print { .outils { display: none; } .feuille { margin: 0; padding: 0; max-width: none; } }
+    .pied { margin-top: .6em; font-size: .58em; color: #5f6368; }
+    @media print { body { background: #fff; } .outils { display: none; } .feuille { margin: 0; padding: 0; width: 123mm; box-shadow: none; } }
     </style></head><body><div class="outils"><button onclick="print()">🖨 ${esc(T('Imprimer'))}</button>` +
-    `<button class="sec" onclick="close()">${esc(T('Fermer'))}</button><div class="aide">${esc(aide)}</div></div>` +
-    `<div class="feuille${serre ? ' serre' : ''}"><h1>${esc(titre)}</h1>${lignes || esc(T('Personne à l\'horaire.'))}<div class="pied">${esc(note)}</div></div>` +
-    `<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
+    `<button class="sec" onclick="close()">${esc(T('Fermer'))}</button><div class="aide">${esc(moitie)}<br>${esc(aide)}</div></div>` +
+    `<div class="feuille"><h1>${esc(titre)}</h1>${lignes || esc(T('Personne à l\'horaire.'))}<div class="pied">${esc(note)}</div></div>` +
+    `<script>
+      // fit the half page: 8.5 in − 2 × 8 mm ≈ 199 mm high (a little room kept); measured without the screen padding
+      (function () {
+        var f = document.querySelector('.feuille'), haut = 192 * 96 / 25.4, px = 19;
+        f.style.padding = '0';
+        while (f.offsetHeight > haut && px > 9) { px -= 0.5; f.style.fontSize = px + 'px'; }
+        f.style.padding = '';
+      })();
+      addEventListener('load', () => setTimeout(() => print(), 400));
+    <\/script></body></html>`;
   const w = window.open('', '_blank');
   if (!w) { const c = document.getElementById('planCopie'); if (c) c.textContent = T('Fenêtre bloquée par le navigateur'); return; }
   try { w.document.open(); w.document.write(html); w.document.close(); }
