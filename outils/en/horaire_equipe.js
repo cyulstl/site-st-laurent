@@ -114,3 +114,4 @@
  'Drag a box to another line to move it (or tap it, then tap the line). Double-click a person (or tap them twice) to select all their turns: drag them together, they keep their spacing (14:00, 16:00, 18:00 dragged one line → 15:00, 17:00, 19:00), and × removes them all. × removes a person, ＋ at the end of the line adds someone, 🗑 deletes the line, ↶ undoes the last change (Ctrl+Z). Your changes stay on this device and also show in By person, Text and when printing.'],
 ['Défaire (Ctrl+Z)', 'Undo (Ctrl+Z)'], ['Défaire', 'Undo'],
 ['Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».', 'Printed in landscape, on the left half of the sheet: fold it in half. If the printer stays in portrait, choose “Landscape”.'],
+['Ferme cet onglet du navigateur.', 'Close this browser tab.'],

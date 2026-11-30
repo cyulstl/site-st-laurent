@@ -470,7 +470,7 @@ function remplir() {
     .map(w => `<option value="${w}"${w === garde ? ' selected' : ''}>${w}</option>`).join('');
   if (!$('an').options.length) {
     const n = new Date(), y = n.getFullYear(), def = n.getMonth() >= 10 ? y + 1 : y;   // from November: next year
-    $('an').innerHTML = [y, y + 1, y + 2].map(a => `<option value="${a}"${a === def ? ' selected' : ''}>${a}</option>`).join('');
+    $('an').innerHTML = [0, 1, 2, 3, 4, 5].map(i => y + i).map(a => `<option value="${a}"${a === def ? ' selected' : ''}>${a}</option>`).join('');
   }
 }
 function apercu() {
@@ -515,7 +515,9 @@ function imprimer() {
        .feuille.mois:last-of-type { break-after: auto; }
      }` +
     `</style></head><body><div class="outils"><button onclick="print()">🖨 ${L('Imprimer', 'Print')}</button>` +
-    `<button class="sec" onclick="close()">${L('Fermer', 'Close')}</button>` +
+    // (window.close(): a bare close() in an onclick is document.close(), which did nothing)
+    `<button class="sec" onclick="window.close(); setTimeout(function () { if (!window.closed) document.getElementById('ferme').hidden = false; }, 300)">${L('Fermer', 'Close')}</button>` +
+    `<span id="ferme" class="aide" hidden>${L('Ferme cet onglet du navigateur.', 'Close this browser tab.')}</span>` +
     `<div class="aide">${L('Si la fenêtre d\'impression ne s\'ouvre pas : Ctrl+P sur ordinateur ; sur téléphone, menu du navigateur → Partager → Imprimer.',
       'If the print window doesn\'t open: Ctrl+P on a computer; on a phone, browser menu → Share → Print.')}</div></div>${fs.map(f => f.html).join('')}` +
     `<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
