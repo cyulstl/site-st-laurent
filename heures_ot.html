@@ -278,6 +278,8 @@ window.EN_PAGE = [
 ['Tout le monde', 'Everyone'], ['1 personne cochée ·', '1 person ticked ·'], ['{n} personnes cochées ·', '{n} people ticked ·'], ['Voir tout le monde', 'Show everyone'],
 ['Heures d\'OT indisponibles pour le moment.', 'OT hours unavailable right now.'],
 ['Heures d\'OT indisponibles. Réessaie dans quelques minutes.', 'OT hours unavailable. Try again in a few minutes.'],
+['Heures payées dans la période en plus des heures normales, qui ne sont pas de l\'OT : un échange, une formation ou une réunion plus longue qu\'un quart, une extension sans $. Négatif : moins d\'heures régulières (un quart échangé, plus court, un congé sans solde). Elles comptent dans le Reste, comme pour ESS.',
+ 'Hours paid in the period on top of the normal hours that are not OT: a trade, a training or meeting day longer than a shift, an extension without a $. Negative: fewer regular hours (a shift traded away, a shorter one, unpaid leave). They count in Left, as in ESS.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -389,6 +391,16 @@ window.EN_PAGE = [
   th.tri:hover { color: var(--fg); }
   th.tri.on { color: var(--accent); }
   th.tri .fl { font-size: 10px; }
+  /* « i » next to a column title: its explanation in a bubble on hover / focus / tap */
+  th .info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px;
+             margin-left: 4px; border: 1px solid currentColor; border-radius: 50%; font: italic 600 9px/1 Georgia, serif;
+             text-transform: none; vertical-align: 1px; cursor: help; opacity: .75; }
+  th .info:hover, th .info:focus, th .info.ouvert { opacity: 1; outline: none; }
+  th .info .bulle { display: none; position: absolute; top: calc(100% + 6px); right: -8px; z-index: 30; width: 250px; padding: 8px 10px;
+                    background: #fff; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+                    font: 400 12px/1.4 Roboto, "Segoe UI", Arial, sans-serif; text-transform: none; letter-spacing: normal;
+                    white-space: normal; text-align: left; cursor: default; }
+  th .info:hover .bulle, th .info:focus .bulle, th .info.ouvert .bulle { display: block; }
   th.barre-t { font-weight: 400; font-size: 11px; }
   @media (max-width: 420px) { #appel th.tri { white-space: normal; } }
   .onglets { display: none; }
@@ -437,10 +449,12 @@ function congeAnnonce(debut, fin) {
 // leave tag of one person: on leave now → « congé prolongé », else the first upcoming leave already announced
 // clickable column headers (click again to reverse); remembered. Period table: S.tri / data-tri;
 // call list: S.triA / data-tria
-function entete(col, txt, cls, t = S.tri, attr = 'tri', titre = txt.toLowerCase()) {
+function entete(col, txt, cls, t = S.tri, attr = 'tri', titre = txt.toLowerCase(), info = '') {
   const on = t.col === col, fl = on ? (t.dir > 0 ? ' ▲' : ' ▼') : '';
+  // info: an « i » after the title, its explanation in a bubble (hover, or a tap on phones); then no native tooltip
   return `<th class="${cls} tri${on ? ' on' : ''}" data-${attr}="${col}" aria-sort="${on ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'}"` +
-    ` title="Trier par ${titre}">${txt}<span class="fl">${fl}</span></th>`;
+    `${info ? '' : ` title="Trier par ${titre}"`}>${txt}${info ? `<span class="info" tabindex="0" role="button" aria-label="${info}">i` +
+    `<span class="bulle" role="tooltip">${info}</span></span>` : ''}<span class="fl">${fl}</span></th>`;
 }
 
 function tagConge(g) {
@@ -540,7 +554,7 @@ function afficher() {
     `<button data-nav="1" ${k === dern ? 'disabled' : ''} aria-label="Période suivante" title="Période suivante">›</button></div>` +
     (T.periodes.length > 2 ? '<div class="points">' + T.periodes.map((x, i) => `<i data-p="${i}" class="${i === k ? 'on' : ''} ${i === kc ? 'cours' : ''}" title="${jm(x.debut)} – ${jm(x.fin)}"></i>`).join('') + '</div>' : '') +
     `<table><thead><tr>${entete('i', 'Initiales', '')}${entete('f', 'Faites', 'n')}${entete('p', 'Prévues', 'n')}` +
-    `${ess ? entete('a', 'Autres', 'n') : ''}${T.max ? entete('r', etat === 'passee' ? 'Non utilisé' : 'Reste', 'n') : ''}</tr></thead><tbody>`;
+    `${ess ? entete('a', 'Autres', 'n', S.tri, 'tri', 'autres', 'Heures payées dans la période en plus des heures normales, qui ne sont pas de l\'OT : un échange, une formation ou une réunion plus longue qu\'un quart, une extension sans $. Négatif : moins d\'heures régulières (un quart échangé, plus court, un congé sans solde). Elles comptent dans le Reste, comme pour ESS.') : ''}${T.max ? entete('r', etat === 'passee' ? 'Non utilisé' : 'Reste', 'n') : ''}</tr></thead><tbody>`;
   // sort by the clicked column (S.tri), ties by initials
   const autres = g => (ess ? Math.round((utilise(g, k) - g.p[k][0] - g.p[k][1]) * 100) / 100 : 0);
   const val = g => ({ i: g.i, f: g.p[k][0], p: g.p[k][1], a: autres(g), r: T.max ? T.max - utilise(g, k) : 0 })[S.tri.col];
@@ -606,6 +620,10 @@ onglet(mem.get('onglet') === 'periode' ? 'periode' : 'appel');
 document.getElementById('app').addEventListener('click', e => {
   // tab buttons only (body[data-onglet] marks the open tab and would match every click)
   const o = e.target.closest('.onglets [data-onglet]'); if (o) { onglet(o.dataset.onglet); window.scrollTo(0, 0); return; }
+  // the « i » of a column title: opens / closes its bubble (phones), doesn't sort; a tap elsewhere closes it
+  const inf = e.target.closest('th .info');
+  document.querySelectorAll('th .info.ouvert').forEach(x => { if (x !== inf) x.classList.remove('ouvert'); });
+  if (inf) { if (!e.target.closest('.bulle')) inf.classList.toggle('ouvert'); return; }
   const ta = e.target.closest('[data-tria]');
   if (ta) {
     const col = ta.dataset.tria;

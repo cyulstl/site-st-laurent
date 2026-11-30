@@ -42,3 +42,5 @@
 ['Tout le monde', 'Everyone'], ['1 personne cochée ·', '1 person ticked ·'], ['{n} personnes cochées ·', '{n} people ticked ·'], ['Voir tout le monde', 'Show everyone'],
 ['Heures d\'OT indisponibles pour le moment.', 'OT hours unavailable right now.'],
 ['Heures d\'OT indisponibles. Réessaie dans quelques minutes.', 'OT hours unavailable. Try again in a few minutes.'],
+['Heures payées dans la période en plus des heures normales, qui ne sont pas de l\'OT : un échange, une formation ou une réunion plus longue qu\'un quart, une extension sans $. Négatif : moins d\'heures régulières (un quart échangé, plus court, un congé sans solde). Elles comptent dans le Reste, comme pour ESS.',
+ 'Hours paid in the period on top of the normal hours that are not OT: a trade, a training or meeting day longer than a shift, an extension without a $. Negative: fewer regular hours (a shift traded away, a shorter one, unpaid leave). They count in Left, as in ESS.'],
