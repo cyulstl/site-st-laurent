@@ -1833,7 +1833,7 @@ const COTES = Object.assign({}, PLAN, {
     [660, 720, 'X'], [720, 780, 'Y'], [780, 810, 'X'], [810, 840, 'Y'], [840, 900, 'X'], [900, 960, 'Y'],
     [960, 1020, 'X'], [1020, 1080, 'Y'], [1080, 1140, 'X'], [1140, 1200, 'Y'], [1200, 1260, 'X'], [1260, 1335, 'Y']],
   closer: [1335, 1380],    // the closer's slot: with the night, 22:15 → 23:00 (real plans: « 2215 -> IF WY »)
-  resteCote: 180,          // a side's load = its members who stay at least this long after the arrival
+  resteCote: 180,          // a side's load at an arrival = the time its people are still here in the next 3 h
   reposFlip: 30,           // someone borrowed from the other side has rested at least this long (else: a 2 h sit)
   // positions wanted by time of day (from the real plans): 2 at the opening, 3 from 07:00, 4 from 12:00,
   // 3 from 19:00; never more than half of those here (rounded up), never fewer than the minimum
@@ -1892,18 +1892,30 @@ function planCotes(gens, cfg) {
   // same side when their shifts overlap
   const groupes = (C.cartes ? C.ensemble || [] : []).map(g => g.map(x => String(x).toUpperCase()));
   const amis = p => { const g = groupes.find(x => x.includes(p.i)); return g ? jour.filter(q => q !== p && q.i !== p.i && g.includes(q.i)) : []; };
-  const placer = t => jour.filter(p => !cote.has(p) && p.s <= t).forEach(p => {
-    const tot = P.some(q => q.tot && q.i === p.i && q.s === p.s);
-    let c = fixe[p.s] || (tot ? 'Y' : null);
-    const charge = k => jour.filter(q => cote.get(q) === k && finDe(q) >= p.s + C.resteCote).length;
+  // placed when they can first sit (someone in a meeting at the start of their shift: when it ends — not by their
+  // shift's start, UK Nov 30: XV, Meeting $ until ~14:30, was put on a side at 10:00); the fixed sides go by the
+  // usual start times only
+  const arrivee = p => p.blocs[0][0];
+  const placer = t => jour.filter(p => !cote.has(p) && arrivee(p) <= t).sort((x, y) => arrivee(x) - arrivee(y) || tri(x, y)).forEach(p => {
+    const tot = P.some(q => q.tot && q.i === p.i && q.s === p.s), arr = arrivee(p);
+    let c = (arr === p.s && fixe[p.s]) || (tot ? 'Y' : null);
+    // a side's load over the next 3 h: how long each of its people is still here in that time (someone leaving in
+    // 2 h 45 counts almost fully — the 05:45s at 11:00 — someone leaving in 30 min hardly), with those coming later at
+    // a fixed hour (13:30 and 15:15 → X, 14:15 → Y) from their arrival
+    const fin3 = arr + C.resteCote;
+    const charge = k => jour.reduce((n, q) => {
+      if (q === p) return n;
+      const deb = cote.has(q) ? (cote.get(q) === k ? arr : null) : (arrivee(q) > arr && arrivee(q) === q.s && fixe[q.s] === k ? arrivee(q) : null);
+      return deb == null ? n : n + Math.max(0, Math.min(finDe(q), fin3) - deb);
+    }, 0) / 60;
     // a buddy already here who stays a while: their side (not at the opening, not for an early night's evening, and
     // not onto a side that already has 2 more people than the other)
     if (p.s !== 345 && p.s !== 375 && !tot) {
-      const ami = amis(p).filter(q => cote.has(q) && finDe(q) >= p.s + C.resteCote).sort((x, y) => finDe(y) - finDe(x))[0];
-      if (ami) { const k = cote.get(ami); if (charge(k) - charge(k === 'X' ? 'Y' : 'X') < 3) c = k; }
+      const ami = amis(p).filter(q => cote.has(q) && finDe(q) >= arr + C.resteCote).sort((x, y) => finDe(y) - finDe(x))[0];
+      if (ami) { const k = cote.get(ami); if (charge(k) - charge(k === 'X' ? 'Y' : 'X') < 3 * C.resteCote / 60) c = k; }   // under 3 people more (3 h each)
     }
     if (!c) {
-      const prochain = k => { const g = C.grille.find(([a, b, s]) => s === k && a >= p.s && b - a >= 60); return g ? g[0] : 1e9; };
+      const prochain = k => { const g = C.grille.find(([a, b, s]) => s === k && a >= arr && b - a >= 60); return g ? g[0] : 1e9; };
       const cx = charge('X'), cy = charge('Y');
       c = cx < cy ? 'X' : cy < cx ? 'Y' : prochain('X') > prochain('Y') ? 'X' : 'Y';
     }
@@ -1954,13 +1966,36 @@ function planCotes(gens, cfg) {
     const vers = bouger === x ? 'Y' : 'X';
     bouger.forEach(p => { cote.set(p, vers); origine.set(p, vers); });
   });
+  // the afternoon's two sides balanced (UK, Nov 30: 3 people on one side and 5 on the other gave 3 and 5 positions in
+  // turn; he moved one across): at the 13:00 / 13:30 switch, where changing sides costs nothing, each side's load from
+  // 15:00 to 19:30 (hours each of its people is still here then: those already placed, and those coming at a fixed hour
+  // — 13:30 and 15:15 → X, 14:15 → Y); still 1½ people (6 h) apart once those coming at other hours could go on the
+  // lighter side: the one of the heavier side whose move evens it best goes across (with 🃏 Card game, not one who would
+  // leave a buddy behind, if someone else can), not borrowed back for the 13:30 half hour — and not if Y would then be short for that half hour
+  const equilibres = new Set();
+  const equilibrer = t => {
+    const r0 = 900, r1 = 1170, ov = p => Math.max(0, Math.min(finDe(p), r1) - Math.max(arrivee(p), r0)) / 60;
+    const fixeDe = p => (P.some(q => q.tot && q.i === p.i && q.s === p.s) ? 'Y' : arrivee(p) === p.s ? fixe[p.s] : null);   // an early night: Y
+    const charge = k => jour.reduce((n, p) => n + ((cote.has(p) ? cote.get(p) : fixeDe(p)) === k ? ov(p) : 0), 0);
+    const libres = jour.reduce((n, p) => n + (!cote.has(p) && !fixeDe(p) ? ov(p) : 0), 0);
+    for (let n = 0; n < 2; n++) {
+      const d = charge('X') - charge('Y');
+      if (Math.abs(d) - libres < 6) return;
+      const de = d > 0 ? 'X' : 'Y', vers = de === 'X' ? 'Y' : 'X', apres = p => Math.abs(Math.abs(d) - 2 * ov(p));
+      const p = jour.filter(q => cote.get(q) === de && ov(q) > 0 && !equilibres.has(q))
+        .sort((x, y) => lie(x, t) - lie(y, t) || apres(x) - apres(y) || finDe(y) - finDe(x) || tri(x, y))[0];
+      if (!p || apres(p) >= Math.abs(d)) return;
+      if (de === 'Y' && jour.filter(q => q !== p && cote.get(q) === 'Y' && dispoDe(q, t, t + 30) != null && peut(q, t, dispoDe(q, t, t + 30))).length < minPos(t)) return;
+      cote.set(p, vers); origine.set(p, vers); equilibres.add(p);
+    }
+  };
   const finOuverture = jour.filter(p => p.s >= 375 && p.s < 420).length;   // the 06:15s relieve one for one
   placer(t0);
   for (const [a, b, k] of C.grille) {
     if (b <= t0) continue;
     const t = Math.max(a, t0);
     placer(t);
-    if (a === 810 && t === a && groupes.length) reunir(t);
+    if (a === 810 && t === a) { if (groupes.length) reunir(t); equilibrer(t); }
     let qui =jour.filter(p => cote.get(p) === k && dispoDe(p, t, b) != null && dispoDe(p, t, b) - t >= C.minSit && peut(p, t, dispoDe(p, t, b)));
     // the closer keeps fresh for 22:15 (not in the 21:00-22:15 slot when someone else can sit)
     if (a === 1260) qui = qui.filter(p => !closerDe(p) || qui.length === 1);
@@ -1978,7 +2013,7 @@ function planCotes(gens, cfg) {
     // (the pool: those who can sit in this slot or the next one; the wanted number is reached when there are 2
     // people per position, otherwise half the pool — a supervisor who helps is his own choice)
     const suivant = C.grille.find(([x]) => x >= b), b2 = suivant ? suivant[1] : b;
-    const pool = jour.filter(p => p.s <= (suivant ? suivant[0] : b) && p.blocs.some(([x, y]) => x < b2 && y - Math.max(x, t) >= C.minSit)).length;
+    const pool = jour.filter(p => arrivee(p) <= (suivant ? suivant[0] : b) && p.blocs.some(([x, y]) => x < b2 && y - Math.max(x, t) >= C.minSit)).length;
     let voulu = 1; for (const [de, x] of C.voulu) if ((t % 1440) >= de) voulu = x;
     const cible = Math.max(minPos(t) - nn, (pool >= 2 * voulu ? voulu : Math.min(voulu, Math.floor(pool / 2))) - nn);
     qui = sansSeparer(qui, Math.max(cible, 0), t, b);
@@ -1986,7 +2021,7 @@ function planCotes(gens, cfg) {
     qui = qui.slice(0, Math.max(cible, 0));
     // too few: borrow from the other side — the most rested (a 30 min break or more), else someone who has sat only
     // this last hour (a 2 h sit) — and they switch sides (a flip); then a supervisor for the minimum
-    const autres = () => jour.filter(p => cote.get(p) !== k && !qui.includes(p) && dispoDe(p, t, b) != null &&
+    const autres = () => jour.filter(p => cote.get(p) !== k && !qui.includes(p) && !(a === 810 && equilibres.has(p)) && dispoDe(p, t, b) != null &&
       dispoDe(p, t, b) - t >= C.minSit && repos(p, t) >= C.reposFlip && peut(p, t, dispoDe(p, t, b)))
       .sort((x, y) => longue(x, t, dispoDe(x, t, b)) - longue(y, t, dispoDe(y, t, b)) || lie(x, t) - lie(y, t) || repos(y, t) - repos(x, t));
     while (qui.length < cible) { const x = autres()[0]; if (!x) break; qui.push(x); cote.set(x, k); }
@@ -2000,12 +2035,12 @@ function planCotes(gens, cfg) {
     // sitting, if their side has no turn left for them)
     const relais = new Map();                       // p → who takes over p's seat when p leaves (« YM/IQ »)
     const attente = p => {
-      const depuis = dernier.has(p) ? dernier.get(p) : p.s;
+      const depuis = dernier.has(p) ? dernier.get(p) : arrivee(p);
       const g = C.grille.find(([x, y, c]) => c === cote.get(p) && x >= b && dispoDe(p, x, y) != null && dispoDe(p, x, y) - x >= C.minSit);
       return (g ? g[0] : finDe(p)) - depuis;
     };
     // (not now if the very next slot still comes soon enough for them: they sit there instead, as late as the limit allows)
-    const plusTard = p => { const depuis = dernier.has(p) ? dernier.get(p) : p.s;
+    const plusTard = p => { const depuis = dernier.has(p) ? dernier.get(p) : arrivee(p);
       return suivant && suivant[0] - depuis <= C.maxPause && dispoDe(p, suivant[0], suivant[1]) != null && dispoDe(p, suivant[0], suivant[1]) - suivant[0] >= C.minSit; };
     jour.filter(p => !qui.includes(p) && cote.has(p) && dispoDe(p, t, b) != null && dispoDe(p, t, b) - t >= C.minSit &&
         repos(p, t) >= C.reposFlip && peut(p, t, dispoDe(p, t, b)) && !(a === 1260 && closerDe(p) && tranches.length) &&
@@ -2043,10 +2078,10 @@ function planCotes(gens, cfg) {
     // arrivée : someone who arrives during this slot, on this side, whose side's next full hour is more than an hour
     // away, sits right away for the rest of the slot (an extra seat)
     placer(b - 1);
-    jour.filter(p => p.s > t && p.s < b && b - p.s >= C.minSit && cote.get(p) === k && !dernier.has(p) && dispoDe(p, p.s, b) != null)
+    jour.filter(p => arrivee(p) > t && arrivee(p) < b && b - arrivee(p) >= C.minSit && cote.get(p) === k && !dernier.has(p) && dispoDe(p, arrivee(p), b) != null)
       .forEach(p => {
-        const g = C.grille.find(([x, y, c]) => c === k && x >= b && y - x >= 60);
-        if (g && g[0] - p.s > 60) { sits.push([p, p.s, dispoDe(p, p.s, b)]); noter(p, p.s, dispoDe(p, p.s, b)); }
+        const g = C.grille.find(([x, y, c]) => c === k && x >= b && y - x >= 60), a0 = arrivee(p);
+        if (g && g[0] - a0 > 60) { sits.push([p, a0, dispoDe(p, a0, b)]); noter(p, a0, dispoDe(p, a0, b)); }
       });
   }
   // ---- (the newcomers' early sit is done in the loop above, see « arrivée »)
