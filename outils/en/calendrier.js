@@ -15,3 +15,4 @@
 ['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
 ['Semaine', 'Week'], ['Dimanche à samedi', 'Sunday to Saturday'], ['Lundi à dimanche', 'Monday to Sunday'],
 ['Samedi à vendredi', 'Saturday to Friday'], ['Afficher les périodes', 'Show periods'],
+['Jours de congé', 'Days off'], ['Jours de travail', 'Work days'], ['↺ Couleurs d\'origine', '↺ Original colours'],
