@@ -1323,7 +1323,15 @@ function popPersonne(w) {                        // week view: that person's wee
 
 function ouvrirPop(p, el) {
   const pop = document.getElementById('pop'), bg = document.getElementById('popbg');
-  const sheet = innerWidth < 640;
+  // a shift, a leave or a person touched in the shrunk calendar of a phone (mini): the computer's box, shrunk like the
+  // calendar and right next to what was touched — people zoom in to read the calendar (UK, Dec 1); a full-width sheet
+  // was twice the calendar's scale, came out huge once zoomed, and cut off (inside Wix's frame the zoom can't be known)
+  const petit = innerWidth < 640 && mini() && !p.cls && !p.large && !!el && !!el.closest('[data-q], [data-cg], [data-p]');
+  const z = petit ? innerWidth / CONFIG.largeurMini : 1;
+  const sheet = innerWidth < 640 && !petit;
+  pop.classList.toggle('petit', petit);
+  pop.style.transformOrigin = petit ? '0 0' : '';
+  pop.style.transform = petit ? `scale(${z})` : '';
   pop.style.setProperty('--c', p.c);
   pop.classList.toggle('plan', p.cls === 'plan');
   pop.innerHTML = '<button class="x" data-act="fermer" aria-label="Fermer">×</button>' + p.html;
@@ -1342,11 +1350,11 @@ function ouvrirPop(p, el) {
     if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
     pop.style.top = y + 'px';
   }
-  if (!sheet) {                                  // next to the shift, inside the window
-    const r = el.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    const x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
-    let y = r.bottom + 6;
-    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  if (!sheet) {                                  // next to the shift, inside the window (small box: centred on it)
+    const r = el.getBoundingClientRect(), w = pop.offsetWidth * z, h = pop.offsetHeight * z, m = petit ? 4 : 8;
+    const x = Math.min(Math.max(m, petit ? r.left + r.width / 2 - w / 2 : r.left), innerWidth - w - m);
+    let y = r.bottom + (petit ? 3 : 6);
+    if (y + h > innerHeight - m) y = Math.max(m, r.top - h - (petit ? 3 : 6));
     pop.style.left = x + 'px'; pop.style.top = y + 'px';
   }
 }
