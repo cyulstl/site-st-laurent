@@ -314,6 +314,7 @@ window.EN_PAGE = [
 ['personne comptée · décoche quelqu\'un qui ne sera pas là.', 'person counted · untick anyone who won\'t be there.'],
 ['personnes comptées · décoche quelqu\'un qui ne sera pas là.', 'people counted · untick anyone who won\'t be there.'],
 ['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions.', 'Supervisors (S): only sit if needed to keep the minimum number of positions.'],
+['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions ; celui de l\'ouverture fait la rotation le matin, du côté qui a moins de contrôleurs.', 'Supervisors (S): only sit if needed to keep the minimum number of positions; the one at the opening is in the rotation in the morning, on the side with fewer controllers.'],
 ['Assis jusqu\'à 45 min avant la fin du quart (30 en OT), 1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu\'à 2 h, puis 23 h).',
  'Sitting until 45 min before the end of the shift (30 on OT), 1 h sitting / 1 h break, breaks of 45 then 30 min when short-staffed; at night, 1 position (22:15 until 2:00, then 23:00).'],
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
@@ -360,6 +361,10 @@ window.EN_PAGE = [
  '⚠ {n} turns in orange: sitting until less than 30 min before the end of the shift, or outside the shift (per the ESS schedule). ✓ on the box confirms it, if the shift is extended and the schedule doesn\'t show it yet.'],
 ['⚠ 1 tour en orange : assis jusqu\'à moins de 30 min de la fin du quart, ou hors du quart (selon l\'horaire ESS). ✓ sur la case confirme, si le quart est prolongé et que l\'horaire ne le montre pas encore.',
  '⚠ 1 turn in orange: sitting until less than 30 min before the end of the shift, or outside the shift (per the ESS schedule). ✓ on the box confirms it, if the shift is extended and the schedule doesn\'t show it yet.'],
+// Plan du jour: ＋ for anyone, and someone new on the schedule after the plan was edited
+['Pas à l\'horaire ce jour-là', 'Not on the schedule that day'], ['nouveau', 'new'],
+['Nouveau à l\'horaire depuis que le plan a été modifié : coche pour l\'ajouter au plan (ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.',
+ 'New on the schedule since the plan was edited: tick to add them to the plan (their turns computed, the rest of the plan stays), untick to remove their turns.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -648,7 +653,9 @@ window.EN_PAGE = [
   .plan-edite button, .pm-outils button, .pm-bar button { border: 1px solid var(--line); background: var(--bg); color: var(--accent); border-radius: 14px;
                        padding: 3px 10px; cursor: pointer; font: inherit; font-size: 12.5px; }
   .pm-bar button.ok { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .plan-gens.fige { opacity: .55; }
+  .plan-gens label.fige { opacity: .55; }
+  .plan-gens label.nv { background: #e6f4ea; border-radius: 10px; padding: 0 6px; }
+  .plan-gens .nvt { font-size: 10.5px; color: #188038; font-weight: 600; }
   .pm-outils { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .pm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px; padding: 8px 10px; background: var(--soft); border-radius: 8px; font-size: 13px; }
   .pm-bar[hidden] { display: none; }
@@ -2012,18 +2019,32 @@ function planCotes(gens, cfg) {
       cote.set(p, vers); origine.set(p, vers); equilibres.add(p);
     }
   };
-  const finOuverture = jour.filter(p => p.s >= 375 && p.s < 420).length;   // the 06:15s relieve one for one
-  placer(t0);
+  // a supervisor from the opening (before 07:00) is in the rotation when the sides are uneven in the morning (UK, Dec 1:
+  // DW, HY (S) and UK at 05:45, YM at 06:15 — ideal: UK and DW on one side, YM and HY on the other): he goes on the side
+  // with fewer controllers and sits with it while it has fewer than 2 controllers here; then back to « only if needed »
+  const renforts = sups.filter(r => arrivee(r) < 420);
+  const placerRenforts = t => renforts.filter(r => !cote.has(r) && arrivee(r) <= t).forEach(r => {
+    const nb = k => jour.filter(p => arrivee(p) < 420 && (cote.has(p) ? cote.get(p) : arrivee(p) === p.s ? fixe[p.s] : null) === k).length;
+    if (nb('X') !== nb('Y')) { const k = nb('X') < nb('Y') ? 'X' : 'Y'; cote.set(r, k); origine.set(r, k); }
+  });
+  const renfortActif = (r, t) => cote.has(r) && jour.filter(p => cote.get(p) === cote.get(r) && arrivee(p) <= t && finDe(p) > t).length < 2;
+  // the opening: as many as can be relieved one for one at 06:15 — by the 06:15s, by those of the opening who don't open
+  // (one of them flips to Y) and by a supervisor in the rotation on Y
+  const n0615 = jour.filter(p => p.s >= 375 && p.s < 420).length;
+  placer(t0); placerRenforts(t0);
   for (const [a, b, k] of C.grille) {
     if (b <= t0) continue;
     const t = Math.max(a, t0);
-    placer(t);
+    placer(t); placerRenforts(t);
     if (a === 810 && t === a) { if (groupes.length) reunir(t); equilibrer(t); }
     let qui =jour.filter(p => cote.get(p) === k && dispoDe(p, t, b) != null && dispoDe(p, t, b) - t >= C.minSit && peut(p, t, dispoDe(p, t, b)));
     // the closer keeps fresh for 22:15 (not in the 21:00-22:15 slot when someone else can sit)
     if (a === 1260) qui = qui.filter(p => !closerDe(p) || qui.length === 1);
     // opening: as many as the 06:15s who will relieve them
-    if (a === 345 && finOuverture) qui = qui.slice(0, Math.max(finOuverture, minPos(t)));
+    if (a === 345 && n0615) {
+      const rY = renforts.filter(r => cote.get(r) === 'Y' && arrivee(r) <= 375).length;
+      qui = qui.slice(0, Math.max(Math.floor((qui.length + n0615 + rY) / 2), minPos(t)));
+    }
     // too many: the most rested sit (maxPos)
     // (most rested first — but a half hour, 13:00 or 13:30, goes first to those already here, not to a newcomer —
     // then those on their own side, then those who stay later: the ones leaving sooner keep the reliefs)
@@ -2036,12 +2057,16 @@ function planCotes(gens, cfg) {
     // (the pool: those who can sit in this slot or the next one; the wanted number is reached when there are 2
     // people per position, otherwise half the pool — a supervisor who helps is his own choice)
     const suivant = C.grille.find(([x]) => x >= b), b2 = suivant ? suivant[1] : b;
-    const pool = jour.filter(p => arrivee(p) <= (suivant ? suivant[0] : b) && p.blocs.some(([x, y]) => x < b2 && y - Math.max(x, t) >= C.minSit)).length;
+    const pool = [...jour, ...renforts.filter(r => renfortActif(r, t))]
+      .filter(p => arrivee(p) <= (suivant ? suivant[0] : b) && p.blocs.some(([x, y]) => x < b2 && y - Math.max(x, t) >= C.minSit)).length;
     let voulu = 1; for (const [de, x] of C.voulu) if ((t % 1440) >= de) voulu = x;
     const cible = Math.max(minPos(t) - nn, (pool >= 2 * voulu ? voulu : Math.min(voulu, Math.floor(pool / 2))) - nn);
     qui = sansSeparer(qui, Math.max(cible, 0), t, b);
     qui.slice(Math.max(cible, 0)).forEach(p => { if (origine.get(p) !== k) cote.set(p, origine.get(p)); });
     qui = qui.slice(0, Math.max(cible, 0));
+    // the supervisor in the rotation on this side (see renforts): with his side while it has fewer than 2 controllers
+    renforts.filter(r => cote.get(r) === k && renfortActif(r, t) && dispoDe(r, t, b) != null && dispoDe(r, t, b) - t >= C.minSit &&
+      peut(r, t, dispoDe(r, t, b))).forEach(r => { if (qui.length < Math.max(cible, 2) && qui.length + nn < voulu) qui.push(r); });
     // too few: borrow from the other side — the most rested (a 30 min break or more), else someone who has sat only
     // this last hour (a 2 h sit) — and they switch sides (a flip); then a supervisor for the minimum
     const autres = () => jour.filter(p => cote.get(p) !== k && !qui.includes(p) && !(a === 810 && equilibres.has(p)) && dispoDe(p, t, b) != null &&
@@ -2100,7 +2125,7 @@ function planCotes(gens, cfg) {
     }
     // arrivée : someone who arrives during this slot, on this side, whose side's next full hour is more than an hour
     // away, sits right away for the rest of the slot (an extra seat)
-    placer(b - 1);
+    placer(b - 1); placerRenforts(b - 1);
     jour.filter(p => arrivee(p) > t && arrivee(p) < b && b - arrivee(p) >= C.minSit && cote.get(p) === k && !dernier.has(p) && dispoDe(p, arrivee(p), b) != null)
       .forEach(p => {
         const g = C.grille.find(([x, y, c]) => c === k && x >= b && y - x >= 60), a0 = arrivee(p);
@@ -2191,13 +2216,63 @@ function planEdite(day) {
   return S.planEdit[day];
 }
 function garderEdit(day, L) {
+  if (L && !planEdite(day)) garderGens(day, true);       // a plan edited from now on: who was on the schedule then
+  if (!L) garderGens(day, false);
   S.planEdit[day] = L;
   try { if (L) localStorage.setItem(cleEdit(day), JSON.stringify(L)); else localStorage.removeItem(cleEdit(day)); } catch (e) { /* this visit only */ }
+}
+// ---- who was on the schedule when the plan was first edited (initials): someone who shows up later (the ICS caught up
+// with an OT) is « new » — tickable, unticked unless already in the plan; ticking adds them (computed for them alone)
+const cleGens = d => 'planGens.' + d;
+S.planGens = {};
+function garderGens(day, oui) {
+  const l = oui ? [...new Set(gensPlan(day).pris.map(p => p.i))] : null;
+  S.planGens[day] = l;
+  try { if (l) localStorage.setItem(cleGens(day), JSON.stringify(l)); else localStorage.removeItem(cleGens(day)); } catch (e) { /* this visit only */ }
+}
+function gensAuDebut(day) {
+  if (!(day in S.planGens)) {
+    try { const x = JSON.parse(localStorage.getItem(cleGens(day)) || 'null'); S.planGens[day] = Array.isArray(x) ? x : null; }
+    catch (e) { S.planGens[day] = null; }
+  }
+  if (!S.planGens[day] && planEdite(day)) garderGens(day, true);   // a plan edited before this existed: from now
+  return S.planGens[day] || [];
+}
+// the computed sits of one person (with everyone on the schedule now), added to the edited plan: lines are split where
+// their sits start and end; not inside a Pauses 45 block, nor on a line that already has 5
+function ajouterAuPlan(day, i) {
+  const { pris } = gensPlan(day), sans = (S.planSans[day] || []).filter(x => x !== i);
+  const calc = planCotes(pris.filter(p => !sans.includes(p.i)), { cartes: S.planCartes });
+  const segs = [];                                   // [from, to, the name as written (« HY (S) », « (HY) »)]
+  calc.forEach(([t, qui], r) => {
+    const fin = r + 1 < calc.length ? calc[r + 1][0] : finDuPlan(calc), x = qui.find(y => nomPlan(y).i === i);
+    const d = segs[segs.length - 1];
+    if (!x) return;
+    if (d && d[1] === t && d[2] === x) d[1] = fin; else segs.push([t, fin, x]);
+  });
+  if (!segs.length) return false;
+  modifier(L => {
+    const enEffet = t => { let r = -1; L.forEach((l, j) => { if (l[0] <= t) r = j; }); return r; };
+    const couper = t => {
+      if (L.some(l => l[0] === t)) return;
+      const r = enEffet(t); if (r < 0) return;
+      L.splice(r + 1, 0, [t, fin45(L[r]) || dans45(L).has(r) ? [] : L[r][1].slice(), '']);
+    };
+    segs.forEach(([a, b]) => { couper(a); couper(b); });
+    const vides = dans45(L);
+    L.forEach((l, r) => {
+      const sg = segs.find(([a, b]) => l[0] >= a && l[0] < b);
+      if (sg && !fin45(l) && !vides.has(r) && l[1].length < 5 && !l[1].some(y => nomPlan(y).i === i)) l[1].push(sg[2]);
+    });
+    return L;
+  });
+  return true;
 }
 (() => {                // forget edited plans more than 30 days old
   try {
     const lim = addDays(nowLocal().d, -30);
-    Object.keys(localStorage).filter(k => (k.startsWith('planEdit.') && k.slice(9) < lim) || (k.startsWith('planOK.') && k.slice(7) < lim))
+    Object.keys(localStorage).filter(k => (k.startsWith('planEdit.') && k.slice(9) < lim) || (k.startsWith('planOK.') && k.slice(7) < lim) ||
+        (k.startsWith('planGens.') && k.slice(9) < lim))
       .forEach(k => localStorage.removeItem(k));
   } catch (e) { /* ignore */ }
 })();
@@ -2298,8 +2373,14 @@ function candidats(day, t, qui) {
   const gens = pris.filter(p => !deja.includes(p.i)), la = gens.filter(p => p.s <= t && t < p.e), autres = gens.filter(p => !la.includes(p));
   const o = p => `<option value="${esc(p.i)}${p.sup ? ' (S)' : ''}">${esc(p.i)}${p.sup ? ' (S)' : ''}</option>` +
     (p.sup ? `<option value="(${esc(p.i)})" style="font-style:italic">${esc(p.i)} (S) backup</option>` : '');   // optional: dashed white box
+  // everyone else (OT the ICS hasn't caught up with yet, UK Dec 1: ZU): the other employees, not the trainees; (S) for
+  // those who work as supervisors
+  const ici = new Set(pris.map(p => p.i)), tous = (S.data && S.data.gens) || [];
+  const reste = tous.filter(w => !ici.has(w) && !deja.includes(w) && !estStag(w)).sort()
+    .map(w => ({ i: w, sup: ((S.data.q || {})[w] || []).some(x => x[3] & 2) }));
   return '<option value="">＋</option>' + (la.length ? `<optgroup label="${T('Au travail à cette heure')}">${la.map(o).join('')}</optgroup>` : '') +
-    (autres.length ? `<optgroup label="${T('Autres')}">${autres.map(o).join('')}</optgroup>` : '');
+    (autres.length ? `<optgroup label="${T('Autres')}">${autres.map(o).join('')}</optgroup>` : '') +
+    (reste.length ? `<optgroup label="${T('Pas à l\'horaire ce jour-là')}">${reste.map(o).join('')}</optgroup>` : '');
 }
 // a block [a, b[ in 45-minute breaks: its header line at a, then the lines it covers kept but empty — the plan's own
 // lines in it and every full hour (UK, Dec 1: « 0700 == Pauses 45 == / 0800 / 0900 / 1000 / 1100 XX YY ZZ AA »);
@@ -2542,6 +2623,7 @@ function ouvrirPlan(el) {
 }
 function htmlDuPlan(day) {
   const { pris, hors } = gensPlan(day), sans = S.planSans[day] || [], ed = !!planEdite(day);
+  const debut = ed ? gensAuDebut(day) : [], dansPlan = new Set(ed ? lignesDuPlan(day).flatMap(l => l[1].map(x => nomPlan(x).i)) : []);
   const nb = pris.length - pris.filter(p => sans.includes(p.i)).length;
   // « 🃏 Card game » on: the buddies (CONFIG.plan.ensemble) at work that day, at least 2 of a group
   const ens = (S.planCartes ? (CONFIG.plan || {}).ensemble || [] : []).map(g => g.filter(x => pris.some(p => p.i === x && !sans.includes(x))))
@@ -2563,10 +2645,15 @@ function htmlDuPlan(day) {
       `${S.planModif ? om.boutons : ''}<span id="planCopie"></span></div>${S.planModif ? om.barres : ''}` +
     (ed ? `<div class="plan-edite">Plan modifié à la main sur cet appareil : les cases ci-dessous ne le changent plus. ` +
       `<button data-plan="mreset">↺ Revenir au plan calculé</button></div>` : '') +
-    `<div class="plan-gens${ed ? ' fige' : ''}">${pris.map(p => `<label><input type="checkbox" data-plan="qui" value="${esc(p.i)}"${sans.includes(p.i) ? '' : ' checked'}${ed ? ' disabled' : ''}> ${esc(p.i)} ` +
-      `${p.sup ? '(S) ' : ''}<span class="hr">${p.ot ? '$' : ''}${hm(p.a)}</span></label>`).join('')}</div>` +
+    `<div class="plan-gens">${pris.map(p => {
+      // an edited plan: the list is frozen, except someone new on the schedule since (ticked = in the plan)
+      const nv = ed && !debut.includes(p.i), coche = nv ? dansPlan.has(p.i) : !sans.includes(p.i);
+      return `<label class="${ed && !nv ? 'fige' : ''}${nv ? ' nv' : ''}"><input type="checkbox" data-plan="qui" value="${esc(p.i)}"${coche ? ' checked' : ''}${ed && !nv ? ' disabled' : ''}> ${esc(p.i)} ` +
+        `${p.sup ? '(S) ' : ''}<span class="hr">${p.ot ? '$' : ''}${hm(p.a)}</span>${nv ? ' <span class="nvt">nouveau</span>' : ''}</label>`; }).join('')}</div>` +
+    (ed && pris.some(p => !debut.includes(p.i)) ? `<div class="plan-aide">Nouveau à l'horaire depuis que le plan a été modifié : coche pour l'ajouter au plan ` +
+      `(ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.</div>` : '') +
     (hors.length ? `<div class="plan-hors">${T('Pas comptés :')} ${hors.map(([w, r]) => `${esc(w)} (${esc(T(r))})`).join(', ')}</div>` : '') +
-    `<div class="plan-aide">${nb} personne${nb > 1 ? 's' : ''} comptée${nb > 1 ? 's' : ''} · décoche quelqu'un qui ne sera pas là. Superviseurs (S) : assis seulement s'il le faut pour garder le minimum de positions. Assis jusqu'à 45 min avant la fin du quart (30 en OT), ` +
+    `<div class="plan-aide">${nb} personne${nb > 1 ? 's' : ''} comptée${nb > 1 ? 's' : ''} · décoche quelqu'un qui ne sera pas là. Superviseurs (S) : assis seulement s'il le faut pour garder le minimum de positions ; celui de l'ouverture fait la rotation le matin, du côté qui a moins de contrôleurs. Assis jusqu'à 45 min avant la fin du quart (30 en OT), ` +
     `1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu'à 2 h, puis 23 h). ` +
     `Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.` +
     ` <span>Deux côtés qui alternent d'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, ` +
@@ -2617,7 +2704,11 @@ const clicPlan = e => {
   if (a === 'prec' || a === 'suiv') { S.planJour = addDays(day, a === 'prec' ? -1 : 1); ouvrirPlan(); }
   else if (a === 'vue') { S.planModif = false; S.planSel = []; S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
   else if (a === 'moi') { S.planMoi = S.planMoi === b.dataset.i ? null : b.dataset.i; document.getElementById('planVue').innerHTML = vueDuPlan(day); }
-  else if (a === 'qui') {
+  else if (a === 'qui' && planEdite(day)) {        // an edited plan: only someone new can be ticked (added) or unticked (removed)
+    const i = b.value;
+    if (b.checked) { if (!ajouterAuPlan(day, i)) ouvrirPlan(); }
+    else { const tours = tousLesTours(i); if (tours.length) retirerTous(tours); else ouvrirPlan(); }
+  } else if (a === 'qui') {
     const l = new Set(S.planSans[day] || []); if (b.checked) l.delete(b.value); else l.add(b.value);
     S.planSans[day] = [...l]; document.getElementById('planVue').innerHTML = vueDuPlan(day);
   } else if (a === 'copier') {
