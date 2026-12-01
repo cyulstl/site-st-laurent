@@ -318,6 +318,7 @@ window.EN_PAGE = [
 ['Assis jusqu\'à 45 min avant la fin du quart (30 en OT), 1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu\'à 2 h, puis 23 h).',
  'Sitting until 45 min before the end of the shift (30 on OT), 1 h sitting / 1 h break, breaks of 45 then 30 min when short-staffed; at night, 1 position (22:15 until 2:00, then 23:00).'],
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
+['Touchez une personne pour voir ses tours. Souligné : son dernier tour avant de partir. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. Underlined: their last turn before going home. The text (Text tab) can be edited before copying.'],
 ['Deux côtés qui alternent d\'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu\'un de côté seulement s\'il manque une position. Quelqu\'un qui arrive en cours d\'heure s\'assoit tout de suite plutôt que d\'attendre plus d\'une heure. Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).',
  'Two sides alternating every hour like the real plans (05:45 and odd hours / 06:15 and even hours, switch 13:00-13:30 / 13:30-14:00), everyone stays on their side; someone only changes sides if a position is missing. Someone arriving mid-hour sits right away rather than waiting more than an hour. No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5). In brackets, “(XV)”: optional, depending on traffic (a supervisor helping to keep 3 positions).'],
 ['du même côté pour prendre leurs pauses ensemble.', 'on the same side to take their breaks together.'],
@@ -365,6 +366,8 @@ window.EN_PAGE = [
 ['Pas à l\'horaire ce jour-là', 'Not on the schedule that day'], ['nouveau', 'new'],
 ['Nouveau à l\'horaire depuis que le plan a été modifié : coche pour l\'ajouter au plan (ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.',
  'New on the schedule since the plan was edited: tick to add them to the plan (their turns computed, the rest of the plan stays), untick to remove their turns.'],
+// Plan du jour: the last sit underlined
+['Souligné : son dernier tour avant de partir.', 'Underlined: their last turn before going home.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -618,6 +621,8 @@ window.EN_PAGE = [
   .plan-pos .q.opt { background: none; border: 1px dashed #8ab4f8; color: var(--muted); font-weight: 400; }
   /* ⚠ sitting until less than 30 min before the end of the shift, or outside it: light orange; ✓ (left) confirms it —
      normal again, a faint ✓ stays to bring the warning back */
+  /* the last sit of the person's shift: underlined (they go home after it) */
+  .plan-pos .q.dern, .plan-pers .b.dern { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
   .plan-pos .q.tard { background: #fde2c2; color: #8a4508; border-color: #f5b46b; }
   .plan-pos .q.opt.tard { background: #fff3e3; border: 1px dashed #f0a04b; color: #8a4508; }
   .plan-pers .b.tard { background: #fbd0a0; color: #8a4508; }
@@ -2322,6 +2327,18 @@ function blocsEnAlerte(day, lignes, blocs) {
   const al = alertesDuPlan(day, lignes), fin = finDuPlan(lignes);
   return blocs.map(b => [b, al(b.n.i, lignes[b.debut][0], b.fin < lignes.length ? lignes[b.fin][0] : fin)]);
 }
+// ---- the last sit of each person (of each of their shifts that day): underlined — they go home after it (UK, Dec 1)
+// items [{ i, a (start) }…] → the Set of the last ones; someone not on the schedule: all their sits count as one shift
+function derniersTours(day, items) {
+  const fen = fenetresPlan(gensPlan(day).pris), der = new Map();
+  items.forEach(x => {
+    const k = x.i + '@' + (fen.get(x.i) || []).findIndex(([s, e]) => s <= x.a && x.a < e), d = der.get(k);
+    if (!d || x.a > d.a) der.set(k, x);
+  });
+  return new Set([...der.values()]);
+}
+const derniersBlocs = (day, lignes, blocs) =>
+  new Set([...derniersTours(day, blocs.map(b => ({ i: b.n.i, a: lignes[b.debut][0], b })))].map(x => x.b));
 // the ✓ of an orange box (or of one confirmed: faint, a tap brings the warning back)
 const boutonOK = x => `<button type="button" class="pok" data-plan="pok" data-cle="${esc(x.cle)}" ` +
   (x.ok ? 'title="Confirmé : touche pour remettre l\'alerte" aria-label="Confirmé : touche pour remettre l\'alerte">✓</button>'
@@ -2353,9 +2370,10 @@ function vueModif(day) {
       (b45 ? '' : `<select class="pm-add" data-plan-ch="madd" data-r="${r}" aria-label="Ajouter quelqu'un" title="Ajouter quelqu'un">${candidats(day, t, qui)}</select>`) +
       `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
   });
+  const dern = derniersBlocs(day, lignes, blocs);
   blocsEnAlerte(day, lignes, blocs).forEach(([b, x]) => b.cases.forEach(([r, k]) => {
     const n = nomPlan(lignes[r][1][k]);
-    h += `<div class="q mc${n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" ` +
+    h += `<div class="q mc${n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${dern.has(b) ? ' dern' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" ` +
       `style="grid-column:${b.j + 2};grid-row:${r + 1}"${x ? ` title="${esc(x.titre)}"` : ''}>` +
       `${x ? boutonOK(x) : ''}${esc(n.i)}${n.sup ? ' (S)' : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
   }));
@@ -2488,8 +2506,9 @@ function imprimerPlan(day) {
     if (b45) cellules += `<div class="p45" style="grid-row:${n}">==== ${esc(T('Pauses 45'))} ====</div>`;
     else if (!qui.length && !vides45.has(r)) cellules += `<div class="vide" style="grid-row:${n}">—</div>`;
   });
+  const dern = derniersBlocs(day, L, blocs);
   blocs.forEach(b => {
-    cellules += `<div class="q${b.n.opt ? ' opt' : ''}" style="grid-column:${b.j + 2};grid-row:${rang[b.debut]}/${rang[b.fin - 1] + 1}">` +
+    cellules += `<div class="q${b.n.opt ? ' opt' : ''}${dern.has(b) ? ' dern' : ''}" style="grid-column:${b.j + 2};grid-row:${rang[b.debut]}/${rang[b.fin - 1] + 1}">` +
       `<span>${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</span></div>`;
   });
   // one blank column more than the busiest line (at least 5 in all), to add someone by hand once printed
@@ -2512,6 +2531,7 @@ function imprimerPlan(day) {
     .grille { display: grid; grid-auto-rows: minmax(1.55em, auto); column-gap: .3em; row-gap: .22em; }
     .grille .fond { grid-column: 1 / -1; border-bottom: 1px solid #e0e0e0; margin-bottom: -.12em; }
     .grille .h { grid-column: 1; align-self: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; color: #5f6368; }
+    .grille .q.dern span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
     .grille .q { display: flex; align-items: center; justify-content: center; border: 1.5px solid #3c4043; border-radius: 4px;
                  font-weight: 600; letter-spacing: .03em; background: #fff; white-space: nowrap; overflow: hidden; }
     .grille .q.opt { border-style: dashed; border-color: #80868b; font-weight: 400; color: #3c4043; }
@@ -2523,7 +2543,7 @@ function imprimerPlan(day) {
     // (window.close(): a bare close() in an onclick is document.close(), which did nothing)
     `<button class="sec" onclick="window.close(); setTimeout(function () { if (!window.closed) document.getElementById('ferme').hidden = false; }, 300)">${esc(T('Fermer'))}</button>` +
     `<span id="ferme" hidden>${esc(T('Ferme cet onglet du navigateur.'))}</span><div class="aide">${esc(moitie)}<br>${esc(aide)}</div></div>` +
-    `<div class="feuille"><h1>${esc(titre)}</h1>${lignes || esc(T('Personne à l\'horaire.'))}<div class="pied">${esc(note)}</div></div>` +
+    `<div class="feuille"><h1>${esc(titre)}</h1>${lignes || esc(T('Personne à l\'horaire.'))}<div class="pied">${esc(note)} ${esc(T('Souligné : son dernier tour avant de partir.'))}</div></div>` +
     `<script>
       // fit the half page: 8.5 in − 2 × 8 mm ≈ 199 mm high (a little room kept); measured without the screen padding
       (function () {
@@ -2574,9 +2594,10 @@ function vuePositions(lignes, day) {
     h += `<div class="h${c ? ' court' : ''}" style="grid-row:${r + 1}"${c ? ' title="1 position seulement"' : ''}>${hhmmP(t).replace(/(..)(..)/, '$1:$2')}</div>`;
     if (b45) h += `<div class="p45" style="grid-column:2/${L + 2};grid-row:${r + 1}">==== Pauses 45 ====</div>`;
   });
+  const dern = derniersBlocs(day, lignes, blocs);
   blocsEnAlerte(day, lignes, blocs).forEach(([b, x]) => {
     const moi = S.planMoi === b.n.i ? ' moi' : '';
-    h += `<div class="q${b.n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
+    h += `<div class="q${b.n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${dern.has(b) ? ' dern' : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
       `${x ? ` title="${esc(x.titre)}"` : b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${x ? boutonOK(x) : ''}${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
   });
   return avisAlertes(day, lignes) + h + '</div>';
@@ -2604,8 +2625,9 @@ function vuePersonnes(lignes, day) {
   let h = avisAlertes(day, lignes) + `<div class="plan-pers"><div style="position:relative;width:${W + 34}px">${grille}<div class="ech">${ech}</div>`;
   gens.forEach((segs, i) => {
     const moi = S.planMoi === i ? ' moi' : '';
+    const dern = derniersTours(day, segs.map(sg => ({ i, a: sg.a, sg })));
     h += `<div class="ligne"><span class="nom" data-plan="moi" data-i="${esc(i)}">${esc(i)}</span>` + segs.map(sg => { const t = al(i, sg.a, sg.b); return (
-      `<div class="b${sg.opt ? ' opt' : ''}${t && !t.ok ? ' tard' : ''}${moi}" data-plan="moi" data-i="${esc(i)}" style="left:${30 + x(sg.a)}px;width:${Math.max(x(sg.b) - x(sg.a) - 1, 4)}px"` +
+      `<div class="b${sg.opt ? ' opt' : ''}${t && !t.ok ? ' tard' : ''}${[...dern].some(x => x.sg === sg) ? ' dern' : ''}${moi}" data-plan="moi" data-i="${esc(i)}" style="left:${30 + x(sg.a)}px;width:${Math.max(x(sg.b) - x(sg.a) - 1, 4)}px"` +
       ` title="${t && !t.ok ? esc(t.titre) : `${esc(i)} ${hhmmP(sg.a).replace(/(..)(..)/, '$1:$2')}-${hhmmP(sg.b).replace(/(..)(..)/, '$1:$2')}${sg.opt ? ' (optionnel)' : ''}`}">${x(sg.b) - x(sg.a) >= 18 ? esc(i) : ''}</div>`); }).join('') + '</div>';
   });
   return h + '</div></div>';
@@ -2669,7 +2691,7 @@ function htmlDuPlan(day) {
     (hors.length ? `<div class="plan-hors">${T('Pas comptés :')} ${hors.map(([w, r]) => `${esc(w)} (${esc(T(r))})`).join(', ')}</div>` : '') +
     `<div class="plan-aide">${nb} personne${nb > 1 ? 's' : ''} comptée${nb > 1 ? 's' : ''} · décoche quelqu'un qui ne sera pas là. Superviseurs (S) : assis seulement s'il le faut pour garder le minimum de positions ; avant 10 h, comme un contrôleur s'il manque du monde (du côté qui a moins de contrôleurs). Assis jusqu'à 45 min avant la fin du quart (30 en OT), ` +
     `1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu'à 2 h, puis 23 h). ` +
-    `Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.` +
+    `Touchez une personne pour voir ses tours. Souligné : son dernier tour avant de partir. Le texte (onglet Texte) se modifie avant de copier.` +
     ` <span>Deux côtés qui alternent d'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, ` +
       `bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu'un de côté seulement s'il manque une position. ` +
       `Quelqu'un qui arrive en cours d'heure s'assoit tout de suite plutôt que d'attendre plus d'une heure. ` +

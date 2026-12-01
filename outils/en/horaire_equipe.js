@@ -82,6 +82,7 @@
 ['Assis jusqu\'à 45 min avant la fin du quart (30 en OT), 1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu\'à 2 h, puis 23 h).',
  'Sitting until 45 min before the end of the shift (30 on OT), 1 h sitting / 1 h break, breaks of 45 then 30 min when short-staffed; at night, 1 position (22:15 until 2:00, then 23:00).'],
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
+['Touchez une personne pour voir ses tours. Souligné : son dernier tour avant de partir. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. Underlined: their last turn before going home. The text (Text tab) can be edited before copying.'],
 ['Deux côtés qui alternent d\'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu\'un de côté seulement s\'il manque une position. Quelqu\'un qui arrive en cours d\'heure s\'assoit tout de suite plutôt que d\'attendre plus d\'une heure. Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).',
  'Two sides alternating every hour like the real plans (05:45 and odd hours / 06:15 and even hours, switch 13:00-13:30 / 13:30-14:00), everyone stays on their side; someone only changes sides if a position is missing. Someone arriving mid-hour sits right away rather than waiting more than an hour. No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5). In brackets, “(XV)”: optional, depending on traffic (a supervisor helping to keep 3 positions).'],
 ['du même côté pour prendre leurs pauses ensemble.', 'on the same side to take their breaks together.'],
@@ -129,3 +130,5 @@
 ['Pas à l\'horaire ce jour-là', 'Not on the schedule that day'], ['nouveau', 'new'],
 ['Nouveau à l\'horaire depuis que le plan a été modifié : coche pour l\'ajouter au plan (ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.',
  'New on the schedule since the plan was edited: tick to add them to the plan (their turns computed, the rest of the plan stays), untick to remove their turns.'],
+// Plan du jour: the last sit underlined
+['Souligné : son dernier tour avant de partir.', 'Underlined: their last turn before going home.'],
