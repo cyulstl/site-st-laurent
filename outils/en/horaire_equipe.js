@@ -115,3 +115,12 @@
 ['Défaire (Ctrl+Z)', 'Undo (Ctrl+Z)'], ['Défaire', 'Undo'],
 ['Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».', 'Printed in landscape, on the left half of the sheet: fold it in half. If the printer stays in portrait, choose “Landscape”.'],
 ['Ferme cet onglet du navigateur.', 'Close this browser tab.'],
+// Plan du jour: ⚠ the orange sits (late in the shift or outside it) and their ✓
+['{i} assis {a}-{b} ; à l\'horaire {q}.', '{i} sitting {a}-{b}; scheduled {q}.'],
+['{i} assis {a}-{b} ; pas à l\'horaire ce jour-là.', '{i} sitting {a}-{b}; not on the schedule that day.'],
+['Confirmer : le quart est prolongé', 'Confirm: the shift is extended'],
+['Confirmé : touche pour remettre l\'alerte', 'Confirmed: tap to bring the warning back'],
+['⚠ {n} tours en orange : assis jusqu\'à moins de 30 min de la fin du quart, ou hors du quart (selon l\'horaire ESS). ✓ sur la case confirme, si le quart est prolongé et que l\'horaire ne le montre pas encore.',
+ '⚠ {n} turns in orange: sitting until less than 30 min before the end of the shift, or outside the shift (per the ESS schedule). ✓ on the box confirms it, if the shift is extended and the schedule doesn\'t show it yet.'],
+['⚠ 1 tour en orange : assis jusqu\'à moins de 30 min de la fin du quart, ou hors du quart (selon l\'horaire ESS). ✓ sur la case confirme, si le quart est prolongé et que l\'horaire ne le montre pas encore.',
+ '⚠ 1 turn in orange: sitting until less than 30 min before the end of the shift, or outside the shift (per the ESS schedule). ✓ on the box confirms it, if the shift is extended and the schedule doesn\'t show it yet.'],

@@ -351,6 +351,15 @@ window.EN_PAGE = [
 ['Défaire (Ctrl+Z)', 'Undo (Ctrl+Z)'], ['Défaire', 'Undo'],
 ['Imprimé en paysage, sur la moitié gauche de la feuille : plie-la en deux. Si l\'imprimante reste en portrait, choisis « Paysage ».', 'Printed in landscape, on the left half of the sheet: fold it in half. If the printer stays in portrait, choose “Landscape”.'],
 ['Ferme cet onglet du navigateur.', 'Close this browser tab.'],
+// Plan du jour: ⚠ the orange sits (late in the shift or outside it) and their ✓
+['{i} assis {a}-{b} ; à l\'horaire {q}.', '{i} sitting {a}-{b}; scheduled {q}.'],
+['{i} assis {a}-{b} ; pas à l\'horaire ce jour-là.', '{i} sitting {a}-{b}; not on the schedule that day.'],
+['Confirmer : le quart est prolongé', 'Confirm: the shift is extended'],
+['Confirmé : touche pour remettre l\'alerte', 'Confirmed: tap to bring the warning back'],
+['⚠ {n} tours en orange : assis jusqu\'à moins de 30 min de la fin du quart, ou hors du quart (selon l\'horaire ESS). ✓ sur la case confirme, si le quart est prolongé et que l\'horaire ne le montre pas encore.',
+ '⚠ {n} turns in orange: sitting until less than 30 min before the end of the shift, or outside the shift (per the ESS schedule). ✓ on the box confirms it, if the shift is extended and the schedule doesn\'t show it yet.'],
+['⚠ 1 tour en orange : assis jusqu\'à moins de 30 min de la fin du quart, ou hors du quart (selon l\'horaire ESS). ✓ sur la case confirme, si le quart est prolongé et que l\'horaire ne le montre pas encore.',
+ '⚠ 1 turn in orange: sitting until less than 30 min before the end of the shift, or outside the shift (per the ESS schedule). ✓ on the box confirms it, if the shift is extended and the schedule doesn\'t show it yet.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -602,6 +611,19 @@ window.EN_PAGE = [
   .plan-pos .q { display: flex; align-items: center; justify-content: center; min-height: 22px; border-radius: 5px; background: #e8f0fe;
                  color: #174ea6; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
   .plan-pos .q.opt { background: none; border: 1px dashed #8ab4f8; color: var(--muted); font-weight: 400; }
+  /* ⚠ sitting until less than 30 min before the end of the shift, or outside it: light orange; ✓ (left) confirms it —
+     normal again, a faint ✓ stays to bring the warning back */
+  .plan-pos .q.tard { background: #fde2c2; color: #8a4508; border-color: #f5b46b; }
+  .plan-pos .q.opt.tard { background: #fff3e3; border: 1px dashed #f0a04b; color: #8a4508; }
+  .plan-pers .b.tard { background: #fbd0a0; color: #8a4508; }
+  .plan-pers .b.opt.tard { background: #fff3e3; border-color: #f0a04b; }
+  .plan-pos .q.tard, .plan-pos .q.vu { position: relative; padding-left: 17px; }
+  .plan-pos .q .pok { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; padding: 0; border-radius: 50%;
+                      border: 1px solid #f0a04b; background: #fff; color: #b45309; font-size: 11px; font-weight: 700; line-height: 15px; cursor: pointer; }
+  .plan-pos .q.vu .pok { border-color: transparent; background: none; color: inherit; font-weight: 400; opacity: .4; }
+  .plan-pos .q .pok:hover { opacity: 1; }
+  .mc.fantome .pok { display: none; }
+  .plan-tard { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: #fff3e3; color: #8a4508; font-size: 12.5px; }
   .plan-pos .q.moi, .plan-pers .b.moi { background: var(--accent); color: #fff; }
   .plan-pos .q.opt.moi { border-color: var(--accent); background: #e8f0fe; color: #174ea6; }
   .plan-pers { overflow-x: auto; font-size: 11px; padding-bottom: 4px; }
@@ -2105,6 +2127,28 @@ function planCotes(gens, cfg) {
   }
   return lignes.map(([t, qui, note]) => [t, qui, note]);
 }
+// ---- ⚠ a sit that runs into the last 30 min of the person's shift, or outside it (by the ESS schedule): light orange
+// in Plan du jour, ✓ confirms it (UK, Dec 1: an extended shift the ICS links haven't caught up with yet)
+const ALERTE_FIN = 30;
+// each person's times they can sit, merged (an OT extension in its own entry continues the shift): Map initials → [[from, to]…]
+function fenetresPlan(gens) {
+  const m = new Map();
+  gens.forEach(g => { const l = m.get(g.i) || []; (g.fen && g.fen.length ? g.fen : [[g.s, g.e]]).forEach(w => l.push(w.slice())); m.set(g.i, l); });
+  m.forEach((l, i) => {
+    const o = [];
+    l.sort((x, y) => x[0] - y[0]).forEach(w => { const d = o[o.length - 1]; if (d && w[0] <= d[1]) d[1] = Math.max(d[1], w[1]); else o.push(w); });
+    m.set(i, o);
+  });
+  return m;
+}
+// a sit [a, b[ of someone with these windows: '' fine; 'hors' outside them; 'fin' ending less than 30 min before the end
+function alerteSit(fen, a, b) {
+  const w = (fen || []).find(([x, y]) => x <= a && a < y);
+  if (!w || b > w[1]) return 'hors';
+  return b > w[1] - ALERTE_FIN ? 'fin' : '';
+}
+// when the plan's last line ends: the next morning (as in Par personne)
+const finDuPlan = L => Math.max(L[L.length - 1][0] + 60, L[0][0] + 1440);
 /* PLAN-COTES-FIN */
 const hhmmP = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + pad(m % 60); };
 // the people of an operational day: the day shifts of that date, then its nights (22:15, 23:00, and the 00:00 of
@@ -2127,6 +2171,7 @@ S.planEdit = {};        // day → the plan as edited by hand (« Modifier »), 
 S.planSel = [];         // « Modifier »: the chips selected, [[line, index]…]: a tap selects one, a double tap all of a person's turns
 S.planHist = {};        // « Modifier »: day → the earlier states (for « ↶ Défaire »), this visit only
 S.planCartes = (() => { try { return localStorage.getItem('planCartes') === '1'; } catch (x) { return false; } })();   // « 🃏 Card game »: buddies on the same side (kept on the device)
+S.planOK = {};          // ⚠ day → the orange sits confirmed with ✓ (['KC@1335-1380'…]): kept on the device, like the edits
 S.planModif = false;    // « ✏️ Modifier » on: the plan's lines can be edited (drag, ＋, ×…); off: the normal views
 if (S.planVue === 'mod') S.planVue = 'pos';
 // the plan's lines for a day: the hand-edited plan if there is one, else the computed one without the people unticked
@@ -2152,10 +2197,54 @@ function garderEdit(day, L) {
 (() => {                // forget edited plans more than 30 days old
   try {
     const lim = addDays(nowLocal().d, -30);
-    Object.keys(localStorage).filter(k => k.startsWith('planEdit.') && k.slice(9) < lim).forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => (k.startsWith('planEdit.') && k.slice(9) < lim) || (k.startsWith('planOK.') && k.slice(7) < lim))
+      .forEach(k => localStorage.removeItem(k));
   } catch (e) { /* ignore */ }
 })();
 const hmP = t => hhmmP(t).replace(/(..)(..)/, '$1:$2');
+// ---- ⚠ the orange sits (fenetresPlan / alerteSit, with the engine): confirmed ones (✓) are kept per day on this device
+const cleOK = d => 'planOK.' + d;
+function confirmes(day) {
+  if (!(day in S.planOK)) {
+    try { const x = JSON.parse(localStorage.getItem(cleOK(day)) || '[]'); S.planOK[day] = Array.isArray(x) ? x : []; }
+    catch (e) { S.planOK[day] = []; }
+  }
+  return S.planOK[day];
+}
+function basculerOK(day, cle) {
+  const l = confirmes(day).filter(x => x !== cle);
+  if (l.length === S.planOK[day].length) l.push(cle);
+  S.planOK[day] = l;
+  try { if (l.length) localStorage.setItem(cleOK(day), JSON.stringify(l)); else localStorage.removeItem(cleOK(day)); } catch (e) { /* this visit only */ }
+}
+// the day's check: (initials, from, to) → null, or { cle, ok (confirmed), titre }; the windows are everyone on the
+// schedule that day (unticked or not); someone who isn't (or only for training / another activity) is outside
+function alertesDuPlan(day, lignes) {
+  const fen = fenetresPlan(gensPlan(day).pris), ok = confirmes(day);
+  return (i, a, b) => {
+    const w = fen.get(i);
+    if (!alerteSit(w, a, b)) return null;
+    const cle = `${i}@${a}-${b}`, q = (w || []).map(([x, y]) => hmP(x) + '-' + hmP(y)).join(', ');
+    return { cle, ok: ok.includes(cle), titre: q ? `${i} assis ${hmP(a)}-${hmP(b)} ; à l'horaire ${q}.` : `${i} assis ${hmP(a)}-${hmP(b)} ; pas à l'horaire ce jour-là.` };
+  };
+}
+// the sits of the Positions grid (lanesDuPlan's blocks) with their warning: [[block, alerte|null]…]
+function blocsEnAlerte(day, lignes, blocs) {
+  const al = alertesDuPlan(day, lignes), fin = finDuPlan(lignes);
+  return blocs.map(b => [b, al(b.n.i, lignes[b.debut][0], b.fin < lignes.length ? lignes[b.fin][0] : fin)]);
+}
+// the ✓ of an orange box (or of one confirmed: faint, a tap brings the warning back)
+const boutonOK = x => `<button type="button" class="pok" data-plan="pok" data-cle="${esc(x.cle)}" ` +
+  (x.ok ? 'title="Confirmé : touche pour remettre l\'alerte" aria-label="Confirmé : touche pour remettre l\'alerte">✓</button>'
+        : 'title="Confirmer : le quart est prolongé" aria-label="Confirmer : le quart est prolongé">✓</button>');
+// above the plan, while some are still orange
+function avisAlertes(day, lignes) {
+  if (!lignes.length) return '';
+  const n = blocsEnAlerte(day, lignes, lanesDuPlan(lignes).blocs).filter(([, x]) => x && !x.ok).length;
+  if (!n) return '';
+  return `<div class="plan-tard">${n > 1 ? `⚠ ${n} tours en orange` : '⚠ 1 tour en orange'} : assis jusqu'à moins de 30 min de la fin du quart, ou hors du quart ` +
+    `(selon l'horaire ESS). ✓ sur la case confirme, si le quart est prolongé et que l'horaire ne le montre pas encore.</div>`;
+}
 // « Modifier »: one line per time, the people as chips (drag to another line, or tap then tap a line; × removes),
 // ＋ adds someone, a line can be added or deleted, and a block of hours can be turned into 45-minute turns
 // ✏️ Modifier: the same Positions grid, so the look barely changes — one box per turn (a run of turns isn't one long
@@ -2176,12 +2265,13 @@ function vueModif(day) {
       (b45 ? '' : `<select class="pm-add" data-plan-ch="madd" data-r="${r}" aria-label="Ajouter quelqu'un" title="Ajouter quelqu'un">${candidats(day, t, qui)}</select>`) +
       `<button type="button" class="pm-del" data-plan="mdel" data-r="${r}" title="Supprimer la ligne" aria-label="Supprimer la ligne">🗑</button></div>`;
   });
-  blocs.forEach(b => b.cases.forEach(([r, k]) => {
+  blocsEnAlerte(day, lignes, blocs).forEach(([b, x]) => b.cases.forEach(([r, k]) => {
     const n = nomPlan(lignes[r][1][k]);
-    h += `<div class="q mc${n.opt ? ' opt' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" style="grid-column:${b.j + 2};grid-row:${r + 1}">` +
-      `${esc(n.i)}${n.sup ? ' (S)' : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
+    h += `<div class="q mc${n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" ` +
+      `style="grid-column:${b.j + 2};grid-row:${r + 1}"${x ? ` title="${esc(x.titre)}"` : ''}>` +
+      `${x ? boutonOK(x) : ''}${esc(n.i)}${n.sup ? ' (S)' : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
   }));
-  return h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
+  return avisAlertes(day, lignes) + h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
     'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
     '(14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. × retire une personne, ＋ au bout de la ligne ' +
     'en ajoute une, 🗑 supprime la ligne, ↶ annule la dernière modification (Ctrl+Z). Tes changements restent sur cet appareil et ' +
@@ -2379,7 +2469,7 @@ function lanesDuPlan(lignes) {
   });
   return { L, blocs };
 }
-function vuePositions(lignes) {
+function vuePositions(lignes, day) {
   if (!lignes.length) return '<div class="plan-aide">Personne à l\'horaire.</div>';
   const { L, blocs } = lanesDuPlan(lignes);
   let h = `<div class="plan-pos" style="grid-template-columns:44px repeat(${L},minmax(0,1fr))">`;
@@ -2389,16 +2479,17 @@ function vuePositions(lignes) {
     if (b45) h += `<div class="p45" style="grid-column:2/${L + 2};grid-row:${r + 1}">==== Pauses 45 ==== ` +
       `<span>${tours45(t, b45).slice(1).map(hmP).concat(hmP(b45) + ' ' + T('fin')).join(' · ')}</span></div>`;
   });
-  blocs.forEach(b => {
+  blocsEnAlerte(day, lignes, blocs).forEach(([b, x]) => {
     const moi = S.planMoi === b.n.i ? ' moi' : '';
-    h += `<div class="q${b.n.opt ? ' opt' : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
-      `${b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
+    h += `<div class="q${b.n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
+      `${x ? ` title="${esc(x.titre)}"` : b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${x ? boutonOK(x) : ''}${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
   });
-  return h + '</div>';
+  return avisAlertes(day, lignes) + h + '</div>';
 }
 // Par personne: one row per person, their sits as bars on the day's timeline, initials written on each bar
-function vuePersonnes(lignes) {
+function vuePersonnes(lignes, day) {
   if (!lignes.length) return '<div class="plan-aide">Personne à l\'horaire.</div>';
+  const al = alertesDuPlan(day, lignes);
   const t0 = lignes[0][0], t1 = Math.max(lignes[lignes.length - 1][0] + 60, t0 + 1440), px = 0.75;   // 45 px per hour
   const W = Math.round((t1 - t0) * px), x = t => Math.round((t - t0) * px);
   const gens = new Map();
@@ -2415,12 +2506,12 @@ function vuePersonnes(lignes) {
     if (((t / 60) % 2) === 0) ech += `<span style="left:${30 + x(t)}px">${pad((t / 60) % 24)}</span>`;
     grille += `<div class="grille" style="left:${30 + x(t)}px"></div>`;
   }
-  let h = `<div class="plan-pers"><div style="position:relative;width:${W + 34}px">${grille}<div class="ech">${ech}</div>`;
+  let h = avisAlertes(day, lignes) + `<div class="plan-pers"><div style="position:relative;width:${W + 34}px">${grille}<div class="ech">${ech}</div>`;
   gens.forEach((segs, i) => {
     const moi = S.planMoi === i ? ' moi' : '';
-    h += `<div class="ligne"><span class="nom" data-plan="moi" data-i="${esc(i)}">${esc(i)}</span>` + segs.map(sg =>
-      `<div class="b${sg.opt ? ' opt' : ''}${moi}" data-plan="moi" data-i="${esc(i)}" style="left:${30 + x(sg.a)}px;width:${Math.max(x(sg.b) - x(sg.a) - 1, 4)}px"` +
-      ` title="${esc(i)} ${hhmmP(sg.a).replace(/(..)(..)/, '$1:$2')}-${hhmmP(sg.b).replace(/(..)(..)/, '$1:$2')}${sg.opt ? ' (optionnel)' : ''}">${x(sg.b) - x(sg.a) >= 18 ? esc(i) : ''}</div>`).join('') + '</div>';
+    h += `<div class="ligne"><span class="nom" data-plan="moi" data-i="${esc(i)}">${esc(i)}</span>` + segs.map(sg => { const t = al(i, sg.a, sg.b); return (
+      `<div class="b${sg.opt ? ' opt' : ''}${t && !t.ok ? ' tard' : ''}${moi}" data-plan="moi" data-i="${esc(i)}" style="left:${30 + x(sg.a)}px;width:${Math.max(x(sg.b) - x(sg.a) - 1, 4)}px"` +
+      ` title="${t && !t.ok ? esc(t.titre) : `${esc(i)} ${hhmmP(sg.a).replace(/(..)(..)/, '$1:$2')}-${hhmmP(sg.b).replace(/(..)(..)/, '$1:$2')}${sg.opt ? ' (optionnel)' : ''}`}">${x(sg.b) - x(sg.a) >= 18 ? esc(i) : ''}</div>`); }).join('') + '</div>';
   });
   return h + '</div></div>';
 }
@@ -2428,7 +2519,7 @@ function vueDuPlan(day) {
   if (S.planModif) return vueModif(day);
   if (S.planVue === 'txt') return `<textarea class="plan-txt" id="planTxt" spellcheck="false">${esc(texteDuPlan(day))}</textarea>`;
   const l = lignesDuPlan(day);
-  return S.planVue === 'pers' ? vuePersonnes(l) : vuePositions(l);
+  return S.planVue === 'pers' ? vuePersonnes(l, day) : vuePositions(l, day);
 }
 function texteDuPlan(day) {
   const lignes = lignesDuPlan(day);
@@ -2501,6 +2592,7 @@ const clicPlan = e => {
     retirerTous(dedans ? S.planSel : [[r, k]]); return;
   }
   if (a === 'mundo') { defaire(); return; }
+  if (a === 'pok') { basculerOK(day, b.dataset.cle); if (S.planModif) ouvrirPlan(); else document.getElementById('planVue').innerHTML = vueDuPlan(day); return; }
   if (a === 'p45sug') { const x = +b.dataset.a, y = +b.dataset.b; modifier(L => en45(L, x, y)); return; }
   if (a === 'mdel') { const r = +b.dataset.r; modifier(L => { L.splice(r, 1); return L; }); return; }
   if (a === 'm45') { barre('pm45'); return; }
