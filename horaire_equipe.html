@@ -1975,7 +1975,7 @@ function planCotes(gens, cfg) {
   const run = (p, a, f) => f - (dernier.get(p) === a ? debutRun.get(p) : a);      // the run's length if p sits a-f
   const peut = (p, a, f) => run(p, a, f) <= C.maxAssis;
   const longue = (p, a, f) => run(p, a, f) > 60 ? 1 : 0;                           // 1 h 30: only if nothing else
-  const noter = (p, a, f) => { if (dernier.get(p) !== a) debutRun.set(p, a); dernier.set(p, f); };
+  const noter = (p, a, f) => { if (dernier.get(p) !== a) debutRun.set(p, a); dernier.set(p, f); garderCote.delete(p); };
   // more people than seats on a side: buddies are not split — one of them left out takes the seat of the last seated
   // person who has no buddy seated (unless that would make the buddy's sit a 1 h 30 one when the other's isn't)
   const sansSeparer = (L, n, t, b) => {
@@ -2017,20 +2017,34 @@ function planCotes(gens, cfg) {
   // lighter side: the one of the heavier side whose move evens it best goes across (with 🃏 Card game, not one who would
   // leave a buddy behind, if someone else can), not borrowed back for the 13:30 half hour — and not if Y would then be short for that half hour
   const equilibres = new Set();
+  // with 🃏 Card game, someone moved at 13:30 is not borrowed back before their first sit on the new side (else the
+  // move undoes itself at 14:00 and the buddies' side stays 5 against 3 — UK, Dec 4: AU or OJ « flipped »)
+  const garderCote = new Set();
   const equilibrer = t => {
     const r0 = 900, r1 = 1170, ov = p => Math.max(0, Math.min(finDe(p), r1) - Math.max(arrivee(p), r0)) / 60;
-    const fixeDe = p => (P.some(q => q.tot && q.i === p.i && q.s === p.s) ? 'Y' : arrivee(p) === p.s ? fixe[p.s] : null);   // an early night: Y
+    // an early night: Y; with 🃏 Card game, someone coming later whose buddy is here and stays: the buddy's side (as
+    // placer will do — UK, Dec 4: OF at 14:15 joins ZZ on X, so AU or OJ goes to Y at 13:30 instead of 5 against 3)
+    const fixeDe = p => {
+      if (P.some(q => q.tot && q.i === p.i && q.s === p.s)) return 'Y';
+      if (groupes.length && p.s !== 345 && p.s !== 375) {
+        const ami = amis(p).filter(q => cote.has(q) && finDe(q) >= arrivee(p) + C.resteCote).sort((x, y) => finDe(y) - finDe(x))[0];
+        if (ami) return cote.get(ami);
+      }
+      return arrivee(p) === p.s ? fixe[p.s] : null;
+    };
     const charge = k => jour.reduce((n, p) => n + ((cote.has(p) ? cote.get(p) : fixeDe(p)) === k ? ov(p) : 0), 0);
     const libres = jour.reduce((n, p) => n + (!cote.has(p) && !fixeDe(p) ? ov(p) : 0), 0);
     for (let n = 0; n < 2; n++) {
       const d = charge('X') - charge('Y');
       if (Math.abs(d) - libres < 6) return;
       const de = d > 0 ? 'X' : 'Y', vers = de === 'X' ? 'Y' : 'X', apres = p => Math.abs(Math.abs(d) - 2 * ov(p));
+      // a buddy coming later counts too (OF at 14:15 with YH: YH stays)
+      const lieE = x => amis(x).some(q => (cote.has(q) ? cote.get(q) : fixeDe(q)) === cote.get(x) && finDe(q) > t) ? 1 : 0;
       const p = jour.filter(q => cote.get(q) === de && ov(q) > 0 && !equilibres.has(q))
-        .sort((x, y) => lie(x, t) - lie(y, t) || apres(x) - apres(y) || finDe(y) - finDe(x) || tri(x, y))[0];
+        .sort((x, y) => lieE(x) - lieE(y) || apres(x) - apres(y) || finDe(y) - finDe(x) || tri(x, y))[0];
       if (!p || apres(p) >= Math.abs(d)) return;
       if (de === 'Y' && jour.filter(q => q !== p && cote.get(q) === 'Y' && dispoDe(q, t, t + 30) != null && peut(q, t, dispoDe(q, t, t + 30))).length < minPos(t)) return;
-      cote.set(p, vers); origine.set(p, vers); equilibres.add(p);
+      cote.set(p, vers); origine.set(p, vers); equilibres.add(p); if (groupes.length) garderCote.add(p);
     }
   };
   // before 10:00 a supervisor sits as a controller when people are lacking — frequent and normal (UK, Dec 1: DW, HY (S)
@@ -2087,7 +2101,7 @@ function planCotes(gens, cfg) {
       peut(r, t, dispoDe(r, t, b))).forEach(r => { if (qui.length < Math.max(cible, 2) && qui.length + nn < voulu) qui.push(r); });
     // too few: borrow from the other side — the most rested (a 30 min break or more), else someone who has sat only
     // this last hour (a 2 h sit) — and they switch sides (a flip); then a supervisor for the minimum
-    const autres = () => jour.filter(p => cote.get(p) !== k && !qui.includes(p) && !(a === 810 && equilibres.has(p)) && dispoDe(p, t, b) != null &&
+    const autres = () => jour.filter(p => cote.get(p) !== k && !qui.includes(p) && !(a === 810 && equilibres.has(p)) && !garderCote.has(p) && dispoDe(p, t, b) != null &&
       dispoDe(p, t, b) - t >= C.minSit && repos(p, t) >= C.reposFlip && peut(p, t, dispoDe(p, t, b)))
       .sort((x, y) => longue(x, t, dispoDe(x, t, b)) - longue(y, t, dispoDe(y, t, b)) || lie(x, t) - lie(y, t) || repos(y, t) - repos(x, t));
     while (qui.length < cible) { const x = autres()[0]; if (!x) break; qui.push(x); cote.set(x, k); }
