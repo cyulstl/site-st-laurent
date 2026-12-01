@@ -78,7 +78,7 @@
 ['personne comptée · décoche quelqu\'un qui ne sera pas là.', 'person counted · untick anyone who won\'t be there.'],
 ['personnes comptées · décoche quelqu\'un qui ne sera pas là.', 'people counted · untick anyone who won\'t be there.'],
 ['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions.', 'Supervisors (S): only sit if needed to keep the minimum number of positions.'],
-['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions ; celui de l\'ouverture fait la rotation le matin, du côté qui a moins de contrôleurs.', 'Supervisors (S): only sit if needed to keep the minimum number of positions; the one at the opening is in the rotation in the morning, on the side with fewer controllers.'],
+['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions ; avant 10 h, comme un contrôleur s\'il manque du monde (du côté qui a moins de contrôleurs).', 'Supervisors (S): only sit if needed to keep the minimum number of positions; before 10:00, like a controller when people are lacking (on the side with fewer controllers).'],
 ['Assis jusqu\'à 45 min avant la fin du quart (30 en OT), 1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu\'à 2 h, puis 23 h).',
  'Sitting until 45 min before the end of the shift (30 on OT), 1 h sitting / 1 h break, breaks of 45 then 30 min when short-staffed; at night, 1 position (22:15 until 2:00, then 23:00).'],
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
