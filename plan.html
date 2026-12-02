@@ -307,7 +307,9 @@ window.EN_PAGE = [
 // daily plan
 ['Plan du jour', 'Daily plan'], ['bêta', 'beta'],
 ['En test : un brouillon calculé à partir de l\'horaire ESS, pas le plan officiel. Le superviseur décide.', 'Testing: a draft calculated from the ESS schedule, not the official plan. The supervisor decides.'],
-['Jour précédent', 'Previous day'], ['Jour suivant', 'Next day'], ['Positions', 'Positions'], ['Par personne', 'By person'], ['Texte', 'Text'],
+['Jour précédent', 'Previous day'], ['Jour suivant', 'Next day'],
+['Vue de la journée : qui travaille, et à quelles heures', 'Day view: who\'s working, and when'],
+['couverture {h}', 'coverage {h}'], ['Sur la couverture :', 'On coverage:'], ['Positions', 'Positions'], ['Par personne', 'By person'], ['Texte', 'Text'],
 ['Copier', 'Copy'], ['Copié ✓', 'Copied ✓'], ['Sélectionné : Ctrl+C', 'Selected: Ctrl+C'], ['Pas comptés :', 'Not counted:'],
 ['Personne à l\'horaire.', 'Nobody on the schedule.'], ['1 position seulement', '1 position only'], ['(1 position seulement)', '(1 position only)'],
 ['Optionnel : selon le trafic', 'Optional: depending on traffic'], ['{ini} {t} (optionnel)', '{ini} {t} (optional)'], ['Plan du {d}', 'Plan for {d}'],
@@ -556,6 +558,7 @@ window.EN_PAGE = [
   .ev.suite, .chip.suite, .week td .sh.suite { background: var(--t); border-left-style: dashed; opacity: .72; font-style: italic; }
   .week td .sh.suite { font-size: 10px; padding: 1px 3px; }
   .day .b.suite { opacity: .6; border-left-style: dashed; font-style: italic; }
+  .day .b .cov { font-weight: 600; }
   [data-q], [data-cg], [data-p] { cursor: pointer; }
 
   /* ---------- fenêtre de détails (clic sur un quart) */
@@ -596,6 +599,12 @@ window.EN_PAGE = [
   .pop.plan { width: 380px; max-height: calc(100vh - 16px); overflow: auto; }
   .pop.plan.sheet { width: auto; max-height: 85vh; }
   .plan-nav { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; color: var(--muted); }
+  .plan-jourvue { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .plan-jourvue > summary { cursor: pointer; padding: 7px 10px; font-size: 13px; font-weight: 500; color: var(--fg); user-select: none; }
+  .plan-jourvue[open] > summary { border-bottom: 1px solid var(--line); }
+  .plan-jourvue-in { overflow-x: auto; padding-top: 4px; width: 0; min-width: 100%; }
+  .plan-jourvue .day .hours { position: static; }
+  body.mode-plan #pop .btns { display: none; }
   .plan-nav b { color: var(--fg); font-weight: 500; flex: 1; text-align: center; }
   .plan-nav button { border: 1px solid var(--line); background: var(--bg); border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 16px; line-height: 1; }
   .pop textarea.plan-txt { width: 100%; box-sizing: border-box; min-height: 260px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace;
@@ -622,12 +631,12 @@ window.EN_PAGE = [
   /* ⚠ sitting until less than 30 min before the end of the shift, or outside it: light orange; ✓ (left) confirms it —
      normal again, a faint ✓ stays to bring the warning back */
   /* the last sit of the person's shift: underlined (they go home after it) */
-  .plan-pos .q.dern, .plan-pers .b.dern { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+  .plan-pos .q.dern, .plan-pers .b.dern { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
   .plan-pos .q.tard { background: #fde2c2; color: #8a4508; border-color: #f5b46b; }
   .plan-pos .q.opt.tard { background: #fff3e3; border: 1px dashed #f0a04b; color: #8a4508; }
   .plan-pers .b.tard { background: #fbd0a0; color: #8a4508; }
   .plan-pers .b.opt.tard { background: #fff3e3; border-color: #f0a04b; }
-  .plan-pos .q.tard, .plan-pos .q.vu { position: relative; padding-left: 17px; }
+  .plan-pos .q.tard, .plan-pos.edit .q.vu { position: relative; padding-left: 17px; }
   .plan-pos .q .pok { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; padding: 0; border-radius: 50%;
                       border: 1px solid #f0a04b; background: #fff; color: #b45309; font-size: 11px; font-weight: 700; line-height: 15px; cursor: pointer; }
   .plan-pos .q.vu .pok { border-color: transparent; background: none; color: inherit; font-weight: 400; opacity: .4; }
@@ -896,6 +905,28 @@ const GRIS_PART = '#e2e3e5';                       // the non-coverage part of a
 // colour of one part of a mixed shift
 const couleurPart = (q, k) => k === 2 ? { couleur: CONFIG.autre.couleur, teinte: GRIS_PART }
   : estStag(q.who) ? CONFIG.stagiaire : k === 1 ? CONFIG.superviseur : q.g;
+// A mixed shift's coverage: its Coverage parts minus the hours of its other activities, in minutes from the start
+// ([[s0, s1]…]; null for a shift that is not mixed). ESS can list the activities side by side (« 07:45-11:00 Training
+// Delivery $ », « 11:00-19:45 Coverage ») or on top of each other (« 07:45-19:45 Coverage » with « 07:45-11:00 Training
+// Delivery $ » in it): either way the other activity wins for its hours.
+function couvertureQ(q) {
+  if (!q.parts) return null;
+  const autres = q.parts.filter(p => p.k === 2);
+  let r = [];
+  for (const p of q.parts.filter(p => p.k !== 2).sort((x, y) => x.s0 - y.s0)) {
+    const der = r[r.length - 1];
+    if (der && p.s0 <= der[1]) der[1] = Math.max(der[1], p.s1); else r.push([p.s0, p.s1]);
+  }
+  for (const a of autres) r = r.flatMap(([x, y]) => a.s1 <= x || a.s0 >= y ? [[x, y]] : [[x, a.s0], [a.s1, y]].filter(([u, v]) => v > u));
+  return r;
+}
+// « 11:00 - 19:45 » (or « 06:15 - 08:00, 11:00 - 15:00 ») when a mixed shift is on coverage only part of the time, else ''
+function heuresCouverture(q) {
+  const r = couvertureQ(q);
+  if (!r || !r.length || (r.length === 1 && r[0][0] === 0 && r[0][1] >= q.fin - q.off)) return '';
+  const t = m => hm(hhmm((mins(q.a) + m) % 1440));
+  return r.map(([x, y]) => `${t(x)} - ${t(y)}`).join(', ');
+}
 // two-tone (or more) background, in time order and to scale: 06:15–10:00 coverage, 10:00–15:00 grey…
 function degradeQ(q) {
   if (!q.parts && q.prolonge && !estGris(q)) {
@@ -905,14 +936,15 @@ function degradeQ(q) {
   }
   if (!q.parts) return '';
   const dur = q.fin - q.off, base = couleurQ(q).teinte, pct = m => (100 * m / dur).toFixed(1) + '%';
-  const stops = []; let t = 0;
-  for (const p of q.parts) {
-    if (p.s0 > t) stops.push(`${base} ${pct(t)} ${pct(p.s0)}`);
-    const c = couleurPart(q, p.k).teinte;
-    stops.push(`${c} ${pct(Math.max(p.s0, t))} ${pct(p.s1)}`);
-    t = Math.max(t, p.s1);
+  // cut the shift at every part's start and end; each piece takes the colour of what wins there:
+  // another activity (grey) > coverage (S) > coverage > no part at all (the shift's colour)
+  const bornes = [...new Set([0, dur, ...q.parts.flatMap(p => [p.s0, p.s1])])].sort((x, y) => x - y);
+  const stops = [];
+  for (let i = 0; i + 1 < bornes.length; i++) {
+    const x = bornes[i], y = bornes[i + 1], la = q.parts.filter(p => p.s0 <= x && p.s1 >= y);
+    const k = la.some(p => p.k === 2) ? 2 : la.some(p => p.k === 1) ? 1 : la.length ? 0 : -1;
+    stops.push(`${k < 0 ? base : couleurPart(q, k).teinte} ${pct(x)} ${pct(y)}`);
   }
-  if (t < dur) stops.push(`${base} ${pct(t)} 100%`);
   return `linear-gradient(90deg, ${stops.join(', ')})`;
 }
 const styleQ = q => { const c = couleurQ(q), g = degradeQ(q); return `--c:${c.couleur};--t:${c.teinte}` + (g ? `;--deg:${g}` : ''); };
@@ -921,7 +953,8 @@ const nomQ = q => q.who + (q.f & 2 ? ' (S)' : '');
 const labelQ = q => nomQ(q) + (q.act ? ' ' + q.act : '');
 // times in 24 h, with $ in front for overtime: « $06:15 - 15:00 »
 const heures = q => (q.f & 1 ? '$' : '') + hm(q.a) + ' - ' + hm(q.b);
-const titreQ = q => `${nomQ(q)} · ${heures(q)}` + (q.act ? ` · ${T(q.act)}` : '') + (q.f & 1 ? ' · OT' : '') +
+const titreQ = q => `${nomQ(q)} · ${heures(q)}` + (heuresCouverture(q) ? ' · ' + T(`couverture ${heuresCouverture(q)}`) : '') +
+  (q.act ? ` · ${T(q.act)}` : '') + (q.f & 1 ? ' · OT' : '') +
   (estStag(q.who) ? ' · ' + T('en formation') : '') + (q.prolonge ? ' · ' + T('quart prolongé') : '') +
   (minuitQ(q) ? ' · ' + T(`commence à minuit (nuit du ${fmt(addDays(q.day, -1), { weekday: 'long', day: 'numeric' })} au ${fmt(q.day, { day: 'numeric' })})`) : '') +
   (q.minuit ? ' · ' + T(`commence à minuit le ${fmt(q.jour, { weekday: 'long', day: 'numeric' })} (nuit du ${fmt(q.day, { weekday: 'long', day: 'numeric' })} au ${fmt(q.jour, { day: 'numeric' })})`) : '');
@@ -1236,7 +1269,8 @@ function vueJour() {
   for (const q of qs) {
     h += `<div class="row"><div class="lab" data-q="${q.id}">${esc(nomQ(q))}</div><div class="trk">${grid}${nowLine}` +
       `<div class="b" data-q="${q.id}" style="${styleQ(q)};left:${pct(q.off)};width:calc(${pct(q.fin)} - ${pct(q.off)})" title="${esc(titreQ(q))}">` +
-      `<b>${esc(nomQ(q))}</b> · ${heures(q)}${q.act ? ' · ' + esc(q.act) : ''}</div></div></div>`;
+      `<b>${esc(nomQ(q))}</b> · ${heures(q)}${heuresCouverture(q) ? ` · <span class="cov">couverture ${heuresCouverture(q)}</span>` : ''}` +
+      `${q.act ? ' · ' + esc(q.act) : ''}</div></div></div>`;
   }
   for (const { q, off, fin } of mx) {
     h += `<div class="row"><div class="lab" data-q="${q.id}" style="opacity:.72;font-style:italic">${esc(nomQ(q))}</div><div class="trk">${grid}${nowLine}` +
@@ -1293,7 +1327,8 @@ function popQuart(q) {
     (q.parts
       ? '<ul class="parts">' + q.parts.map(p => { const pc = couleurPart(q, p.k);
           return `<li><i class="sq" style="background:${pc.teinte};border-color:${pc.couleur}"></i>` +
-            `<span class="j">${hm(p.a)} - ${hm(p.b)}</span><span>${esc(p.nom)}</span></li>`; }).join('') + '</ul>'
+            `<span class="j">${hm(p.a)} - ${hm(p.b)}</span><span>${esc(p.nom)}</span></li>`; }).join('') + '</ul>' +
+        (heuresCouverture(q) ? `<div class="act">Sur la couverture : <b>${heuresCouverture(q)}</b></div>` : '')
       : (q.prolonge ? (() => {
           const P = q.prolonge, t = m => hm(hhmm((mins(q.a) + m) % 1440)), c = couleurQ(q);
           const rows = [[P.normal, c, `${T(q.g.nom)} (${q.g.lettre})`], [P.extra, P.gx, T(`Heures en plus (${P.gx.nom.toLowerCase()})`)]]
@@ -2216,7 +2251,7 @@ function gensPlan(day) {
   for (const q of S.byDay[day] || []) {
     const pourquoi = estStag(q.who) ? 'en formation' : ((q.f & 4) && !q.parts) ? (q.act || 'autre activité') : '';
     if (pourquoi) { hors.push([q.who, pourquoi]); continue; }
-    const fen = q.parts ? q.parts.filter(x => x.k === 0 || x.k === 1).map(x => [q.off + x.s0, q.off + x.s1]) : null;
+    const fen = q.parts ? couvertureQ(q).map(([x, y]) => [q.off + x, q.off + y]) : null;
     if (fen && !fen.length) { hors.push([q.who, q.act || 'autre activité']); continue; }
     pris.push({ i: q.who, s: q.off, e: q.fin, ot: !!(q.f & 1), sup: !!(q.f & 2), fen, a: q.a, b: q.b });
   }
@@ -2231,6 +2266,13 @@ S.planHist = {};        // « Modifier »: day → the earlier states (for « �
 S.planCartes = (() => { try { return localStorage.getItem('planCartes') === '1'; } catch (x) { return false; } })();   // « 🃏 Card game »: buddies on the same side (kept on the device)
 S.planOK = {};          // ⚠ day → the orange sits confirmed with ✓ (['KC@1335-1380'…]): kept on the device, like the edits
 S.planModif = false;    // « ✏️ Modifier » on: the plan's lines can be edited (drag, ＋, ×…); off: the normal views
+S.planJourVue = (() => { try { return localStorage.getItem('planJourVue') === '1'; } catch (x) { return false; } })();   // the day view above the plan: open or folded (kept on the device)
+// the Horaire's day view (vueJour) for the plan's day: everyone on the schedule, without the open shifts
+function vueJourPlan(day) {
+  const garde = [S.cur, S.sel, S.libres];
+  S.cur = day; S.sel = []; S.libres = false;
+  try { return vueJour(); } finally { [S.cur, S.sel, S.libres] = garde; }
+}
 if (S.planVue === 'mod') S.planVue = 'pos';
 // the plan's lines for a day: the hand-edited plan if there is one, else the computed one without the people unticked
 function lignesDuPlan(day) {
@@ -2342,11 +2384,23 @@ function blocsEnAlerte(day, lignes, blocs) {
   return blocs.map(b => [b, al(b.n.i, lignes[b.debut][0], b.fin < lignes.length ? lignes[b.fin][0] : fin)]);
 }
 // ---- the last sit of each person (of each of their shifts that day): underlined — they go home after it (UK, Dec 1)
-// items [{ i, a (start) }…] → the Set of the last ones; someone not on the schedule: all their sits count as one shift
+// items [{ i, a (start) }…] → the Set of the last ones. Grouped by the person's SHIFTS (not their coverage hours: a shift
+// with training in the middle is still one shift — UK, Dec 2); a sit outside them (added by hand, an OT the ICS doesn't
+// show yet) goes with the nearest shift; someone not on the schedule: all their sits count as one shift.
 function derniersTours(day, items) {
-  const fen = fenetresPlan(gensPlan(day).pris), der = new Map();
+  const quarts = new Map(), der = new Map();
+  gensPlan(day).pris.forEach(g => { const l = quarts.get(g.i) || []; l.push([g.s, g.e]); quarts.set(g.i, l); });
+  quarts.forEach((l, i) => {
+    const o = [];
+    l.sort((x, y) => x[0] - y[0]).forEach(w => { const d = o[o.length - 1]; if (d && w[0] <= d[1]) d[1] = Math.max(d[1], w[1]); else o.push(w.slice()); });
+    quarts.set(i, o);
+  });
+  const loin = (a, [s, e]) => a < s ? s - a : a >= e ? a - e + 1 : 0;
   items.forEach(x => {
-    const k = x.i + '@' + (fen.get(x.i) || []).findIndex(([s, e]) => s <= x.a && x.a < e), d = der.get(k);
+    const l = quarts.get(x.i) || [];
+    let j = -1;
+    l.forEach((w, n) => { if (j < 0 || loin(x.a, w) < loin(x.a, l[j])) j = n; });
+    const k = x.i + '@' + j, d = der.get(k);
     if (!d || x.a > d.a) der.set(k, x);
   });
   return new Set([...der.values()]);
@@ -2545,7 +2599,7 @@ function imprimerPlan(day) {
     .grille { display: grid; grid-auto-rows: minmax(1.55em, auto); column-gap: .3em; row-gap: .22em; }
     .grille .fond { grid-column: 1 / -1; border-bottom: 1px solid #e0e0e0; margin-bottom: -.12em; }
     .grille .h { grid-column: 1; align-self: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; color: #5f6368; }
-    .grille .q.dern span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
+    .grille .q.dern span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
     .grille .q { display: flex; align-items: center; justify-content: center; border: 1.5px solid #3c4043; border-radius: 4px;
                  font-weight: 600; letter-spacing: .03em; background: #fff; white-space: nowrap; overflow: hidden; }
     .grille .q.opt { border-style: dashed; border-color: #80868b; font-weight: 400; color: #3c4043; }
@@ -2612,7 +2666,7 @@ function vuePositions(lignes, day) {
   blocsEnAlerte(day, lignes, blocs).forEach(([b, x]) => {
     const moi = S.planMoi === b.n.i ? ' moi' : '';
     h += `<div class="q${b.n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${dern.has(b) ? ' dern' : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
-      `${x ? ` title="${esc(x.titre)}"` : b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${x ? boutonOK(x) : ''}${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
+      `${x ? ` title="${esc(x.titre)}"` : b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${x && !x.ok ? boutonOK(x) : ''}${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
   });
   return avisAlertes(day, lignes) + h + '</div>';
 }
@@ -2683,6 +2737,8 @@ function htmlDuPlan(day) {
     `<div class="plan-beta">En test : un brouillon calculé à partir de l'horaire ESS, pas le plan officiel. Le superviseur décide.</div>` +
     `<div class="plan-nav"><button data-plan="prec" aria-label="Jour précédent">&#8249;</button><b>${esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</b>` +
     `<button data-plan="suiv" aria-label="Jour suivant">&#8250;</button></div>` +
+    (CONFIG.mode === 'plan' ? `<details class="plan-jourvue"${S.planJourVue ? ' open' : ''}><summary data-plan="jvue">Vue de la journée : qui travaille, et à quelles heures</summary>` +
+      `<div class="plan-jourvue-in">${vueJourPlan(day)}</div></details>` : '') +
     `<div class="plan-vues">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
       `<button data-plan="vue" data-v="${v}"${(S.planModif ? 'pos' : S.planVue) === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
       `<span class="pm-bascules"><button class="pm-bascule${S.planCartes ? ' on' : ''}" data-plan="cartes" aria-pressed="${!!S.planCartes}"${ed ? ' disabled' : ''}>🃏 Card game</button>` +
@@ -2729,6 +2785,11 @@ const clicPlan = e => {
     retirerTous(dedans ? S.planSel : [[r, k]]); return;
   }
   if (a === 'mundo') { defaire(); return; }
+  if (a === 'jvue') {                     // the day view folded / unfolded (the <details> opens by itself after this click)
+    S.planJourVue = !b.parentElement.open;
+    try { localStorage.setItem('planJourVue', S.planJourVue ? '1' : '0'); } catch (x) { /* not kept */ }
+    return;
+  }
   if (a === 'pok') { basculerOK(day, b.dataset.cle); if (S.planModif) ouvrirPlan(); else document.getElementById('planVue').innerHTML = vueDuPlan(day); return; }
   if (a === 'p45sug') { const x = +b.dataset.a, y = +b.dataset.b; modifier(L => en45(L, x, y)); return; }
   if (a === 'mdel') { const r = +b.dataset.r; modifier(L => { L.splice(r, 1); return L; }); return; }

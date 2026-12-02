@@ -71,7 +71,9 @@
 // daily plan
 ['Plan du jour', 'Daily plan'], ['bêta', 'beta'],
 ['En test : un brouillon calculé à partir de l\'horaire ESS, pas le plan officiel. Le superviseur décide.', 'Testing: a draft calculated from the ESS schedule, not the official plan. The supervisor decides.'],
-['Jour précédent', 'Previous day'], ['Jour suivant', 'Next day'], ['Positions', 'Positions'], ['Par personne', 'By person'], ['Texte', 'Text'],
+['Jour précédent', 'Previous day'], ['Jour suivant', 'Next day'],
+['Vue de la journée : qui travaille, et à quelles heures', 'Day view: who\'s working, and when'],
+['couverture {h}', 'coverage {h}'], ['Sur la couverture :', 'On coverage:'], ['Positions', 'Positions'], ['Par personne', 'By person'], ['Texte', 'Text'],
 ['Copier', 'Copy'], ['Copié ✓', 'Copied ✓'], ['Sélectionné : Ctrl+C', 'Selected: Ctrl+C'], ['Pas comptés :', 'Not counted:'],
 ['Personne à l\'horaire.', 'Nobody on the schedule.'], ['1 position seulement', '1 position only'], ['(1 position seulement)', '(1 position only)'],
 ['Optionnel : selon le trafic', 'Optional: depending on traffic'], ['{ini} {t} (optionnel)', '{ini} {t} (optional)'], ['Plan du {d}', 'Plan for {d}'],
