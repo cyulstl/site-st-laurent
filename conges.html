@@ -438,7 +438,7 @@ const S = { d: null, moi: mem.get('moi') || '' };
 // « Surligner » chips above the grid: the leave types picked stand out in their colour (grid and list), the rest fades.
 // Kept on the device.
 S.surl = new Set((() => { try { return JSON.parse(mem.get('surl') || '[]'); } catch (e) { return []; } })());
-const COUL_TYPE = { 'Autofinancé': '#188038', 'Parental': '#d01884', 'Formation / affectation': '#8430ce', 'Sans solde': '#e37400',
+const COUL_TYPE = { 'Autofinancé': '#188038', 'Parental': '#d01884', 'Care & Nurturing': '#3949ab', 'Formation / affectation': '#8430ce', 'Sans solde': '#e37400',
   'Retraite / départ': '#5f6368', 'Fin de contrat': '#c5221f', 'Congé prolongé': '#0f8fa3', 'Maladie': '#b06000', 'Autre': '#795548' };
 const PALETTE = ['#1a73e8', '#a142f4', '#e8710a', '#129eaf', '#9334e6', '#d93025'];
 function coulType(t, types) {
@@ -628,7 +628,7 @@ function charger(frais) {
 }
 function demo() {
   const y = Number(AUJ.slice(0, 4));
-  return { at: AUJ + ' 12:00', types: ['Autofinancé', 'Parental', 'Formation / affectation', 'Sans solde', 'Retraite / départ', 'Fin de contrat', 'Autre'],
+  return { at: AUJ + ' 12:00', types: ['Autofinancé', 'Parental', 'Care & Nurturing', 'Formation / affectation', 'Sans solde', 'Retraite / départ', 'Fin de contrat', 'Autre'],
     gens: 'QA QB QC QD QE QF QG QH QJ QK QL QM'.split(' '),
     conges: [['QK', 'Parental', `${y}-09-01`, `${y + 1}-03-31`, '', 1], ['QD', 'Congé prolongé', `${y}-12-21`, '', '', 1],
       ['QA', 'Fin de contrat', `${y + 1}-01-07`, '', '', 1], ['QB', 'Autofinancé', `${y + 1}-11-15`, `${y + 2}-05-15`, '', 1],
