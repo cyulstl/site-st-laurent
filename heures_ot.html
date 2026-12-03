@@ -22,6 +22,18 @@
     [data-langue-ici] > .etat { order: 3; }
   }
   @media print { #stlLang { display: none; } }
+  /* « Nouvelle version de cette page » (shown by the Wix loader when a newer version arrives while the page is in use):
+     restyled here — at the top, orange, glowing — so it can't be missed (the loader's own was a blue pill at the bottom) */
+  #stlMaj { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 99999; max-width: calc(100% - 24px);
+            box-sizing: border-box; padding: 9px 16px; border-radius: 20px; background: #b45309; color: #fff; text-align: center;
+            font: 600 13.5px/1.3 Roboto, "Segoe UI", Arial, sans-serif; cursor: pointer; border: 2px solid #fde68a;
+            animation: stlMajEntre .4s ease-out, stlMajLueur 1.6s ease-in-out .4s infinite; }
+  #stlMaj:hover { background: #92400e; }
+  @keyframes stlMajEntre { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes stlMajLueur { 0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 0 0 0 rgba(245,158,11,.75); }
+                           50% { box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 0 14px 8px rgba(245,158,11,.55); } }
+  @media (prefers-reduced-motion: reduce) { #stlMaj { animation: none; box-shadow: 0 0 12px 5px rgba(245,158,11,.6); } }
+  @media print { #stlMaj { display: none; } }
 </style>
 <script>
 (function () {
@@ -208,7 +220,21 @@
     else { d.className = 'rangee'; document.body.insertBefore(d, document.body.firstChild); }   // a thin row of its own, upper right
     maj();
   }
-  function init() { boutons(); if (window.LANG === 'en') parcourir(document.documentElement); }
+  // the loader's « Nouvelle version de cette page » notice: same click (reload), new look (#stlMaj above)
+  function avisVersion(n) {
+    if (!n || n.nodeType !== 1 || n.id || n.parentNode !== document.body || !/^Nouvelle version de cette page/.test(n.textContent || '')) return;
+    n.id = 'stlMaj'; n.removeAttribute('style'); n.setAttribute('role', 'button');
+    n.textContent = '↻ Nouvelle version de cette page : cliquez ici pour recharger';
+  }
+  function init() {
+    boutons();
+    if (document.body) {
+      Array.prototype.forEach.call(document.body.children, avisVersion);
+      new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(avisVersion); }); })
+        .observe(document.body, { childList: true });
+    }
+    if (window.LANG === 'en') parcourir(document.documentElement);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -234,6 +260,7 @@ window.EN_PAGE = [
 ['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
 ['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
 ['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
+['↻ Nouvelle version de cette page : cliquez ici pour recharger', '↻ New version of this page: click here to reload'],
 ['Heures d\'OT — St-Laurent', 'OT hours — St-Laurent'], ['Heures d\'OT', 'OT hours'],
 ['Choisir les personnes à afficher', 'Choose who to show'], ['Tout le monde ▾', 'Everyone ▾'], ['{n} personnes ▾', '{n} people ▾'],
 ['Section', 'Section'], ['Liste d\'appel', 'Call list'], ['Période', 'Period'],
