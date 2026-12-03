@@ -17,6 +17,7 @@
 ['Congés en cours et à venir', 'Current and upcoming leave'],
 ['Congés longs ou planifiés d\'avance (autofinancé, parental, formation, départ…). Pour les vacances et le comp, rien ne change.',
  'Long or planned-ahead leave (self-funded, parental, training, departure…). Nothing changes for vacation and comp.'],
+['Ceci n\'est pas une demande de congé officielle : fais ta demande officielle comme d\'habitude.', 'This is not an official leave request: submit your official request as usual.'],
 ['Surligner :', 'Highlight:'], ['✕ Tout montrer', '✕ Show all'],
 ['En cours', 'Ongoing'], ['À venir', 'Upcoming'], ['Personne en ce moment.', 'Nobody right now.'], ['Aucun congé à venir.', 'No upcoming leave.'],
 ['Choisis tes initiales, le type et le premier jour.', 'Choose your initials, the type and the first day.'],

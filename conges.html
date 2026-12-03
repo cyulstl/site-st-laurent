@@ -253,6 +253,7 @@ window.EN_PAGE = [
 ['Congés en cours et à venir', 'Current and upcoming leave'],
 ['Congés longs ou planifiés d\'avance (autofinancé, parental, formation, départ…). Pour les vacances et le comp, rien ne change.',
  'Long or planned-ahead leave (self-funded, parental, training, departure…). Nothing changes for vacation and comp.'],
+['Ceci n\'est pas une demande de congé officielle : fais ta demande officielle comme d\'habitude.', 'This is not an official leave request: submit your official request as usual.'],
 ['Surligner :', 'Highlight:'], ['✕ Tout montrer', '✕ Show all'],
 ['En cours', 'Ongoing'], ['À venir', 'Upcoming'], ['Personne en ce moment.', 'Nobody right now.'], ['Aucun congé à venir.', 'No upcoming leave.'],
 ['Choisis tes initiales, le type et le premier jour.', 'Choose your initials, the type and the first day.'],
@@ -363,6 +364,7 @@ window.EN_PAGE = [
   textarea { resize: vertical; min-height: 54px; }
   .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .aide { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .pas-officiel { color: #a50e0e; font-size: 13px; font-weight: 500; line-height: 1.45; margin: -4px 0 12px; }
   .envoyer { border: 0; border-radius: 20px; background: var(--accent); color: #fff; font-weight: 500; padding: 10px 18px; cursor: pointer; }
   .envoyer:disabled { opacity: .55; cursor: default; }
   .msg { font-size: 13px; line-height: 1.45; border-radius: 8px; padding: 8px 10px; }
@@ -403,6 +405,7 @@ window.EN_PAGE = [
   <section id="ajout">
     <h2>Soumettre un congé</h2>
     <div class="sous" id="sousForm">Congé autofinancé, parental, formation, départ… Il s'affiche tout de suite ici et compte dans l'horaire.</div>
+    <div class="pas-officiel">Ceci n'est pas une demande de congé officielle : fais ta demande officielle comme d'habitude.</div>
     <form id="f" autocomplete="off">
       <label>Initiales <select id="ini" required><option value="">— choisir —</option></select></label>
       <label>Type de congé <select id="type" required><option value="">— choisir —</option></select></label>
