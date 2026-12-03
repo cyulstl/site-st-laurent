@@ -253,6 +253,7 @@ window.EN_PAGE = [
 ['Congés en cours et à venir', 'Current and upcoming leave'],
 ['Congés longs ou planifiés d\'avance (autofinancé, parental, formation, départ…). Pour les vacances et le comp, rien ne change.',
  'Long or planned-ahead leave (self-funded, parental, training, departure…). Nothing changes for vacation and comp.'],
+['Surligner :', 'Highlight:'], ['✕ Tout montrer', '✕ Show all'],
 ['En cours', 'Ongoing'], ['À venir', 'Upcoming'], ['Personne en ce moment.', 'Nobody right now.'], ['Aucun congé à venir.', 'No upcoming leave.'],
 ['Choisis tes initiales, le type et le premier jour.', 'Choose your initials, the type and the first day.'],
 ['Le dernier jour est avant le premier.', 'The last day is before the first.'],
@@ -330,6 +331,25 @@ window.EN_PAGE = [
   .ldt .grille i { position: absolute; top: 0; bottom: 0; border-left: 1px solid #f1f3f4; }
   .ldt .grille i.an { border-left-color: #dadce0; }
   .ldt .grille .auj { border-left: 2px solid #ea4335; }
+  /* « Surligner » chips and what they do */
+  .types { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 10px; }
+  .types-titre { font-size: 12px; color: var(--muted); margin-right: 2px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+          padding: 3px 10px 3px 8px; font-size: 12px; cursor: pointer; color: var(--fg); line-height: 1.3; }
+  .chip:hover { background: var(--soft); }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--tc); flex: none; }
+  .chip .n { color: var(--muted); font-size: 11px; }
+  .chip.on { background: var(--tc); border-color: var(--tc); color: #fff; font-weight: 500; }
+  .chip.on i { background: #fff; }
+  .chip.on .n { color: rgba(255,255,255,.85); }
+  .chip.tous { color: var(--muted); border-style: dashed; }
+  .ldt.surl .barre { opacity: .18; }
+  .ldt.surl .barre.hl { opacity: 1; background: var(--tc); }
+  .ldt.surl .barre.hl.att { background: repeating-linear-gradient(135deg, var(--tc) 0 5px, transparent 5px 10px); box-shadow: inset 0 0 0 1.5px var(--tc); }
+  .ldt.surl .rang:not(.hl) b { color: #bdc1c6; font-weight: 400; }
+  #liste.surl .cg:not(.hl) { opacity: .4; }
+  #liste.surl .cg.hl { box-shadow: inset 3px 0 0 var(--tc); }
+  #liste.surl .cg.hl .type { color: var(--tc); font-weight: 600; }
   .legende { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
   .legende i { display: inline-block; width: 18px; height: 9px; border-radius: 5px; margin-right: 5px; vertical-align: -1px; background: var(--bar); }
   .legende i.att { background: repeating-linear-gradient(135deg, var(--barw) 0 5px, #fbe3b5 5px 10px); }
@@ -415,6 +435,17 @@ const mem = {
   set(k, v) { try { localStorage.setItem('conges.' + k, v); } catch (e) { /* pas de stockage */ } },
 };
 const S = { d: null, moi: mem.get('moi') || '' };
+// « Surligner » chips above the grid: the leave types picked stand out in their colour (grid and list), the rest fades.
+// Kept on the device.
+S.surl = new Set((() => { try { return JSON.parse(mem.get('surl') || '[]'); } catch (e) { return []; } })());
+const COUL_TYPE = { 'Autofinancé': '#188038', 'Parental': '#d01884', 'Formation / affectation': '#8430ce', 'Sans solde': '#e37400',
+  'Retraite / départ': '#5f6368', 'Fin de contrat': '#c5221f', 'Congé prolongé': '#0f8fa3', 'Maladie': '#b06000', 'Autre': '#795548' };
+const PALETTE = ['#1a73e8', '#a142f4', '#e8710a', '#129eaf', '#9334e6', '#d93025'];
+function coulType(t, types) {
+  if (COUL_TYPE[t]) return COUL_TYPE[t];
+  const autres = types.filter(x => !COUL_TYPE[x]);
+  return PALETTE[Math.max(0, autres.indexOf(t)) % PALETTE.length];
+}
 
 function duree(a, b) {
   if (!b) return 'sans date de fin';
@@ -438,7 +469,10 @@ function afficher() {
   const L = D.conges.map(([i, type, debut, fin, note, ok]) => ({ i, type, debut, fin, note, ok }));
   const enCours = c => (!c.debut || c.debut <= AUJ) && (!c.fin || c.fin >= AUJ);
   const cours = L.filter(enCours), venir = L.filter(c => !enCours(c));
-  const ligne = c => `<div class="cg${c.i === S.moi ? ' moi' : ''}"><span class="ini">${esc(c.i)}</span>` +
+  const types = [...new Set(L.map(c => c.type || 'Congé'))];
+  [...S.surl].forEach(t => { if (!types.includes(t)) S.surl.delete(t); });       // a type no longer in the list
+  const surl = c => S.surl.has(c.type || 'Congé'), tc = c => coulType(c.type || 'Congé', types);
+  const ligne = c => `<div class="cg${c.i === S.moi ? ' moi' : ''}${surl(c) ? ' hl' : ''}" style="--tc:${tc(c)}"><span class="ini">${esc(c.i)}</span>` +
     `<span><span class="type">${esc(c.type || 'Congé')}</span>${c.ok ? '' : '<span class="badge att" title="Pas encore confirmé : ne compte pas encore dans l\'horaire">à confirmer</span>'}` +
     `${enCours(c) ? '<span class="badge cours">en cours</span>' : ''}</span>` +
     `<span class="duree${c.fin ? '' : ' sansfin'}">${duree(c.debut || AUJ, c.fin)}</span>` +
@@ -446,14 +480,27 @@ function afficher() {
     `${c.note ? `<span class="note" data-notr>${esc(c.note)}</span>` : ''}</div>`;
   let h = '<h2>Congés en cours et à venir</h2><div class="sous">Congés longs ou planifiés d\'avance (autofinancé, parental, formation, départ…). ' +
     'Pour les vacances et le comp, rien ne change.</div>';
-  h += ligneDuTemps(L);
+  h += boutonsTypes(L, types);
+  h += ligneDuTemps(L, types);
   h += '<h3>En cours</h3>' + (cours.length ? cours.map(ligne).join('') : '<div class="vide">Personne en ce moment.</div>');
   h += '<h3>À venir</h3>' + (venir.length ? venir.map(ligne).join('') : '<div class="vide">Aucun congé à venir.</div>');
-  document.getElementById('liste').innerHTML = h;
+  const liste = document.getElementById('liste');
+  liste.innerHTML = h;
+  liste.classList.toggle('surl', S.surl.size > 0);
+}
+
+// the « Surligner » chips: one per type in the list (with how many), several can be on; again to turn one off
+function boutonsTypes(L, types) {
+  if (!L.length) return '';
+  const n = t => L.filter(c => (c.type || 'Congé') === t).length;
+  return '<div class="types"><span class="types-titre">Surligner :</span>' + types.map(t =>
+    `<button type="button" class="chip${S.surl.has(t) ? ' on' : ''}" data-type="${esc(t)}" aria-pressed="${S.surl.has(t)}" style="--tc:${coulType(t, types)}">` +
+    `<i></i><span>${esc(t)}</span> <span class="n">${n(t)}</span></button>`).join('') +
+    (S.surl.size ? '<button type="button" class="chip tous" data-type="">✕ Tout montrer</button>' : '') + '</div>';
 }
 
 // one bar per leave over the next months; striped = not approved yet; red line = today
-function ligneDuTemps(L) {
+function ligneDuTemps(L, types) {
   const n = new Date(), t0 = `${n.getFullYear()}-${pad(n.getMonth() + 1)}-01`;
   let mois = CONFIG.moisLigne;
   const fins = L.map(c => c.fin || c.debut).filter(Boolean).sort();
@@ -487,15 +534,23 @@ function ligneDuTemps(L) {
   grille += `<i class="auj" style="left:${pos(AUJ)}%"></i>`;
   const rangs = vis.map(c => {
     const a = pos(c.debut || t0), b = c.fin ? pos(ymd(new Date(utc(c.fin).getTime() + 864e5))) : 100;
-    return `<div class="rang"><b>${esc(c.i)}</b><div class="piste"><div class="barre${c.ok ? '' : ' att'}${c.fin ? '' : ' ouvert'}" ` +
-      `style="left:${a}%;width:${Math.max(0.6, b - a)}%" title="${esc(c.i)} · ${esc(c.type || 'Congé')} · ${c.debut ? jma(c.debut) : '…'} → ${c.fin ? jma(c.fin) : '…'}${c.ok ? '' : ' (à confirmer)'}"></div></div></div>`;
+    const hl = S.surl.has(c.type || 'Congé') ? ' hl' : '';
+    return `<div class="rang${hl}"><b>${esc(c.i)}</b><div class="piste"><div class="barre${c.ok ? '' : ' att'}${c.fin ? '' : ' ouvert'}${hl}" ` +
+      `style="left:${a}%;width:${Math.max(0.6, b - a)}%;--tc:${coulType(c.type || 'Congé', types)}" title="${esc(c.i)} · ${esc(c.type || 'Congé')} · ${c.debut ? jma(c.debut) : '…'} → ${c.fin ? jma(c.fin) : '…'}${c.ok ? '' : ' (à confirmer)'}"></div></div></div>`;
   }).join('');
-  return `<div class="ldt"><div class="mois">${tete}</div><div class="grille">${grille}</div>${rangs}</div>` +
+  return `<div class="ldt${S.surl.size ? ' surl' : ''}"><div class="mois">${tete}</div><div class="grille">${grille}</div>${rangs}</div>` +
     '<div class="legende"><span><i></i>confirmé</span><span><i class="att"></i>à confirmer</span><span><i class="auj"></i>aujourd\'hui</span></div>';
 }
 
 /* ---------- form ---------- */
 const msg = (cls, t) => { const m = document.getElementById('msg'); m.className = 'msg ' + cls; m.innerHTML = t; m.hidden = !t; };
+document.getElementById('liste').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const t = b.dataset.type;
+  if (!t) S.surl.clear(); else if (S.surl.has(t)) S.surl.delete(t); else S.surl.add(t);
+  mem.set('surl', JSON.stringify([...S.surl]));
+  afficher();
+});
 document.getElementById('ini').onchange = e => { S.moi = e.target.value; mem.set('moi', S.moi); afficher(); };
 // the timeline's month labels depend on the width: redraw when it changes
 let largListe = 0, tLarg = 0;
