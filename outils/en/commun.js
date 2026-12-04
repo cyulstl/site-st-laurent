@@ -1,5 +1,7 @@
 // shared by every page
 ['En test', 'Testing'],
+['Afficher sur tout l\'écran', 'Show on the whole screen'], ['Quitter le plein écran', 'Exit full screen'],
+['⤡ Quitter le plein écran', '⤡ Exit full screen'], ['⤢ Plein écran', '⤢ Full screen'],
 [': cette page est encore en développement. Vérifie avant de t\'y fier et signale tout problème à UK.', ': this page is still being developed. Double-check before relying on it, and report any problem to UK.'],
 ['Données d\'exemple', 'Sample data'],
 ['Mis à jour {d}', 'Updated {d}'], ['Mis à jour', 'Updated'], ['Mis à jour : {d}', 'Updated: {d}'],

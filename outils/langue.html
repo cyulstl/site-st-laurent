@@ -32,6 +32,9 @@
      (glisserPage below) */
   html.stl-fige, html.stl-fige body { overflow-y: hidden !important; }
   html.stl-fige main { overflow: hidden !important; }
+  /* « Plein écran » (stlPleinEcran below): while it's on, the button reads « Quitter le plein écran » */
+  #bPlein .pe-sortir, html.stl-plein #bPlein .pe-entrer { display: none; }
+  html.stl-plein #bPlein .pe-sortir { display: inline; }
 </style>
 <script>
 (function () {
@@ -234,6 +237,22 @@
   // enough to hold everything, UK Dec 4): then every swipe moves the Wix page. Only while it all fits, give or take a
   // few pixels: a view bigger than the frame (a 6th week, more names…) still scrolls inside as above, or its bottom
   // couldn't be reached.
+  // « Plein écran » without a new tab (UK, Dec 4 — like the Capter map): the browser's own full screen for this frame,
+  // which Wix's frame allows. iPhone Safari does it only for videos, and a frame might not allow it: then the page's
+  // button opens its copy in a new tab, as before (ouvrirOnglet — also if the browser says no after all).
+  function enPlein() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  window.stlEnPleinEcran = enPlein;
+  window.stlPleinEcran = function (ouvrirOnglet) {
+    var d = document, el = d.documentElement;
+    if (enPlein()) { var x = d.exitFullscreen || d.webkitExitFullscreen; if (x) x.call(d); return; }
+    var f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!(d.fullscreenEnabled || d.webkitFullscreenEnabled) || !f) { ouvrirOnglet(); return; }
+    try { var p = f.call(el); if (p && p.then) p.then(null, function () { ouvrirOnglet(); }); }
+    catch (e) { ouvrirOnglet(); }
+  };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) {
+    document.addEventListener(t, function () { document.documentElement.classList.toggle('stl-plein', enPlein()); });
+  });
   function glisserPage() {
     var tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
     if (window === window.top || !(tactile || window.STL_TACTILE) || !('IntersectionObserver' in window) || !document.body) return;
@@ -242,6 +261,7 @@
       return m.scrollHeight - m.clientHeight > Math.max(16, m.clientHeight * 0.03) || m.scrollWidth - m.clientWidth > 16;
     }
     function maj() {
+      if (enPlein()) { racine.classList.remove('stl-fige'); return; }    // full screen: the frame is the whole screen
       var m = document.querySelector('main'), tout = !!window.STL_SANS_DEFILEMENT && !!m && !deborde(m);
       if (tout && m.scrollTop) m.scrollTop = 0;
       racine.classList.toggle('stl-fige', tout || (!!vu.haut && !vu.bas));
@@ -250,6 +270,7 @@
       es.forEach(function (e) { vu[e.target.getAttribute('data-bord')] = e.isIntersecting; });
       maj();
     });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) { document.addEventListener(t, maj); });
     if (window.STL_SANS_DEFILEMENT) {        // checked again whenever the page redraws or the frame changes size
       var plusTard = function () { if (!attente) attente = requestAnimationFrame(function () { attente = 0; maj(); }); };
       new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
