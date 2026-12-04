@@ -2517,11 +2517,14 @@ function derniersTours(day, items) {
     const k = x.i + '@' + j, d = der.get(k);
     if (!d || x.a > d.a) der.set(k, x);
   });
-  return new Set([...der.values()]);
+  // only when it ends within 3 h of the shift's end (UK, Dec 4): it means going home — not a supervisor who sat to help
+  // and still has a long shift ahead (x.f: the end of the sit, when known; else its start + 1 h)
+  return new Set([...der.values()].filter(x => x.fin == null || x.fin - (x.f != null ? x.f : x.a + 60) <= C_DERNIER));
 }
+const C_DERNIER = 180;   // the last turn is underlined (and gets « Heure de fin ») only within 3 h of the shift's end
 // the last box of each person's shift → the end of that shift (minutes; null for someone not on the schedule)
 const derniersBlocs = (day, lignes, blocs) =>
-  new Map([...derniersTours(day, blocs.map(b => ({ i: b.n.i, a: lignes[b.debut][0], b })))].map(x => [x.b, x.fin]));
+  new Map([...derniersTours(day, blocs.map(b => ({ i: b.n.i, a: lignes[b.debut][0], f: lignes[b.fin] ? lignes[b.fin][0] : null, b })))].map(x => [x.b, x.fin]));
 // « Heure de fin » ticked: the shift's end after the initials of the last turn
 const finQuart = (dern, b) => S.planFins && dern.get(b) != null ? `<span class="fq">${hmP(dern.get(b))}</span>` : '';
 // the ✓ of an orange box (or of one confirmed: faint, a tap brings the warning back)
@@ -2813,7 +2816,7 @@ function vuePersonnes(lignes, day) {
   let h = avisAlertes(day, lignes) + `<div class="plan-pers"><div style="position:relative;width:${W + 34}px">${grille}<div class="ech">${ech}</div>`;
   gens.forEach((segs, i) => {
     const moi = S.planMoi === i ? ' moi' : '';
-    const dern = derniersTours(day, segs.map(sg => ({ i, a: sg.a, sg })));
+    const dern = derniersTours(day, segs.map(sg => ({ i, a: sg.a, f: sg.b, sg })));
     const finSeg = sg => { const d = [...dern].find(x => x.sg === sg); return S.planFins && d && d.fin != null ?
       `<span class="fqp" style="left:${30 + x(sg.b) + 3}px">${hmP(d.fin)}</span>` : ''; };
     h += `<div class="ligne"><span class="nom" data-plan="moi" data-i="${esc(i)}">${esc(i)}</span>` + segs.map(sg => { const t = al(i, sg.a, sg.b); return (
