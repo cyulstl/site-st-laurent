@@ -336,7 +336,7 @@ window.EN_PAGE = [
 ['En test : un brouillon calculé à partir de l\'horaire ESS, pas le plan officiel. Le superviseur décide.', 'Testing: a draft calculated from the ESS schedule, not the official plan. The supervisor decides.'],
 ['Jour précédent', 'Previous day'], ['Jour suivant', 'Next day'],
 ['Vue de la journée : qui travaille, et à quelles heures', 'Day view: who\'s working, and when'],
-['couverture {h}', 'coverage {h}'], ['Sur la couverture :', 'On coverage:'], ['Positions', 'Positions'], ['Par personne', 'By person'], ['Texte', 'Text'],
+['couverture {h}', 'coverage {h}'], ['Heure de fin', 'End time'], ['L\'heure de fin du quart à côté du dernier tour de chacun', 'The shift\'s end time next to each person\'s last turn'], ['Sur la couverture :', 'On coverage:'], ['Positions', 'Positions'], ['Par personne', 'By person'], ['Texte', 'Text'],
 ['Copier', 'Copy'], ['Copié ✓', 'Copied ✓'], ['Sélectionné : Ctrl+C', 'Selected: Ctrl+C'], ['Pas comptés :', 'Not counted:'],
 ['Personne à l\'horaire.', 'Nobody on the schedule.'], ['1 position seulement', '1 position only'], ['(1 position seulement)', '(1 position only)'],
 ['Optionnel : selon le trafic', 'Optional: depending on traffic'], ['{ini} {t} (optionnel)', '{ini} {t} (optional)'], ['Plan du {d}', 'Plan for {d}'],
@@ -658,7 +658,13 @@ window.EN_PAGE = [
   /* ⚠ sitting until less than 30 min before the end of the shift, or outside it: light orange; ✓ (left) confirms it —
      normal again, a faint ✓ stays to bring the warning back */
   /* the last sit of the person's shift: underlined (they go home after it) */
-  .plan-pos .q.dern, .plan-pers .b.dern { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  .plan-pos .q.dern .ini, .plan-pers .b.dern { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  /* « Heure de fin »: the shift's end after the initials of the last turn (only the initials are underlined) */
+  .plan-pos .q .fq { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 400; color: #5f6368; }
+  .plan-pos .q.moi .fq { color: rgba(255,255,255,.85); }
+  .plan-pers .fqp { position: absolute; top: 3px; line-height: 16px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .plan-vues .pm-coche { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; margin-right: 2px; white-space: nowrap; }
+  .plan-vues .pm-coche input { margin: 0; }
   .plan-pos .q.tard { background: #fde2c2; color: #8a4508; border-color: #f5b46b; }
   .plan-pos .q.opt.tard { background: #fff3e3; border: 1px dashed #f0a04b; color: #8a4508; }
   .plan-pers .b.tard { background: #fbd0a0; color: #8a4508; }
@@ -2290,6 +2296,7 @@ S.planMoi = null;
 S.planEdit = {};        // day → the plan as edited by hand (« Modifier »), or null; kept on the device
 S.planSel = [];         // « Modifier »: the chips selected, [[line, index]…]: a tap selects one, a double tap all of a person's turns
 S.planHist = {};        // « Modifier »: day → the earlier states (for « ↶ Défaire »), this visit only
+S.planFins = (() => { try { return localStorage.getItem('planFins') === '1'; } catch (x) { return false; } })();   // « Heure de fin »: the shift's end next to the last turn (kept on the device)
 S.planCartes = (() => { try { return localStorage.getItem('planCartes') === '1'; } catch (x) { return false; } })();   // « 🃏 Card game »: buddies on the same side (kept on the device)
 S.planOK = {};          // ⚠ day → the orange sits confirmed with ✓ (['KC@1335-1380'…]): kept on the device, like the edits
 S.planModif = false;    // « ✏️ Modifier » on: the plan's lines can be edited (drag, ＋, ×…); off: the normal views
@@ -2427,13 +2434,17 @@ function derniersTours(day, items) {
     const l = quarts.get(x.i) || [];
     let j = -1;
     l.forEach((w, n) => { if (j < 0 || loin(x.a, w) < loin(x.a, l[j])) j = n; });
+    x.fin = j < 0 ? null : l[j][1];                  // the end of that shift (minutes), for « Heure de fin »
     const k = x.i + '@' + j, d = der.get(k);
     if (!d || x.a > d.a) der.set(k, x);
   });
   return new Set([...der.values()]);
 }
+// the last box of each person's shift → the end of that shift (minutes; null for someone not on the schedule)
 const derniersBlocs = (day, lignes, blocs) =>
-  new Set([...derniersTours(day, blocs.map(b => ({ i: b.n.i, a: lignes[b.debut][0], b })))].map(x => x.b));
+  new Map([...derniersTours(day, blocs.map(b => ({ i: b.n.i, a: lignes[b.debut][0], b })))].map(x => [x.b, x.fin]));
+// « Heure de fin » ticked: the shift's end after the initials of the last turn
+const finQuart = (dern, b) => S.planFins && dern.get(b) != null ? `<span class="fq">${hmP(dern.get(b))}</span>` : '';
 // the ✓ of an orange box (or of one confirmed: faint, a tap brings the warning back)
 const boutonOK = x => `<button type="button" class="pok" data-plan="pok" data-cle="${esc(x.cle)}" ` +
   (x.ok ? 'title="Confirmé : touche pour remettre l\'alerte" aria-label="Confirmé : touche pour remettre l\'alerte">✓</button>'
@@ -2470,7 +2481,7 @@ function vueModif(day) {
     const n = nomPlan(lignes[r][1][k]);
     h += `<div class="q mc${n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${dern.has(b) ? ' dern' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" ` +
       `style="grid-column:${b.j + 2};grid-row:${r + 1}"${x ? ` title="${esc(x.titre)}"` : ''}>` +
-      `${x ? boutonOK(x) : ''}${esc(n.i)}${n.sup ? ' (S)' : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
+      `${x ? boutonOK(x) : ''}<span class="ini">${esc(n.i)}${n.sup ? ' (S)' : ''}</span><button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
   }));
   return avisAlertes(day, lignes) + h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
     'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
@@ -2604,7 +2615,7 @@ function imprimerPlan(day) {
   const dern = derniersBlocs(day, L, blocs);
   blocs.forEach(b => {
     cellules += `<div class="q${b.n.opt ? ' opt' : ''}${dern.has(b) ? ' dern' : ''}" style="grid-column:${b.j + 2};grid-row:${rang[b.debut]}/${rang[b.fin - 1] + 1}">` +
-      `<span>${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</span></div>`;
+      `<span>${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</span>${S.planFins && dern.get(b) != null ? `<small class="fq">${hmP(dern.get(b))}</small>` : ''}</div>`;
   });
   // one blank column more than the busiest line (at least 5 in all), to add someone by hand once printed
   const cols = Math.max(nc + 1, 5);
@@ -2627,6 +2638,7 @@ function imprimerPlan(day) {
     .grille .fond { grid-column: 1 / -1; border-bottom: 1px solid #e0e0e0; margin-bottom: -.12em; }
     .grille .h { grid-column: 1; align-self: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; color: #5f6368; }
     .grille .q.dern span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+    .grille .q .fq { font-size: .72em; font-weight: 400; color: #5f6368; margin-left: .35em; }
     .grille .q { display: flex; align-items: center; justify-content: center; border: 1.5px solid #3c4043; border-radius: 4px;
                  font-weight: 600; letter-spacing: .03em; background: #fff; white-space: nowrap; overflow: hidden; }
     .grille .q.opt { border-style: dashed; border-color: #80868b; font-weight: 400; color: #3c4043; }
@@ -2693,7 +2705,7 @@ function vuePositions(lignes, day) {
   blocsEnAlerte(day, lignes, blocs).forEach(([b, x]) => {
     const moi = S.planMoi === b.n.i ? ' moi' : '';
     h += `<div class="q${b.n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${dern.has(b) ? ' dern' : ''}${moi}" data-plan="moi" data-i="${esc(b.n.i)}" style="grid-column:${b.j + 2};grid-row:${b.debut + 1}/${b.fin + 1}"` +
-      `${x ? ` title="${esc(x.titre)}"` : b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${x && !x.ok ? boutonOK(x) : ''}${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</div>`;
+      `${x ? ` title="${esc(x.titre)}"` : b.n.opt ? ' title="Optionnel : selon le trafic"' : ''}>${x && !x.ok ? boutonOK(x) : ''}<span class="ini">${esc(b.n.i)}${b.n.sup ? ' (S)' : ''}</span>${finQuart(dern, b)}</div>`;
   });
   return avisAlertes(day, lignes) + h + '</div>';
 }
@@ -2721,9 +2733,11 @@ function vuePersonnes(lignes, day) {
   gens.forEach((segs, i) => {
     const moi = S.planMoi === i ? ' moi' : '';
     const dern = derniersTours(day, segs.map(sg => ({ i, a: sg.a, sg })));
+    const finSeg = sg => { const d = [...dern].find(x => x.sg === sg); return S.planFins && d && d.fin != null ?
+      `<span class="fqp" style="left:${30 + x(sg.b) + 3}px">${hmP(d.fin)}</span>` : ''; };
     h += `<div class="ligne"><span class="nom" data-plan="moi" data-i="${esc(i)}">${esc(i)}</span>` + segs.map(sg => { const t = al(i, sg.a, sg.b); return (
       `<div class="b${sg.opt ? ' opt' : ''}${t && !t.ok ? ' tard' : ''}${[...dern].some(x => x.sg === sg) ? ' dern' : ''}${moi}" data-plan="moi" data-i="${esc(i)}" style="left:${30 + x(sg.a)}px;width:${Math.max(x(sg.b) - x(sg.a) - 1, 4)}px"` +
-      ` title="${t && !t.ok ? esc(t.titre) : `${esc(i)} ${hhmmP(sg.a).replace(/(..)(..)/, '$1:$2')}-${hhmmP(sg.b).replace(/(..)(..)/, '$1:$2')}${sg.opt ? ' (optionnel)' : ''}`}">${x(sg.b) - x(sg.a) >= 18 ? esc(i) : ''}</div>`); }).join('') + '</div>';
+      ` title="${t && !t.ok ? esc(t.titre) : `${esc(i)} ${hhmmP(sg.a).replace(/(..)(..)/, '$1:$2')}-${hhmmP(sg.b).replace(/(..)(..)/, '$1:$2')}${sg.opt ? ' (optionnel)' : ''}`}">${x(sg.b) - x(sg.a) >= 18 ? esc(i) : ''}</div>` + finSeg(sg)); }).join('') + '</div>';
   });
   return h + '</div></div>';
 }
@@ -2768,7 +2782,9 @@ function htmlDuPlan(day) {
       `<div class="plan-jourvue-in">${vueJourPlan(day)}</div></details>` : '') +
     `<div class="plan-vues">${[['pos', 'Positions'], ['pers', 'Par personne'], ['txt', 'Texte']].map(([v, n]) =>
       `<button data-plan="vue" data-v="${v}"${(S.planModif ? 'pos' : S.planVue) === v ? ' class="on"' : ''}>${n}</button>`).join('')}` +
-      `<span class="pm-bascules"><button class="pm-bascule${S.planCartes ? ' on' : ''}" data-plan="cartes" aria-pressed="${!!S.planCartes}"${ed ? ' disabled' : ''}>🃏 Card game</button>` +
+      `<span class="pm-bascules">` + (S.planModif ? '' : `<label class="pm-coche" title="L'heure de fin du quart à côté du dernier tour de chacun">` +
+        `<input type="checkbox" data-plan="fins"${S.planFins ? ' checked' : ''}> Heure de fin</label>`) +
+      `<button class="pm-bascule${S.planCartes ? ' on' : ''}" data-plan="cartes" aria-pressed="${!!S.planCartes}"${ed ? ' disabled' : ''}>🃏 Card game</button>` +
       (S.planModif ? `<button class="pm-bascule pm-undo" data-plan="mundo" title="Défaire (Ctrl+Z)" aria-label="Défaire"${(S.planHist[day] || []).length ? '' : ' disabled'}>↶</button>` : '') +
       `<button class="pm-bascule${S.planModif ? ' on' : ''}" data-plan="mbasc" aria-pressed="${!!S.planModif}">✏️ Modifier</button></span></div>` +
     (!ed ? manques(lignesDuPlan(day)).map(([x, y]) => `<div class="plan-manque">Il manque du monde de ${hmP(x)} à ${hmP(y)}. ` +
@@ -2838,6 +2854,7 @@ const clicPlan = e => {
   if (a === 'mreset') { S.planSel = []; if (planEdite(day)) historique(day); garderEdit(day, null); ouvrirPlan(); return; }
   if (a === 'imprimer') { imprimerPlan(day); return; }
   if (a === 'mbasc') { S.planModif = !S.planModif; S.planSel = []; ouvrirPlan(); return; }
+  if (a === 'fins') { S.planFins = b.checked; try { localStorage.setItem('planFins', S.planFins ? '1' : '0'); } catch (x) { /* not kept */ } ouvrirPlan(); return; }
   if (a === 'cartes') { S.planCartes = !S.planCartes; try { localStorage.setItem('planCartes', S.planCartes ? '1' : '0'); } catch (x) { /* not kept */ } ouvrirPlan(); return; }
   if (a === 'prec' || a === 'suiv') { S.planJour = addDays(day, a === 'prec' ? -1 : 1); ouvrirPlan(); }
   else if (a === 'vue') { S.planModif = false; S.planSel = []; S.planVue = b.dataset.v; try { localStorage.setItem('planVue', S.planVue); } catch (x) { /* not kept */ } ouvrirPlan(); }
