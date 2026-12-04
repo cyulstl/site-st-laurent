@@ -40,6 +40,10 @@
                            50% { box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 0 14px 8px rgba(245,158,11,.55); } }
   @media (prefers-reduced-motion: reduce) { #stlMaj { animation: none; box-shadow: 0 0 12px 5px rgba(245,158,11,.6); } }
   @media print { #stlMaj { display: none; } }
+  /* the frame partly below the screen on a phone: the page inside doesn't scroll, so a swipe moves the Wix page
+     (glisserPage below) */
+  html.stl-fige, html.stl-fige body { overflow-y: hidden !important; }
+  html.stl-fige main { overflow: hidden !important; }
 </style>
 <script>
 (function () {
@@ -232,8 +236,30 @@
     n.id = 'stlMaj'; n.removeAttribute('style'); n.setAttribute('role', 'button');
     n.textContent = '↻ Nouvelle version de cette page : cliquez ici pour recharger';
   }
+  // iPhone (UK, Dec 4: « the embed catches when scrolling »): in Wix's frame, a swipe scrolled the page's own list
+  // inside the frame instead of the Wix page, even with the frame still half below the screen — only a swipe above the
+  // frame moved the page. So on a touch screen: while the frame's top is on the screen and its bottom isn't, the page
+  // inside doesn't scroll and every swipe moves the Wix page; once the frame is (almost) all on the screen, or fills it,
+  // the page inside scrolls as before. Two invisible dots at the top and near the bottom of the frame tell which part
+  // of it is on the screen (IntersectionObserver sees the real screen, even inside Wix's frame).
+  function glisserPage() {
+    var tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    if (window === window.top || !(tactile || window.STL_TACTILE) || !('IntersectionObserver' in window) || !document.body) return;
+    var vu = {}, racine = document.documentElement;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { vu[e.target.getAttribute('data-bord')] = e.isIntersecting; });
+      racine.classList.toggle('stl-fige', !!vu.haut && !vu.bas);
+    });
+    [['haut', 'top:0'], ['bas', 'bottom:48px']].forEach(function (x) {
+      var d = document.createElement('div');
+      d.setAttribute('data-bord', x[0]); d.setAttribute('aria-hidden', 'true'); d.setAttribute('data-notr', '');
+      d.style.cssText = 'position:fixed;left:0;width:1px;height:1px;opacity:0;pointer-events:none;' + x[1];
+      document.body.appendChild(d); io.observe(d);
+    });
+  }
   function init() {
     boutons();
+    glisserPage();
     if (document.body) {
       Array.prototype.forEach.call(document.body.children, avisVersion);
       new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(avisVersion); }); })
