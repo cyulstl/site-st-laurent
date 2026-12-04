@@ -236,14 +236,32 @@
   // inside doesn't scroll and every swipe moves the Wix page; once the frame is (almost) all on the screen, or fills it,
   // the page inside scrolls as before. Two invisible dots at the top and near the bottom of the frame tell which part
   // of it is on the screen (IntersectionObserver sees the real screen, even inside Wix's frame).
+  // A page can also ask never to scroll inside Wix's frame (window.STL_SANS_DEFILEMENT — the calendar: its embed is tall
+  // enough to hold everything, UK Dec 4): then every swipe moves the Wix page. Only while it all fits, give or take a
+  // few pixels: a view bigger than the frame (a 6th week, more names…) still scrolls inside as above, or its bottom
+  // couldn't be reached.
   function glisserPage() {
     var tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
     if (window === window.top || !(tactile || window.STL_TACTILE) || !('IntersectionObserver' in window) || !document.body) return;
-    var vu = {}, racine = document.documentElement;
+    var vu = {}, racine = document.documentElement, attente = 0;
+    function deborde(m) {
+      return m.scrollHeight - m.clientHeight > Math.max(16, m.clientHeight * 0.03) || m.scrollWidth - m.clientWidth > 16;
+    }
+    function maj() {
+      var m = document.querySelector('main'), tout = !!window.STL_SANS_DEFILEMENT && !!m && !deborde(m);
+      if (tout && m.scrollTop) m.scrollTop = 0;
+      racine.classList.toggle('stl-fige', tout || (!!vu.haut && !vu.bas));
+    }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { vu[e.target.getAttribute('data-bord')] = e.isIntersecting; });
-      racine.classList.toggle('stl-fige', !!vu.haut && !vu.bas);
+      maj();
     });
+    if (window.STL_SANS_DEFILEMENT) {        // checked again whenever the page redraws or the frame changes size
+      var plusTard = function () { if (!attente) attente = requestAnimationFrame(function () { attente = 0; maj(); }); };
+      new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
+      addEventListener('resize', plusTard);
+      maj();
+    }
     [['haut', 'top:0'], ['bas', 'bottom:48px']].forEach(function (x) {
       var d = document.createElement('div');
       d.setAttribute('data-bord', x[0]); d.setAttribute('aria-hidden', 'true'); d.setAttribute('data-notr', '');

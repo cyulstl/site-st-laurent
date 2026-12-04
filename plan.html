@@ -236,14 +236,32 @@
   // inside doesn't scroll and every swipe moves the Wix page; once the frame is (almost) all on the screen, or fills it,
   // the page inside scrolls as before. Two invisible dots at the top and near the bottom of the frame tell which part
   // of it is on the screen (IntersectionObserver sees the real screen, even inside Wix's frame).
+  // A page can also ask never to scroll inside Wix's frame (window.STL_SANS_DEFILEMENT — the calendar: its embed is tall
+  // enough to hold everything, UK Dec 4): then every swipe moves the Wix page. Only while it all fits, give or take a
+  // few pixels: a view bigger than the frame (a 6th week, more names…) still scrolls inside as above, or its bottom
+  // couldn't be reached.
   function glisserPage() {
     var tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
     if (window === window.top || !(tactile || window.STL_TACTILE) || !('IntersectionObserver' in window) || !document.body) return;
-    var vu = {}, racine = document.documentElement;
+    var vu = {}, racine = document.documentElement, attente = 0;
+    function deborde(m) {
+      return m.scrollHeight - m.clientHeight > Math.max(16, m.clientHeight * 0.03) || m.scrollWidth - m.clientWidth > 16;
+    }
+    function maj() {
+      var m = document.querySelector('main'), tout = !!window.STL_SANS_DEFILEMENT && !!m && !deborde(m);
+      if (tout && m.scrollTop) m.scrollTop = 0;
+      racine.classList.toggle('stl-fige', tout || (!!vu.haut && !vu.bas));
+    }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { vu[e.target.getAttribute('data-bord')] = e.isIntersecting; });
-      racine.classList.toggle('stl-fige', !!vu.haut && !vu.bas);
+      maj();
     });
+    if (window.STL_SANS_DEFILEMENT) {        // checked again whenever the page redraws or the frame changes size
+      var plusTard = function () { if (!attente) attente = requestAnimationFrame(function () { attente = 0; maj(); }); };
+      new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
+      addEventListener('resize', plusTard);
+      maj();
+    }
     [['haut', 'top:0'], ['bas', 'bottom:48px']].forEach(function (x) {
       var d = document.createElement('div');
       d.setAttribute('data-bord', x[0]); d.setAttribute('aria-hidden', 'true'); d.setAttribute('data-notr', '');
@@ -928,6 +946,9 @@ const CONFIG = {
     ensemble: [['ZZ', 'OF', 'YH']],
   },
 };
+// the calendar never scrolls inside Wix's frame on a phone (its embed holds it all, UK Dec 4): every swipe moves the
+// Wix page (outils/langue.html, glisserPage). Not the plan page: it's longer than its embed.
+window.STL_SANS_DEFILEMENT = CONFIG.mode !== 'plan';
 
 /* =====================================================================================
    Outils de dates (les dates sont des chaînes « AAAA-MM-JJ », calculées en UTC : pas de piège
@@ -1440,7 +1461,7 @@ function ouvrirPop(p, el) {
   // calendar and right next to what was touched — people zoom in to read the calendar (UK, Dec 1); a full-width sheet
   // was twice the calendar's scale, came out huge once zoomed, and cut off (inside Wix's frame the zoom can't be known)
   const petit = innerWidth < 640 && mini() && !p.cls && !p.large && !!el && !!el.closest('[data-q], [data-cg], [data-p]');
-  const z = petit ? innerWidth / CONFIG.largeurMini : 1;
+  const z = petit ? innerWidth / CONFIG.largeurMini * reduit : 1;
   const sheet = innerWidth < 640 && !petit;
   pop.classList.toggle('petit', petit);
   pop.style.transformOrigin = petit ? '0 0' : '';
@@ -1524,6 +1545,7 @@ function afficher(garderPop) {
   const keep = v.scrollTop;
   v.innerHTML = S.vue === 'mois' ? vueMois() : S.vue === 'semaine' ? vueSemaine() : vueJour();
   if (S.vue === 'mois' && S.who) remplirMois(v);
+  tenirDansCadre();
   v.scrollTop = keep;
   if (S.vue === 'jour' && S.cur === nowLocal().d) v.scrollLeft = 0;
 }
@@ -1729,7 +1751,7 @@ function verifierTaille() {
   const largeurChange = innerWidth !== largeur;
   largeur = innerWidth; hauteur = innerHeight;
   ajusterTaille();
-  if (largeurChange) { clearTimeout(resizeT); resizeT = setTimeout(afficher, 150); }
+  if (largeurChange) { clearTimeout(resizeT); resizeT = setTimeout(afficher, 150); } else tenirDansCadre();
 }
 addEventListener('resize', verifierTaille);
 try { new ResizeObserver(verifierTaille).observe(document.documentElement); } catch (e) { /* old browser */ }
@@ -1771,6 +1793,23 @@ function mini() { return CONFIG.mode !== 'plan' && !S.leger && CONFIG.telephone 
 // compact layout: phones set to 'compact', or a very narrow frame on a computer
 function etroit() { return !mini() && cadreTelephone(); }
 let majPlein = () => {};                 // shows/hides « Plein écran » (set up at the end of the page)
+// In Wix's frame on a phone, the month holds in the frame: nothing scrolls inside, every swipe moves the Wix page (UK,
+// Dec 4: « the embed is large enough to hold all activities »). A month a bit taller than the frame (a 6th week, more
+// names, another phone's fonts) is shrunk a little more, centred — down to 70 % of the normal size; a month taller than
+// that (a person chosen: the months stacked) keeps its normal size and scrolls inside after all (outils/langue.html).
+let reduit = 1;
+function tenirDansCadre() {
+  const avant = reduit, app = document.getElementById('app'), v = document.getElementById('view');
+  if (!mini() || window === window.top || S.vue !== 'mois' || !v.children.length) reduit = 1;
+  else {
+    const R = e => e.getBoundingClientRect(), cs = [...v.children].map(R);   // all in the same (shrunk) units
+    const contenu = Math.max(...cs.map(c => c.bottom)) - Math.min(...cs.map(c => c.top)) + 2;
+    const r = (R(app).height - R(v).height + contenu) / R(app).height;      // > 1: taller than the frame
+    const voulu = Math.min(1, reduit / r);
+    reduit = voulu < 0.7 ? 1 : voulu;
+  }
+  if (Math.abs(reduit - avant) > 0.002) ajusterTaille();
+}
 function ajusterTaille() {
   majPlein();
   // what the calendar measured, shown when hovering the « Mis à jour » line (to sort out display problems)
@@ -1779,19 +1818,21 @@ function ajusterTaille() {
     ` · compact : ${etroit() ? 'oui' : 'non'}`;
   const app = document.getElementById('app');
   if (mini()) {
-    const z = innerWidth / CONFIG.largeurMini;
+    const z = innerWidth / CONFIG.largeurMini * reduit;
+    const marge = (innerWidth - CONFIG.largeurMini * z) / 2;          // centred when shrunk a bit more (tenirDansCadre)
     app.style.width = CONFIG.largeurMini + 'px';
     app.style.height = (innerHeight / z) + 'px';
     if (parEchelle()) {                          // scale the drawing (text included); the layout stays 760 px
-      app.style.zoom = '';
+      app.style.zoom = app.style.marginLeft = '';
       app.style.transformOrigin = '0 0';
-      app.style.transform = `scale(${z})`;
+      app.style.transform = (marge > 0.5 ? `translateX(${marge}px) ` : '') + `scale(${z})`;
     } else {
       app.style.transform = app.style.transformOrigin = '';
       app.style.zoom = z;
+      app.style.marginLeft = marge > 0.5 ? (marge / z) + 'px' : '';  // the zoom applies to the margin too
     }
   } else {
-    app.style.width = app.style.height = app.style.zoom = app.style.transform = app.style.transformOrigin = '';
+    app.style.width = app.style.height = app.style.zoom = app.style.transform = app.style.transformOrigin = app.style.marginLeft = '';
   }
   document.body.classList.toggle('etroit', etroit());
   document.getElementById('bLeg').hidden = !etroit();
