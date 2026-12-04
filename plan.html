@@ -345,6 +345,7 @@ window.EN_PAGE = [
 ['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions.', 'Supervisors (S): only sit if needed to keep the minimum number of positions.'],
 ['Le dernier tour de chacun finit le plus près possible de son départ : à la bascule de 13:00-13:30, on prend le côté où il finit le mieux, et un dernier tour passe avant les autres (sauf pour éviter plus de 2 h de pause).', 'Everyone\'s last turn ends as close as possible to when they leave: at the 13:00-13:30 switch, each person takes the side where they finish best, and a last turn goes ahead of the others (unless that would mean a break of more than 2 h for someone).'],
 ['Touchez une personne pour voir ses tours.', 'Tap a person to see their turns.'], ['Le texte (onglet Texte) se modifie avant de copier.', 'The text (Text tab) can be edited before copying.'],
+['Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5) ; plus de 2 h, jamais : à 5 positions, il prend la place de quelqu\'un qui peut sauter son tour.', 'No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5); more than 2 h, never: with 5 positions, they take the seat of someone who can skip their turn.'],
 ['Positions visées : 2 à 3 dès 07:00, 3 à 4 dès 10:00, 4 à 5 de 11:00 à 17:00, 3 à 4 jusqu\'à 20:00, puis 2 à 3 (une de moins le samedi).', 'Positions aimed for: 2 to 3 from 07:00, 3 to 4 from 10:00, 4 to 5 from 11:00 to 17:00, 3 to 4 until 20:00, then 2 to 3 (one fewer on Saturdays).'],
 ['Superviseurs (S) : avant 10 h, assis comme un contrôleur s\'il manque du monde (du côté qui a moins de contrôleurs) ; dès 10 h, en renfort entre parenthèses pour garder le minimum.', 'Supervisors (S): before 10:00, sit like a controller when people are lacking (on the side with fewer controllers); from 10:00, backups in brackets to keep the minimum.'],
 ['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions ; avant 10 h, comme un contrôleur s\'il manque du monde (du côté qui a moins de contrôleurs).', 'Supervisors (S): only sit if needed to keep the minimum number of positions; before 10:00, like a controller when people are lacking (on the side with fewer controllers).'],
@@ -1965,6 +1966,8 @@ const COTES = Object.assign({}, PLAN, {
   supAvant: 600,           // before 10:00, a supervisor sits as a controller when people are lacking (see renforts)
   maxAssis: 90,            // never more than 1 h 30 in a row (2 h: never); 1 h 30 only if nothing else works            // a supervisor tops up the positions only up to 3 (never 2 positions when 3 are wanted)
   maxPause: 90,            // no long breaks either: someone who would rest more than 1 h 30 sits now (an extra position, up to 5)
+  pauseMax: 120,           // more than 2 h without sitting: never (UK, Dec 4 — 2 h can happen, the 1515 often): with 5 seated,
+                           // they take the seat of someone who can skip this turn without going over 2 h
 });
 
 function planCotes(gens, cfg) {
@@ -2258,7 +2261,14 @@ function planCotes(gens, cfg) {
             cote.get(q) === k && dispoDe(q, t, b) === b);
           if (r) { qui[qui.indexOf(r)] = p; cote.set(p, k); relais.set(p, r); return; }
         }
-        if (qui.length + nn < C.maxPos) { qui.push(p); cote.set(p, k); }
+        if (qui.length + nn < C.maxPos) { qui.push(p); cote.set(p, k); return; }
+        // full: more than 2 h without sitting never happens (UK, Dec 4) — they take the seat of someone who can skip this
+        // turn without going over 2 h themselves: not on their last turn if possible, then the shortest wait
+        if (attente(p) > C.pauseMax) {
+          const q = qui.filter(q => q !== p && !q.sup && !relais.has(q) && ![...relais.values()].includes(q) && attente(q) <= C.pauseMax)
+            .sort((x, y) => (prochainTour(x) ? 0 : 1) - (prochainTour(y) ? 0 : 1) || attente(x) - attente(y) || tri(x, y))[0];
+          if (q) { qui[qui.indexOf(q)] = p; cote.set(p, k); }
+        }
       });
     // a supervisor completes the positions when the staff alone can't — optional, in brackets: up to 3 (the wanted
     // number, at most supJusqua), and from 10:00 up to the minimum too (UK, Dec 4: from 10:00 the supervisors are
@@ -2870,7 +2880,7 @@ function htmlDuPlan(day) {
     ` <span>Deux côtés qui alternent d'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, ` +
       `bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu'un de côté seulement s'il manque une position. ` +
       `Quelqu'un qui arrive en cours d'heure s'assoit tout de suite plutôt que d'attendre plus d'une heure. ` +
-      `Pas de longues pauses : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir s'assoit (une position de plus, jusqu'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).</span>` +
+      `Pas de longues pauses : quelqu'un qui resterait plus de 1 h 30 sans s'asseoir s'assoit (une position de plus, jusqu'à 5) ; plus de 2 h, jamais : à 5 positions, il prend la place de quelqu'un qui peut sauter son tour. Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).</span>` +
     (ens.length ? ` <span>🃏 Card game : ${ens.map(g => g.map(esc).join(' + ')).join(', ')} ${T('du même côté pour prendre leurs pauses ensemble.')}</span>` : '') +
     `</div>`;
   return html;
