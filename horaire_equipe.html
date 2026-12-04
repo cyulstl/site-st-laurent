@@ -664,6 +664,8 @@ window.EN_PAGE = [
   /* « Heure de fin »: the shift's end after the initials of the last turn (only the initials are underlined) */
   .plan-pos .q .fq { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 400; color: #5f6368; }
   .plan-pos .q.moi .fq { color: rgba(255,255,255,.85); }
+  .plan-pos.edit .mc .fq { font-size: 10px; margin-left: 3px; }
+  .plan-pos.edit .mc:has(.fq) { padding-right: 10px; }
   .plan-pers .fqp { position: absolute; top: 3px; line-height: 16px; font-size: 10px; color: var(--muted); white-space: nowrap; }
   .plan-vues .pm-coche { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; margin-right: 2px; white-space: nowrap; }
   .plan-vues .pm-coche input { margin: 0; }
@@ -2499,7 +2501,9 @@ function vueModif(day) {
     const n = nomPlan(lignes[r][1][k]);
     h += `<div class="q mc${n.opt ? ' opt' : ''}${x ? (x.ok ? ' vu' : ' tard') : ''}${dern.has(b) ? ' dern' : ''}${choisi(r, k) ? ' sel' : ''}" data-r="${r}" data-k="${k}" ` +
       `style="grid-column:${b.j + 2};grid-row:${r + 1}"${x ? ` title="${esc(x.titre)}"` : ''}>` +
-      `${x ? boutonOK(x) : ''}<span class="ini">${esc(n.i)}${n.sup ? ' (S)' : ''}</span><button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
+      `${x ? boutonOK(x) : ''}<span class="ini">${esc(n.i)}${n.sup ? ' (S)' : ''}</span>` +
+      // in « Modifier », the shift's end always shows on the last turn (on its last line) — UK, Dec 4
+      `${dern.get(b) != null && r === b.fin - 1 ? `<span class="fq">${hmP(dern.get(b))}</span>` : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
   }));
   return avisAlertes(day, lignes) + h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
     'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
