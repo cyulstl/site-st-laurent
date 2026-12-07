@@ -365,6 +365,8 @@ window.EN_PAGE = [
 ['Personnes à afficher', 'People to show'], ['Cochez une ou plusieurs personnes. Aucune case = tout le monde.', 'Tick one or more people. No box ticked = everyone.'],
 // legend
 ['Autre activité (formation…) : texte après les initiales', 'Other activity (training…): text after the initials'],
+['Une couleur par personne (2 à 4 personnes choisies)', 'One colour per person (2 to 4 people chosen)'],
+['Partie grise = autre activité (formation…)', 'Grey part = other activity (training…)'],
 ['Deux couleurs = quart prolongé ou partagé entre deux activités', 'Two colours = extended shift, or split between two activities'],
 ['Libre complet (8 h 30 en OT)', 'Avail. full (8 h 30 of OT)'], ['Libre partiel', 'Avail. partial'], ['Hachuré = pas encore publié', 'Hatched = not published yet'],
 ['pâli = fin d\'une nuit commencée la veille', 'faded = end of a night that started the day before'],
@@ -546,6 +548,7 @@ window.EN_PAGE = [
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
 
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+  #who .dot { margin-right: 3px; vertical-align: 0; }
   .ot { font-style: italic; }
   .autre { text-decoration: underline dotted; }
   [data-p]:hover { text-decoration: underline; }
@@ -1044,15 +1047,28 @@ function heuresCouverture(q) {
   const t = m => hm(hhmm((mins(q.a) + m) % 1440));
   return r.map(([x, y]) => `${t(x)} - ${t(y)}`).join(', ');
 }
+// 2 to 4 people chosen: one colour per person instead of per shift type (UK, Dec 7), in the order they were ticked.
+// A mixed shift keeps its grey part (the other activity); the legend and « Tout le monde ▾ » show who is which colour.
+// (hues the shift types don't use — teal, purple, blue, brown, red, yellow, grey are taken — since the week view still
+// shows everyone else in their shift-type colours)
+const COUL_PERS = [
+  { couleur: '#e8710a', teinte: '#fde0c8' },     // orange
+  { couleur: '#188038', teinte: '#cdeccf' },     // green
+  { couleur: '#d81b60', teinte: '#f9d2e1' },     // pink
+  { couleur: '#827717', teinte: '#eef2c4' },     // olive
+];
+const parPersonne = () => S.sel.length >= 2 && S.sel.length <= COUL_PERS.length;
+const couleurPers = w => (parPersonne() && S.sel.includes(w) ? COUL_PERS[S.sel.indexOf(w)] : null);
 // two-tone (or more) background, in time order and to scale: 06:15–10:00 coverage, 10:00–15:00 grey…
-function degradeQ(q) {
-  if (!q.parts && q.prolonge && !estGris(q)) {
+// (pers: the person's colour when colours are per person — then every part but the grey one takes it)
+function degradeQ(q, pers) {
+  if (!q.parts && q.prolonge && !estGris(q) && !pers) {
     const dur = q.fin - q.off, pct = m => (100 * m / dur).toFixed(1) + '%', P = q.prolonge;
     const seg = [[P.normal, couleurQ(q).teinte], [P.extra, P.gx.teinte]].sort((x, y) => x[0][0] - y[0][0]);
     return `linear-gradient(90deg, ${seg.map(([r, c]) => `${c} ${pct(r[0])} ${pct(r[1])}`).join(', ')})`;
   }
   if (!q.parts) return '';
-  const dur = q.fin - q.off, base = couleurQ(q).teinte, pct = m => (100 * m / dur).toFixed(1) + '%';
+  const dur = q.fin - q.off, base = (pers || couleurQ(q)).teinte, pct = m => (100 * m / dur).toFixed(1) + '%';
   // cut the shift at every part's start and end; each piece takes the colour of what wins there:
   // another activity (grey) > coverage (S) > coverage > no part at all (the shift's colour)
   const bornes = [...new Set([0, dur, ...q.parts.flatMap(p => [p.s0, p.s1])])].sort((x, y) => x - y);
@@ -1060,11 +1076,14 @@ function degradeQ(q) {
   for (let i = 0; i + 1 < bornes.length; i++) {
     const x = bornes[i], y = bornes[i + 1], la = q.parts.filter(p => p.s0 <= x && p.s1 >= y);
     const k = la.some(p => p.k === 2) ? 2 : la.some(p => p.k === 1) ? 1 : la.length ? 0 : -1;
-    stops.push(`${k < 0 ? base : couleurPart(q, k).teinte} ${pct(x)} ${pct(y)}`);
+    stops.push(`${k < 0 ? base : pers && k !== 2 ? pers.teinte : couleurPart(q, k).teinte} ${pct(x)} ${pct(y)}`);
   }
   return `linear-gradient(90deg, ${stops.join(', ')})`;
 }
-const styleQ = q => { const c = couleurQ(q), g = degradeQ(q); return `--c:${c.couleur};--t:${c.teinte}` + (g ? `;--deg:${g}` : ''); };
+const styleQ = q => {
+  const p = couleurPers(q.who), c = p || couleurQ(q), g = degradeQ(q, p);
+  return `--c:${c.couleur};--t:${c.teinte}` + (g ? `;--deg:${g}` : '');
+};
 // what a shift shows: initials, « (S) » for a supervisor, then any activity that is not coverage
 const nomQ = q => q.who + (q.f & 2 ? ' (S)' : '');
 const labelQ = q => nomQ(q) + (q.act ? ' ' + q.act : '');
@@ -1299,6 +1318,12 @@ function caseEtroite(d) {                         // phone: counts per group, ta
     if (q) return `<div class="pills"><span class="pill t" style="${styleQ(q)}" data-q="${q.id}">${q.f & 1 ? '$' : ''}${hm(q.a)}<br>${hm(q.b)}</span></div>`;
     return congesLibres(d).length ? `<div class="pills"><span class="pill" style="--t:var(--soft)" data-cg="${S.who}|${d}">C</span></div>` : '';
   }
+  if (parPersonne()) {                            // colours per person: one pill each, in their colour
+    const qui = new Set(quarts(d).map(q => q.who));
+    return '<div class="pills">' + S.sel.filter(w => qui.has(w)).map(w =>
+      `<span class="pill" style="--t:${couleurPers(w).teinte};border-left:2px solid ${couleurPers(w).couleur}">${esc(w)}</span>`).join('') +
+      (congesLibres(d).length ? `<span class="pill" style="--t:var(--soft);color:var(--muted)" title="En congé">C${congesLibres(d).length}</span>` : '') + '</div>';
+  }
   // same order as the list: A = other activity, coverage per group, L = shifts en banque, C = on leave (if shown)
   const n = {};
   let a = 0;
@@ -1436,7 +1461,7 @@ function popQuart(q) {
   if ((q.f & 2) && c !== CONFIG.superviseur) tags.push(`<span>${CONFIG.superviseur.nom}</span>`);
   if (q.f & 1) tags.push('<span>$ Temps supplémentaire</span>');
   if (q.prolonge) tags.push('<span>Quart prolongé</span>');
-  return { c: c.couleur, html:
+  return { c: (couleurPers(q.who) || c).couleur, html:
     `<h3>${esc(nomQ(q))}</h3><div class="dt">${q.minuit ? `Commence à minuit le ${jourLong(q.jour)} · nuit du ${fmt(q.day, { weekday: 'long', day: 'numeric' })} au ${fmt(q.jour, { day: 'numeric' })}`
       : jourLong(q.day) + (minuitQ(q) ? ' · commence à minuit (fait partie du soir d\'avant)' : '')}</div>` +
     `<div class="tm">${heures(q)} <small>${duree(q.fin - q.off)}${q.fin > 1440 ? ' · finit le lendemain' : ''}</small></div>` +
@@ -1469,7 +1494,7 @@ function popPersonne(w) {                        // week view: that person's wee
   for (let i = 0; i < 7; i++) {
     const d = addDays(start, i);
     const qs = (S.byDay[d] || []).filter(q => q.who === w);
-    const txt = qs.length ? qs.map(q => `<i class="dot" style="--c:${couleurQ(q).couleur}"></i>${heures(q)}` +
+    const txt = qs.length ? qs.map(q => `<i class="dot" style="--c:${(couleurPers(w) || couleurQ(q)).couleur}"></i>${heures(q)}` +
       (q.act ? ` <span style="color:var(--muted)">${esc(q.act)}</span>` : '')).join('<br>')
       : (S.congeDay[d] || []).includes(w) ? '<span style="color:var(--muted)">congé</span>' : '<span style="color:var(--muted)">—</span>';
     li += `<li><span class="j">${fmt(d, { weekday: 'short', day: 'numeric' })}</span><span>${txt}</span></li>`;
@@ -1588,7 +1613,10 @@ function remplirFiltre() {
   if (S.data) { S.sel = S.sel.filter(w => gens.includes(w)); S.who = S.sel.length === 1 ? S.sel[0] : ''; }
   const n = S.sel.length;
   document.getElementById('who').innerHTML =
-    (!n ? '<span class="lg-who">Tout le monde</span><span class="ct-who">Tous</span>' : n <= 3 ? esc(S.sel.join(', ')) : `${n} personnes`) + ' ▾';
+    (!n ? '<span class="lg-who">Tout le monde</span><span class="ct-who">Tous</span>'
+      : n <= 3 ? S.sel.map(w => (couleurPers(w) ? `<i class="dot" style="--c:${couleurPers(w).couleur}"></i>` : '') + esc(w)).join(', ')
+      : `${n} personnes`) + ' ▾';
+  legende();                                     // the legend follows (a colour per person, or per shift type)
 }
 
 function popFiltre() {
@@ -1601,10 +1629,17 @@ function popFiltre() {
 }
 
 function legende() {
-  let h = CONFIG.groupes.map(g => `<span><i class="dot" style="--c:${g.couleur}"></i>${T(g.nom)} (${g.lettre})</span>`).join('');
-  h += `<span><i class="dot" style="--c:${CONFIG.superviseur.couleur}"></i>${CONFIG.superviseur.nom}</span>`;
-  h += `<span><i class="dot" style="--c:${CONFIG.stagiaire.couleur}"></i>${CONFIG.stagiaire.nom}</span>`;
-  h += `<span><i class="dot" style="--c:${CONFIG.autre.couleur}"></i>${CONFIG.autre.nom} : texte après les initiales</span>`;
+  let h;
+  if (parPersonne()) {                            // 2 to 4 people: a colour each (see COUL_PERS)
+    h = S.sel.map((w, i) => `<span><i class="dot" style="--c:${COUL_PERS[i].couleur}"></i><b data-notr>${esc(w)}</b></span>`).join('') +
+      '<span>Une couleur par personne (2 à 4 personnes choisies)</span>';
+    h += `<span><i class="dot" style="--c:${CONFIG.autre.couleur}"></i>Partie grise = autre activité (formation…)</span>`;
+  } else {
+    h = CONFIG.groupes.map(g => `<span><i class="dot" style="--c:${g.couleur}"></i>${T(g.nom)} (${g.lettre})</span>`).join('');
+    h += `<span><i class="dot" style="--c:${CONFIG.superviseur.couleur}"></i>${CONFIG.superviseur.nom}</span>`;
+    h += `<span><i class="dot" style="--c:${CONFIG.stagiaire.couleur}"></i>${CONFIG.stagiaire.nom}</span>`;
+    h += `<span><i class="dot" style="--c:${CONFIG.autre.couleur}"></i>${CONFIG.autre.nom} : texte après les initiales</span>`;
+  }
   h += '<span>$ = OT</span>';
   h += '<span>Deux couleurs = quart prolongé ou partagé entre deux activités</span>';
   h += '<span><i class="dot" style="--c:#c4c7c5"></i>Congé</span>';

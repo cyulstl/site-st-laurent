@@ -35,6 +35,8 @@
 ['Personnes à afficher', 'People to show'], ['Cochez une ou plusieurs personnes. Aucune case = tout le monde.', 'Tick one or more people. No box ticked = everyone.'],
 // legend
 ['Autre activité (formation…) : texte après les initiales', 'Other activity (training…): text after the initials'],
+['Une couleur par personne (2 à 4 personnes choisies)', 'One colour per person (2 to 4 people chosen)'],
+['Partie grise = autre activité (formation…)', 'Grey part = other activity (training…)'],
 ['Deux couleurs = quart prolongé ou partagé entre deux activités', 'Two colours = extended shift, or split between two activities'],
 ['Libre complet (8 h 30 en OT)', 'Avail. full (8 h 30 of OT)'], ['Libre partiel', 'Avail. partial'], ['Hachuré = pas encore publié', 'Hatched = not published yet'],
 ['pâli = fin d\'une nuit commencée la veille', 'faded = end of a night that started the day before'],
