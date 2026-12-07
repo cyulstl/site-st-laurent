@@ -770,11 +770,12 @@ function construire() {
     Object.keys(P).sort().map(w => `<option${w === garde ? ' selected' : ''}>${esc(w)}</option>`).join('');
   if (!P[S.moi]) S.moi = '';
 }
+// on a confirmed leave that day (« Congés » list, or « Congé prolongé »; start or end may be empty)
+const enConge = (w, d) => ((S.P[w] && S.P[w].conges) || []).some(([a, b]) => (!a || d >= a) && (!b || d <= b));
 function cycleTravaille(w, d) {
   const p = S.P[w];
   if (!S.cyc || !p || !p.k) return null;
-  // on an approved leave that day (« Congés » list; start or end may be empty): no cycle
-  if ((p.conges || []).some(([a, b]) => (!a || d >= a) && (!b || d <= b))) return null;
+  if (enConge(w, d)) return null;                                     // on leave that day: no cycle
   const n = di(d) - di(S.cyc.debut), j = ((n % 9) + 9) % 9 + 1;
   return ((j - p.k + 9) % 9) < 5;
 }
@@ -898,7 +899,9 @@ const prevus = (D, grp) => Object.values(S.P).reduce((n, p) =>
    ===================================================================================== */
 function analyser(D) {
   const moi = S.moi, out = { D, pub: publie(D), libres: [], paires: [] };
-  const peut = w => w !== moi && !!S.P[w] && !S.P[w].stag;      // trainees can't cover a shift: never offered
+  // trainees can't cover a shift, and someone on a confirmed leave that day (« Congés ») isn't called (UK, Dec 7):
+  // never offered — neither for the whole shift nor in a pair of 12 h shifts
+  const peut = w => w !== moi && !!S.P[w] && !S.P[w].stag && !enConge(w, D);
   if (out.pub) {
     const X = quartDe(moi, D).find(estCouverture);
     if (!X) return out;

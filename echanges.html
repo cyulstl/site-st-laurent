@@ -685,11 +685,12 @@ function construire() {
 }
 
 // 5-4 cycle: true = works that day, false = off, null = unknown
+// on a confirmed leave that day (« Congés » list, or « Congé prolongé »; start or end may be empty)
+const enConge = (w, d) => ((S.P[w] && S.P[w].conges) || []).some(([a, b]) => (!a || d >= a) && (!b || d <= b));
 function cycleTravaille(w, d) {
   const p = S.P[w];
   if (!S.cyc || !p || !p.k) return null;
-  // on an approved leave that day (« Congés » list; start or end may be empty): no cycle
-  if ((p.conges || []).some(([a, b]) => (!a || d >= a) && (!b || d <= b))) return null;
+  if (enConge(w, d)) return null;                                     // on leave that day: no cycle
   const n = di(d) - di(S.cyc.debut), j = ((n % 9) + 9) % 9 + 1;
   return ((j - p.k + 9) % 9) < 5;
 }
@@ -774,7 +775,8 @@ const peutEchanger = w => w !== S.moi && !!S.P[w];
 function chercher() {
   const moi = S.moi, D = S.jour, pub = publie(D), F = S.fenetre;
   const X = pub ? quartDe(moi, D).find(estCouverture) : null;
-  const gens = Object.keys(S.P).filter(peutEchanger).sort();
+  // someone on a confirmed leave that day (« Congés ») isn't offered (UK, Dec 7)
+  const gens = Object.keys(S.P).filter(w => peutEchanger(w) && !enConge(w, D)).sort();
   const res = { pub, X, libres: [], memeJour: [] };
   if (pub && !X) return res;                                           // nothing to give that day
   const jX = X ? jourDe(X) : D;                                         // the day that counts (a night: the day it ends)
@@ -788,7 +790,7 @@ function chercher() {
     for (let k = -F; k <= F; k++) {
       const d = addDays(D, k);
       if (k === 0 || d < AUJ) continue;
-      if (S.P[moi].cg.has(d) || S.P[w].cg.has(d)) continue;
+      if (S.P[moi].cg.has(d) || S.P[w].cg.has(d) || enConge(w, d)) continue;   // on leave: nothing to trade back
       if (publie(d)) {
         if (quartDe(moi, d).length) continue;                          // I already work that day
         for (const Y of quartDe(w, d).filter(estCouverture)) {
