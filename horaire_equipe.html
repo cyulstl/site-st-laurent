@@ -417,6 +417,12 @@ window.EN_PAGE = [
 ['Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5) ; plus de 2 h, jamais : à 5 positions, il prend la place de quelqu\'un qui peut sauter son tour.', 'No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5); more than 2 h, never: with 5 positions, they take the seat of someone who can skip their turn.'],
 ['En dernier recours seulement, après les pauses de 45 : le flow ({x}) peut s\'asseoir.', 'Last resort only, after the 45-min breaks: the flow ({x}) can sit.'],
 ['Un superviseur 1030 pas prolongé (10:30-19:15) est le flow (coordo), dans la bulle « Coordo » : pas dans le plan, en dernier recours seulement, après les pauses de 45.', 'A non-extended 1030 supervisor shift (10:30-19:15) is the flow (coordo), in the « Coordo » bubble: not in the plan, a last resort only, after the 45-min breaks.'],
+['Début', 'Start'], ['Fin', 'End'], ['Assis comme d\'habitude en dehors de ces heures.', 'Sits as usual outside these hours.'],
+['Ses heures de coordo (10:30-19:15 au départ) se changent au-dessus du plan : ses tours pendant ces heures sont retirés, les autres restent.', 'Their coordo hours (10:30-19:15 to start with) are changed above the plan: their turns during those hours come off, the others stay.'],
+['🕘 Quarts… corrige un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé).', '🕘 Shifts… corrects a shift ESS doesn\'t show yet (extended, added, changed).'],
+['🕘 Quarts…', '🕘 Shifts…'], ['Oublier la correction', 'Forget the correction'], ['Qui ?', 'Who?'], ['superviseur', 'supervisor'], ['Corrigés :', 'Corrected:'],
+['Pour un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé) : le plan calculé en tient compte. Un plan déjà modifié à la main ne bouge pas : ajoute ses tours avec ＋. Gardé sur cet appareil.', 'For a shift ESS doesn\'t show yet (extended, added, changed): the calculated plan takes it into account. A plan already edited by hand doesn\'t move: add their turns with ＋. Kept on this device.'],
+['Quarts corrigés à la main (sur cet appareil) :', 'Shifts corrected by hand (on this device):'],
 ['Coordo (flow) : le superviseur 1030, trouvé à l\'horaire.', 'Coordo (flow): the 1030 supervisor, found on the schedule.'],
 ['Coordo (flow) : choisi à la main.', 'Coordo (flow): chosen by hand.'],
 ['Pas de coordo (flow) trouvé ce jour-là.', 'No coordo (flow) found that day.'],
@@ -749,6 +755,13 @@ window.EN_PAGE = [
   .coordo .coordo-ch { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
   .coordo-case { position: relative; z-index: 2; display: flex; justify-content: flex-end; align-items: center; min-width: 0; }
   .coordo-haut { display: flex; justify-content: flex-end; margin: 0 0 4px; }
+  .pm-coordo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; }
+  .pm-coordo input[type=time] { font: inherit; padding: 1px 4px; border: 1px solid var(--line); border-radius: 6px; }
+  .pm-coordo .pm-note { color: var(--muted); font-size: 12px; }
+  .pm-corrs { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
+  .pm-corr { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; border-radius: 10px; background: #fef7e0; border: 1px solid #f9d27a; }
+  .pm-corr button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1; padding: 0 2px; }
+  .pm-sup { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; }
   /* ⚠ sitting until less than 30 min before the end of the shift, or outside it: light orange; ✓ (left) confirms it —
      normal again, a faint ✓ stays to bring the warning back */
   /* the last sit of the person's shift: underlined (they go home after it) */
@@ -2495,8 +2508,9 @@ const hhmmP = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 6
 // the people of an operational day: the day shifts of that date, then its nights (22:15, 23:00, and the 00:00 of
 // the next date, shown the evening before). Supervisors, trainees and other activities don't sit.
 function gensPlan(day) {
-  const pris = [], hors = [], flows = [], auto = [], choix = coordoChoisi(day);
+  const pris = [], hors = [], flows = [], auto = [], ch = coordoChoisi(day), corr = quartsCorriges(day);
   for (const q of S.byDay[day] || []) {
+    if (corr[q.who] && !estStag(q.who)) continue;          // corrected by hand: the correction below replaces it
     const pourquoi = estStag(q.who) ? 'en formation' : ((q.f & 4) && !q.parts) ? (q.act || 'autre activité') : '';
     if (pourquoi) { hors.push([q.who, pourquoi]); continue; }
     const fen = q.parts ? couvertureQ(q).map(([x, y]) => [q.off + x, q.off + y]) : null;
@@ -2508,40 +2522,95 @@ function gensPlan(day) {
     // (who then counts like any supervisor).
     const flow = (q.f & 2) && !q.parts && q.a === '1030' && q.b === '1915';
     if (flow && !auto.includes(q.who)) auto.push(q.who);
-    if (choix == null ? flow : q.who === choix) {
+    if (ch == null && flow) {
       hors.push([q.who, 'flow / coordo']); flows.push({ i: q.who, s: q.off, e: q.fin, ot: !!(q.f & 1), sup: !!(q.f & 2), flow: true }); continue;
     }
     pris.push({ i: q.who, s: q.off, e: q.fin, ot: !!(q.f & 1), sup: !!(q.f & 2), fen, a: q.a, b: q.b });
   }
+  // shifts corrected by hand in « Modifier » (UK, Dec 8: ESS not caught up yet — GA stayed after his shift): plain
+  // coverage at those hours; someone not on the schedule that day is added
+  Object.entries(corr).forEach(([i, c]) => {
+    if (estStag(i)) return;
+    const t = bornesQuart(c.a, c.b);
+    pris.push({ i, s: t.s, e: t.e, ot: !!c.ot, sup: !!c.sup, fen: null, a: c.a, b: c.b, corrige: true });
+  });
+  // the coordo chosen by hand: off the plan during their coordo hours only (default 10:30-19:15); the rest of their
+  // shift they sit as usual (UK, Dec 8: GA sat in the morning, then coordo from 10:30)
+  if (ch && ch.i) {
+    const [ca, cb] = fenetreCoordo(ch);
+    flows.push({ i: ch.i, s: ca, e: cb, sup: true, flow: true });
+    for (let k = pris.length - 1; k >= 0; k--) {
+      const p = pris[k]; if (p.i !== ch.i) continue;
+      const reste = (p.fen && p.fen.length ? p.fen : [[p.s, p.e]])
+        .flatMap(([x, y]) => (cb <= x || ca >= y ? [[x, y]] : [[x, ca], [cb, y]].filter(([u, v]) => v > u)));
+      if (!reste.length) { pris.splice(k, 1); hors.push([p.i, 'flow / coordo']); }
+      else pris[k] = Object.assign({}, p, { fen: reste });
+    }
+  }
   // coordo: who is in the bubble ('' = nobody), auto: whether it's the 1030 found on its own (nothing chosen by hand)
-  const coordo = choix == null ? auto.join(' / ') : choix;
-  return { pris: pris.sort((x, y) => x.s - y.s || (x.i < y.i ? -1 : 1)), hors, flows, coordo, auto: choix == null, coordoAuto: auto.join(' / ') };
+  const coordo = ch == null ? auto.join(' / ') : ch.i;
+  return { pris: pris.sort((x, y) => x.s - y.s || (x.i < y.i ? -1 : 1)), hors, flows, coordo, auto: ch == null, coordoAuto: auto.join(' / ') };
+}
+// a shift's start and end on the plan's day (minutes): before 04:00 = the night after (00:00 is shown the evening before)
+function bornesQuart(a, b) { let s = mins(a); if (s < 240) s += 1440; let e = mins(b); while (e <= s) e += 1440; return { s, e }; }
+// the coordo's hours (minutes): those chosen, else 10:30-19:15 (the flow's shift)
+function fenetreCoordo(ch) { const t = bornesQuart(ch.a || '1030', ch.b || '1915'); return [t.s, t.e]; }
+// ---- shifts corrected by hand in « Modifier », per day on this device: { initials: { a: '0615', b: '1915', sup } }
+const cleQuarts = d => 'planQuarts.' + d;
+S.planQuarts = {};
+function quartsCorriges(day) {
+  if (!(day in S.planQuarts)) {
+    let x = {}; try { x = JSON.parse(localStorage.getItem(cleQuarts(day)) || '{}') || {}; } catch (e) { x = {}; }
+    S.planQuarts[day] = x && typeof x === 'object' ? x : {};
+  }
+  return S.planQuarts[day];
+}
+function garderQuart(day, i, c) {             // c: { a, b, sup }, or null to forget the correction
+  const o = Object.assign({}, quartsCorriges(day)); if (c) o[i] = c; else delete o[i];
+  S.planQuarts[day] = o;
+  try { if (Object.keys(o).length) localStorage.setItem(cleQuarts(day), JSON.stringify(o)); else localStorage.removeItem(cleQuarts(day)); }
+  catch (e) { /* this visit only */ }
 }
 // ---- the coordo chosen by hand in « Modifier » (dragged onto the bubble, or picked in its menu), per day on this device:
 // null = automatic (the 1030 supervisor), '' = nobody, else their initials
 const cleCoordo = d => 'planCoordo.' + d;
 S.planCoordo = {};
+// (null = automatic; { i: '' } = nobody; { i, a, b } = that person, a-b their coordo hours, default 10:30-19:15)
 function coordoChoisi(day) {
-  if (!(day in S.planCoordo)) { let x = null; try { x = localStorage.getItem(cleCoordo(day)); } catch (e) { /* none */ } S.planCoordo[day] = x; }
+  if (!(day in S.planCoordo)) {
+    let x = null; try { x = localStorage.getItem(cleCoordo(day)); } catch (e) { /* none */ }
+    let v = null; if (x != null) { try { v = x.startsWith('{') ? JSON.parse(x) : { i: x }; } catch (e) { v = null; } }
+    S.planCoordo[day] = v;
+  }
   return S.planCoordo[day];
 }
 function garderCoordo(day, v) {
   S.planCoordo[day] = v;
-  try { if (v == null) localStorage.removeItem(cleCoordo(day)); else localStorage.setItem(cleCoordo(day), v); } catch (e) { /* this visit only */ }
+  try { if (v == null) localStorage.removeItem(cleCoordo(day)); else localStorage.setItem(cleCoordo(day), JSON.stringify(v)); } catch (e) { /* this visit only */ }
 }
+// an edited plan: the coordo's turns during their coordo hours come off — the others stay (UK, Dec 8)
+function coordoDansPlan(day) {
+  const ch = coordoChoisi(day); if (!ch || !ch.i || !planEdite(day)) return false;
+  const [ca, cb] = fenetreCoordo(ch), dedans = l => l[0] >= ca && l[0] < cb && l[1].some(y => nomPlan(y).i === ch.i);
+  if (!lignesDuPlan(day).some(dedans)) return false;
+  modifier(L => { L.forEach(l => { if (dedans(l)) l[1] = l[1].filter(y => nomPlan(y).i !== ch.i); }); return L; });
+  return true;
+}
+// the coordo's hours as text when chosen by hand (« 10:30-19:15 »), else ''
+const heuresCoordo = day => { const ch = coordoChoisi(day); if (!ch || !ch.i) return ''; const [a, b] = fenetreCoordo(ch); return hmP(a) + '-' + hmP(b); };
 // the « Coordo » bubble: in the Positions grid, top right (in the last lanes, free while the early-morning people sit
 // on the left), else just above the grid. In « Modifier »: a turn dropped on it makes that person the coordo; a tap
 // opens its menu (automatic, nobody, anyone at work that day, anyone else).
 function bulleCoordo(day, edit) {
   const g = gensPlan(day), qui = g.coordo;
-  const titre = qui ? (g.auto ? T('Coordo (flow) : le superviseur 1030, trouvé à l\'horaire.') : T('Coordo (flow) : choisi à la main.'))
-    : T('Pas de coordo (flow) trouvé ce jour-là.');
+  const titre = qui ? (g.auto ? T('Coordo (flow) : le superviseur 1030, trouvé à l\'horaire.') : T('Coordo (flow) : choisi à la main.') +
+    ' ' + heuresCoordo(day)) : T('Pas de coordo (flow) trouvé ce jour-là.');
   let menu = '';
   if (edit) {
     const o = (v, n, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(n)}</option>`;
     const ici = [...new Set([...g.pris, ...g.flows].map(p => p.i))].sort(), tous = (S.data && S.data.gens) || [];
     const reste = tous.filter(w => !ici.includes(w) && !estStag(w)).sort();
-    const choix = coordoChoisi(day);
+    const ch = coordoChoisi(day), choix = ch == null ? null : ch.i;
     menu = `<select class="coordo-ch" data-plan-ch="coordo" aria-label="${esc(T('Coordo'))}">` +
       o('*auto', g.coordoAuto ? T('Automatique ({x})').replace('{x}', g.coordoAuto) : T('Automatique (aucun 1030)'), choix == null) +
       o('', T('Personne'), choix === '') +
@@ -2649,7 +2718,8 @@ function ajouterAuPlan(day, i) {
   try {
     const lim = addDays(nowLocal().d, -30);
     Object.keys(localStorage).filter(k => (k.startsWith('planEdit.') && k.slice(9) < lim) || (k.startsWith('planOK.') && k.slice(7) < lim) ||
-        (k.startsWith('planGens.') && k.slice(9) < lim) || (k.startsWith('planCoordo.') && k.slice(11) < lim))
+        (k.startsWith('planGens.') && k.slice(9) < lim) || (k.startsWith('planCoordo.') && k.slice(11) < lim) ||
+        (k.startsWith('planQuarts.') && k.slice(11) < lim))
       .forEach(k => localStorage.removeItem(k));
   } catch (e) { /* ignore */ }
 })();
@@ -2733,9 +2803,18 @@ function avisAlertes(day, lignes) {
 // ✏️ Modifier: the same Positions grid, so the look barely changes — one box per turn (a run of turns isn't one long
 // block, so each turn can be dragged or removed), a faint × on each box, ＋ (add someone) and 🗑 (delete the line) at the
 // end of each line; ↶ is next to ✏️ Modifier, ⏱ Pauses 45… and ＋ Ligne under the plan (outilsModif)
+// « Modifier »: the coordo's hours (chosen by hand, or the 1030's to change them), above the grid
+function barreCoordo(day) {
+  const g = gensPlan(day), ch = coordoChoisi(day), qui = ch ? ch.i : g.coordoAuto.split(' / ')[0];
+  if (!qui) return '';
+  const [a, b] = fenetreCoordo(ch || {}), v = t => hmP(t);
+  return `<div class="pm-coordo"><span class="coordo"><small>Coordo</small><b data-notr>${esc(qui)}</b></span> ` +
+    `<label>${T('Début')} <input type="time" step="900" data-plan-ch="coa" value="${v(a)}"></label> <label>${T('Fin')} <input type="time" step="900" data-plan-ch="cob" value="${v(b)}"></label>` +
+    `<span class="pm-note">${T('Assis comme d\'habitude en dehors de ces heures.')}</span></div>`;
+}
 function vueModif(day) {
   const lignes = lignesDuPlan(day), sel = S.planSel, choisi = (r, k) => sel.some(([a, b]) => a === r && b === k);
-  if (!lignes.length) return '<div class="plan-aide">Personne à l\'horaire.</div>';
+  if (!lignes.length) return barreCoordo(day) + '<div class="plan-aide">Personne à l\'horaire.</div>';
   const { L, blocs } = lanesDuPlan(lignes);
   let h = `<div class="plan-pos edit" style="grid-template-columns:44px repeat(${L},minmax(0,1fr)) 38px">`;
   lignes.forEach(([t, qui, note], r) => {
@@ -2758,12 +2837,14 @@ function vueModif(day) {
       // in « Modifier », the shift's end always shows on the last turn (on its last line) — UK, Dec 4
       `${dern.get(b) != null && r === b.fin - 1 ? `<span class="fq">${hmP(dern.get(b))}</span>` : ''}<button type="button" class="px" data-plan="mx" data-r="${r}" data-k="${k}" aria-label="Retirer" title="Retirer">×</button></div>`;
   }));
-  return avisAlertes(day, lignes) + (pc ? '' : `<div class="coordo-haut">${bulle}</div>`) + h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
+  return avisAlertes(day, lignes) + barreCoordo(day) + (pc ? '' : `<div class="coordo-haut">${bulle}</div>`) + h + '</div><div class="plan-aide">Glisse une case vers une autre ligne pour la déplacer (ou touche-la, puis touche la ligne). ' +
     'Double-clique une personne (ou touche-la deux fois) pour choisir tous ses tours : glisse-les ensemble, ils gardent leur écart ' +
     '(14:00, 16:00, 18:00 glissés d\'une ligne → 15:00, 17:00, 19:00), et × les retire tous. × retire une personne, ＋ au bout de la ligne ' +
     'en ajoute une, 🗑 supprime la ligne, ↶ annule la dernière modification (Ctrl+Z). Tes changements restent sur cet appareil et ' +
     's\'affichent aussi dans Par personne, Texte et à l\'impression. Coordo : glisse une case sur la bulle « Coordo » pour mettre cette ' +
-    'personne à la place, ou touche la bulle pour choisir n\'importe qui (ou revenir au 1030 trouvé à l\'horaire).</div>';
+    'personne à la place, ou touche la bulle pour choisir n\'importe qui (ou revenir au 1030 trouvé à l\'horaire). ' +
+    'Ses heures de coordo (10:30-19:15 au départ) se changent au-dessus du plan : ses tours pendant ces heures sont retirés, les autres restent. ' +
+    '🕘 Quarts… corrige un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé).</div>';
 }
 // ✏️ Modifier's tools under the plan (next to Copier / Imprimer) and their bars
 function outilsModif(day) {
@@ -2772,14 +2853,35 @@ function outilsModif(day) {
   const a0 = (L.find(l => l[0] >= 840) || L[0] || [0])[0], b0 = (L.find(l => l[0] >= a0 + 240) || L[L.length - 1] || [0])[0];
   const fin = L.length ? L[L.length - 1][0] + 60 : 0;
   return {
-    boutons: '<button data-plan="m45">⏱ Pauses 45…</button><button data-plan="mligne">＋ Ligne</button>',
+    boutons: '<button data-plan="m45">⏱ Pauses 45…</button><button data-plan="mligne">＋ Ligne</button><button data-plan="mquart">🕘 Quarts…</button>',
     barres: `<div class="pm-bar" id="pm45" hidden>De <select id="m45a">${opt(a0)}</select> à <select id="m45b">${opt(b0)}` +
       `<option value="${fin}">${hmP(fin)} (fin)</option></select>` +
       '<button data-plan="m45ok" class="ok">Appliquer</button><button data-plan="mfermer">Annuler</button>' +
       '<div class="pm-note">Le bloc devient « ==== Pauses 45 ==== », suivi de ses lignes, vides (15:00, 16:00…). À l\'heure de fin, le plan reprend avec les initiales.</div></div>' +
       '<div class="pm-bar" id="pmLigne" hidden>Heure <input type="time" id="mlT" step="300">' +
-      '<button data-plan="mlok" class="ok">Ajouter</button><button data-plan="mfermer">Annuler</button></div>'
+      '<button data-plan="mlok" class="ok">Ajouter</button><button data-plan="mfermer">Annuler</button></div>' + barreQuarts(day)
   };
+}
+// 🕘 Quarts…: a shift ESS doesn't show yet (extended, added, changed — UK, Dec 8), for the computed plan; the person's
+// current hours come up when chosen
+function barreQuarts(day) {
+  const corr = quartsCorriges(day), tous = (S.data && S.data.gens) || [], ici = new Map();
+  (S.byDay[day] || []).forEach(q => { if (!ici.has(q.who) && !estStag(q.who)) ici.set(q.who, { i: q.who, a: q.a, b: q.b, sup: !!(q.f & 2) }); });
+  Object.entries(corr).forEach(([i, c]) => ici.set(i, { i, a: c.a, b: c.b, sup: !!c.sup }));
+  const o = p => `<option value="${esc(p.i)}" data-a="${esc(p.a || '')}" data-b="${esc(p.b || '')}" data-s="${p.sup ? 1 : ''}">${esc(p.i)}` +
+    `${p.a ? ' ' + hm(p.a) + '-' + hm(p.b) : ''}${corr[p.i] ? ' ✎' : ''}</option>`;
+  const reste = tous.filter(w => !ici.has(w) && !estStag(w)).sort();
+  const liste = Object.entries(corr).map(([i, c]) => `<span class="pm-corr">${esc(i)} ${hm(c.a)}-${hm(c.b)}${c.sup ? ' (S)' : ''}` +
+    `<button type="button" data-plan="mqx" data-i="${esc(i)}" title="${esc(T('Oublier la correction'))}" aria-label="${esc(T('Oublier la correction'))}">×</button></span>`).join('');
+  return '<div class="pm-bar" id="pmQuart" hidden>' +
+    `<select id="mqQui"><option value="">${T('Qui ?')}</option>` +
+    (ici.size ? `<optgroup label="${T('Au travail ce jour-là')}">${[...ici.values()].sort((x, y) => (x.i < y.i ? -1 : 1)).map(o).join('')}</optgroup>` : '') +
+    (reste.length ? `<optgroup label="${T('Pas à l\'horaire ce jour-là')}">${reste.map(w => o({ i: w })).join('')}</optgroup>` : '') + '</select> ' +
+    `<label>${T('Début')} <input type="time" id="mqA" step="900"></label> <label>${T('Fin')} <input type="time" id="mqB" step="900"></label> ` +
+    `<label class="pm-sup"><input type="checkbox" id="mqS"> ${T('superviseur')}</label>` +
+    '<button data-plan="mqok" class="ok">Appliquer</button><button data-plan="mfermer">Annuler</button>' +
+    (liste ? `<div class="pm-corrs">${T('Corrigés :')} ${liste}</div>` : '') +
+    `<div class="pm-note">${T('Pour un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé) : le plan calculé en tient compte. Un plan déjà modifié à la main ne bouge pas : ajoute ses tours avec ＋. Gardé sur cet appareil.')}</div></div>`;
 }
 // ＋ menu of a line: the day's people not already on it, those at work at that time first
 function candidats(day, t, qui) {
@@ -3031,7 +3133,7 @@ function texteDuPlan(day) {
   const lignes = lignesDuPlan(day), vides45 = dans45(lignes);
   const co = gensPlan(day).coordo;
   return T(`Plan du ${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}`) + '\n' +   // the text to copy: in the chosen language
-    (co ? T('Coordo :') + ' ' + co + '\n' : '') +
+    (co ? T('Coordo :') + ' ' + co + (heuresCoordo(day) ? ` (${heuresCoordo(day)})` : '') + '\n' : '') +
     (lignes.length ? lignes.map(([t, qui, note], r) => {
       if (fin45([t, qui, note])) return `${hhmmP(t)} ==== ${T('Pauses 45')} ====`;
       if (!qui.length && vides45.has(r)) return hhmmP(t);
@@ -3084,7 +3186,9 @@ function htmlDuPlan(day) {
       // an edited plan: the list is frozen, except someone new on the schedule since (ticked = in the plan)
       const nv = ed && !debut.includes(p.i), coche = nv ? dansPlan.has(p.i) : !sans.includes(p.i);
       return `<label class="${ed && !nv ? 'fige' : ''}${nv ? ' nv' : ''}"><input type="checkbox" data-plan="qui" value="${esc(p.i)}"${coche ? ' checked' : ''}${ed && !nv ? ' disabled' : ''}> ${esc(p.i)} ` +
-        `${p.sup ? '(S) ' : ''}<span class="hr">${p.ot ? '$' : ''}${hm(p.a)}</span>${nv ? ' <span class="nvt">nouveau</span>' : ''}</label>`; }).join('')}</div>` +
+        `${p.sup ? '(S) ' : ''}<span class="hr">${p.ot ? '$' : ''}${hm(p.a)}${p.corrige ? '-' + hm(p.b) + ' ✎' : ''}</span>${nv ? ' <span class="nvt">nouveau</span>' : ''}</label>`; }).join('')}</div>` +
+    (Object.keys(quartsCorriges(day)).length ? `<div class="plan-hors">${T('Quarts corrigés à la main (sur cet appareil) :')} ` +
+      Object.entries(quartsCorriges(day)).map(([i, c]) => `${esc(i)} ${hm(c.a)}-${hm(c.b)}`).join(', ') + '</div>' : '') +
     (ed && pris.some(p => !debut.includes(p.i)) ? `<div class="plan-aide">Nouveau à l'horaire depuis que le plan a été modifié : coche pour l'ajouter au plan ` +
       `(ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.</div>` : '') +
     (hors.length ? `<div class="plan-hors">${T('Pas comptés :')} ${hors.map(([w, r]) => `${esc(w)} (${esc(T(r))})`).join(', ')}</div>` : '') +
@@ -3108,7 +3212,7 @@ const clicPlan = e => {
   }
   const b = e.target.closest('[data-plan]'); if (!b) return;
   const a = b.dataset.plan, day = S.planJour;
-  const barre = id => { ['pm45', 'pmLigne'].forEach(x => { const el = document.getElementById(x); if (el) el.hidden = x !== id || !el.hidden; }); };
+  const barre = id => { ['pm45', 'pmLigne', 'pmQuart'].forEach(x => { const el = document.getElementById(x); if (el) el.hidden = x !== id || !el.hidden; }); };
   if (a === 'mx') {                       // × on a selected chip removes all the selected ones
     const r = +b.dataset.r, k = +b.dataset.k, dedans = S.planSel.some(([x, y]) => x === r && y === k);
     retirerTous(dedans ? S.planSel : [[r, k]]); return;
@@ -3125,6 +3229,14 @@ const clicPlan = e => {
   if (a === 'm45') { barre('pm45'); return; }
   if (a === 'mligne') { barre('pmLigne'); const i = document.getElementById('mlT'); if (i && !document.getElementById('pmLigne').hidden) i.focus(); return; }
   if (a === 'mfermer') { barre(''); return; }
+  if (a === 'mquart') { barre('pmQuart'); return; }
+  if (a === 'mqok') {                     // 🕘 Quarts…: the corrected shift
+    const i = (document.getElementById('mqQui') || {}).value, hA = (document.getElementById('mqA') || {}).value || '', hB = (document.getElementById('mqB') || {}).value || '';
+    if (!i || !/^\d\d:\d\d$/.test(hA) || !/^\d\d:\d\d$/.test(hB)) return;
+    garderQuart(day, i, { a: hA.replace(':', ''), b: hB.replace(':', ''), sup: !!(document.getElementById('mqS') || {}).checked });
+    ouvrirPlan(); barre('pmQuart'); return;
+  }
+  if (a === 'mqx') { garderQuart(day, b.dataset.i, null); ouvrirPlan(); barre('pmQuart'); return; }
   if (a === 'm45ok') {
     const x = +document.getElementById('m45a').value, y = +document.getElementById('m45b').value;
     if (y > x) modifier(L => en45(L, x, y));
@@ -3165,8 +3277,26 @@ document.getElementById('pop').addEventListener('click', clicPlan);
 document.getElementById('view').addEventListener('click', e => { if (CONFIG.mode === 'plan') clicPlan(e); });
 // « Modifier »: ＋ (a menu) adds the person chosen to that line
 document.getElementById('view').addEventListener('change', e => {
-  const co = e.target.closest('[data-plan-ch="coordo"]');
-  if (co && CONFIG.mode === 'plan') { garderCoordo(S.planJour, co.value === '*auto' ? null : co.value); ouvrirPlan(); return; }
+  const co = e.target.closest('[data-plan-ch="coordo"]'), day = S.planJour;
+  if (co && CONFIG.mode === 'plan') {
+    const avant = coordoChoisi(day) || {};
+    garderCoordo(day, co.value === '*auto' ? null : { i: co.value, a: avant.a, b: avant.b });
+    if (!coordoDansPlan(day)) ouvrirPlan();
+    return;
+  }
+  const h = e.target.closest('[data-plan-ch="coa"], [data-plan-ch="cob"]');
+  if (h && CONFIG.mode === 'plan') {      // the coordo's hours: from the 1030 too (then chosen by hand, with these hours)
+    const v = sel => ((document.querySelector(`#view [data-plan-ch="${sel}"]`) || {}).value || '').replace(':', '');
+    const ch = coordoChoisi(day), qui = ch ? ch.i : gensPlan(day).coordoAuto.split(' / ')[0];
+    if (qui && /^\d{4}$/.test(v('coa')) && /^\d{4}$/.test(v('cob'))) { garderCoordo(day, { i: qui, a: v('coa'), b: v('cob') }); if (!coordoDansPlan(day)) ouvrirPlan(); }
+    return;
+  }
+  if (e.target.id === 'mqQui') {          // 🕘 Quarts…: their hours as they are now
+    const op = e.target.selectedOptions[0], f = x => (x ? x.slice(0, 2) + ':' + x.slice(2) : '');
+    document.getElementById('mqA').value = f(op && op.dataset.a); document.getElementById('mqB').value = f(op && op.dataset.b);
+    document.getElementById('mqS').checked = !!(op && op.dataset.s);
+    return;
+  }
   const s = e.target.closest('[data-plan-ch="madd"]'); if (!s || !s.value || CONFIG.mode !== 'plan') return;
   const r = +s.dataset.r, x = s.value;
   modifier(L => { if (L[r] && !fin45(L[r]) && !L[r][1].some(y => nomPlan(y).i === nomPlan(x).i)) L[r][1].push(x); return L; });
@@ -3202,8 +3332,11 @@ document.getElementById('view').addEventListener('change', e => {
   addEventListener('pointerup', e => {
     if (!dr || e.pointerId !== dr.id) return;
     const d = dr; dr = null; nettoyer(d);
-    if (d.ghost && d.cible && d.cible.classList.contains('coordo')) {   // dropped on « Coordo »: their turns stay put
-      garderCoordo(S.planJour, nomPlan(lignesDuPlan(S.planJour)[d.r][1][d.k]).i); S.planSel = []; ouvrirPlan(); return;
+    if (d.ghost && d.cible && d.cible.classList.contains('coordo')) {   // dropped on « Coordo »: off the plan during their coordo hours
+      const avant = coordoChoisi(S.planJour) || {};
+      garderCoordo(S.planJour, { i: nomPlan(lignesDuPlan(S.planJour)[d.r][1][d.k]).i, a: avant.a, b: avant.b }); S.planSel = [];
+      if (!coordoDansPlan(S.planJour)) ouvrirPlan();
+      return;
     }
     if (d.ghost) { if (d.cible) deplacerTous(d.groupe ? S.planSel : [[d.r, d.k]], +d.cible.dataset.r - d.r); return; }
     // a tap: selects this turn (or unselects it); a second tap on the same person within 0.4 s: all their turns
