@@ -90,6 +90,7 @@
 ['Début', 'Start'], ['Fin', 'End'], ['Assis comme d\'habitude en dehors de ces heures.', 'Sits as usual outside these hours.'],
 ['Ses heures de coordo (10:30-19:15 au départ) se changent au-dessus du plan : ses tours pendant ces heures sont retirés, les autres restent.', 'Their coordo hours (10:30-19:15 to start with) are changed above the plan: their turns during those hours come off, the others stay.'],
 ['🕘 Quarts… corrige un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé).', '🕘 Shifts… corrects a shift ESS doesn\'t show yet (extended, added, changed).'],
+['Celui qu\'il remplace (le 1030) revient dans le plan pendant ces heures, assis comme un contrôleur.', 'The one they replace (the 1030) goes back on the plan for those hours, sitting like a controller.'],
 ['🕘 Quarts…', '🕘 Shifts…'], ['Oublier la correction', 'Forget the correction'], ['Qui ?', 'Who?'], ['superviseur', 'supervisor'], ['Corrigés :', 'Corrected:'],
 ['Pour un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé) : le plan calculé en tient compte. Un plan déjà modifié à la main ne bouge pas : ajoute ses tours avec ＋. Gardé sur cet appareil.', 'For a shift ESS doesn\'t show yet (extended, added, changed): the calculated plan takes it into account. A plan already edited by hand doesn\'t move: add their turns with ＋. Kept on this device.'],
 ['Quarts corrigés à la main (sur cet appareil) :', 'Shifts corrected by hand (on this device):'],
