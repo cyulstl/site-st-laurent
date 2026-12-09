@@ -433,8 +433,8 @@ window.EN_PAGE = [
 ['Positions visées : 2 à 3 dès 07:00, 3 à 4 dès 10:00, 4 à 5 de 11:00 à 17:00, 3 à 4 jusqu\'à 20:00, puis 2 à 3 (une de moins le samedi).', 'Positions aimed for: 2 to 3 from 07:00, 3 to 4 from 10:00, 4 to 5 from 11:00 to 17:00, 3 to 4 until 20:00, then 2 to 3 (one fewer on Saturdays).'],
 ['Superviseurs (S) : avant 10 h, assis comme un contrôleur s\'il manque du monde (du côté qui a moins de contrôleurs) ; dès 10 h, en renfort entre parenthèses pour garder le minimum.', 'Supervisors (S): before 10:00, sit like a controller when people are lacking (on the side with fewer controllers); from 10:00, backups in brackets to keep the minimum.'],
 ['Superviseurs (S) : assis seulement s\'il le faut pour garder le minimum de positions ; avant 10 h, comme un contrôleur s\'il manque du monde (du côté qui a moins de contrôleurs).', 'Supervisors (S): only sit if needed to keep the minimum number of positions; before 10:00, like a controller when people are lacking (on the side with fewer controllers).'],
-['Assis jusqu\'à 45 min avant la fin du quart (30 en OT), 1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu\'à 2 h, puis 23 h).',
- 'Sitting until 45 min before the end of the shift (30 on OT), 1 h sitting / 1 h break, breaks of 45 then 30 min when short-staffed; at night, 1 position (22:15 until 2:00, then 23:00).'],
+['Assis jusqu\'à 45 min avant la fin du quart (30 en OT), 1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h jusqu\'à 2 h, puis 23 h ; le 2215 s\'assoit à 22 h).',
+ 'Sitting until 45 min before the end of the shift (30 on OT), 1 h sitting / 1 h break, breaks of 45 then 30 min when short-staffed; at night, 1 position (22:00 until 2:00, then 23:00; the 2215 sits at 22:00).'],
 ['Touchez une personne pour voir ses tours. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. The text (Text tab) can be edited before copying.'],
 ['Touchez une personne pour voir ses tours. Souligné : son dernier tour avant de partir. Le texte (onglet Texte) se modifie avant de copier.', 'Tap a person to see their turns. Underlined: their last turn before going home. The text (Text tab) can be edited before copying.'],
 ['Deux côtés qui alternent d\'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu\'un de côté seulement s\'il manque une position. Quelqu\'un qui arrive en cours d\'heure s\'assoit tout de suite plutôt que d\'attendre plus d\'une heure. Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5). Entre parenthèses, « (XV) » : optionnel, selon le trafic (un superviseur qui aide pour garder 3 positions).',
@@ -992,9 +992,9 @@ const CONFIG = {
     finAvant: 45, finAvantOT: 30,          // assis jusqu'à 45 min avant la fin du quart (30 min en OT)
     // positions (UK, 4 déc.) — au minimum / idéal : 2 / 3 dès 07:00 (des contrôleurs ; les superviseurs en renfort),
     // 3 / 4 dès 10:00, 4 / 5 de 11:00 à 17:00, 3 / 4 de 17:00 à 20:00, 2 / 3 de 20:00 jusqu'aux nuits ; le samedi, un de moins
-    minPos: [[0, 1], [420, 2], [600, 3], [660, 4], [1020, 3], [1200, 2], [1335, 1]],
-    voulu: [[0, 1], [345, 2], [420, 3], [600, 4], [660, 5], [1020, 4], [1200, 3], [1335, 1]],
-    moinsUnSamedi: [420, 1335],            // le samedi, de 07:00 à 22:15 : une position de moins (minimum et idéal, au moins 1)
+    minPos: [[0, 1], [420, 2], [600, 3], [660, 4], [1020, 3], [1200, 2], [1320, 1]],
+    voulu: [[0, 1], [345, 2], [420, 3], [600, 4], [660, 5], [1020, 4], [1200, 3], [1320, 1]],
+    moinsUnSamedi: [420, 1320],            // le samedi, de 07:00 à 22:00 : une position de moins (minimum et idéal, au moins 1)
     maxPos: 5,
     coupureNuit: 120,                      // 2 nuits : le 1er jusqu'à 02:00, le 2e ensuite jusqu'au matin
     // « 🃏 Card game » (bouton du Plan du jour, éteint par défaut) : qui aime prendre ses pauses ensemble est mis du
@@ -2071,17 +2071,17 @@ const PLAN = Object.assign({
   minSit: 30,              // never start a sit with less than this left before going home
   minSitHeure: 45,         // on the hour, someone with less than this left sits only if nobody else can (the 13:30s
                            // finish at 21:00, they don't start a half hour at 21:00)
-  resteNuit: 60,           // when the night starts (22:15), the evening sitters who leave within this get up
+  resteNuit: 60,           // when the night starts (22:00), the evening sitters who leave within this get up
   finCloser: 1410,         // the closer (the 1515, or anyone staying until 23:30 or later) sits the last part with the night
-                           // from 22:15 until about 23:00; kept off the 21:00-22:15 turn when someone else can sit it
+                           // from 22:00 until about 23:00; kept off the 21:00-22:00 turn when someone else can sit it
   maxPos: 5,
-  minPos: [[0, 1], [420, 2], [600, 3], [660, 4], [1020, 3], [1200, 2], [1335, 1]],   // fewest positions by time of day [from (min), minimum]; the night is 1
-  moinsUnSamedi: [420, 1335], // Saturdays (cfg.samedi), 07:00 to 22:15: one position fewer (minimum and wanted, at least 1)
+  minPos: [[0, 1], [420, 2], [600, 3], [660, 4], [1020, 3], [1200, 2], [1320, 1]],   // fewest positions by time of day [from (min), minimum]; the night is 1
+  moinsUnSamedi: [420, 1320], // Saturdays (cfg.samedi), 07:00 to 22:00: one position fewer (minimum and wanted, at least 1)
   nuitDe: 1260,            // a shift starting from 21:00 is a night shift
   coupureNuit: 120,        // with 2 night people: the first sits until 02:00, the second after
   nuitTot: 1680,           // a shift that starts earlier but ends after 04:00 the next morning is a night too (early
                            // arrival, e.g. 18:30-06:30): evening sits until the night starts, then the night's last turn
-  debutNuit: 1335,         // when the night position starts if nobody starts a night shift (22:15)
+  debutNuit: 1320,         // when the night position starts if nobody starts a night shift (22:00 — the 2215 sits at 22:00, UK Dec 9)
   finAvantFen: 30,
   maxAssis: 90,            // never more than 1 h 30 in a row (2 h: never); if nobody else, one position fewer         // stop sitting this long before leaving the floor during the shift (leave, training…)
 }, CONFIG.plan || {});
@@ -2113,14 +2113,14 @@ const PLAN = Object.assign({
 const COTES = Object.assign({}, PLAN, {
   grille: [[345, 375, 'X'], [375, 420, 'Y'], [420, 480, 'X'], [480, 540, 'Y'], [540, 600, 'X'], [600, 660, 'Y'],
     [660, 720, 'X'], [720, 780, 'Y'], [780, 810, 'X'], [810, 840, 'Y'], [840, 900, 'X'], [900, 960, 'Y'],
-    [960, 1020, 'X'], [1020, 1080, 'Y'], [1080, 1140, 'X'], [1140, 1200, 'Y'], [1200, 1260, 'X'], [1260, 1335, 'Y']],
-  closer: [1335, 1380],    // the closer's slot: with the night, 22:15 → 23:00 (real plans: « 2215 -> IF WY »)
+    [960, 1020, 'X'], [1020, 1080, 'Y'], [1080, 1140, 'X'], [1140, 1200, 'Y'], [1200, 1260, 'X'], [1260, 1320, 'Y']],
+  closer: [1320, 1380],    // the closer's slot: with the night, 22:00 → 23:00 (real plans: « 2215 -> IF WY »; 22:00 since Dec 9)
   resteCote: 180,          // a side's load at an arrival = the time its people are still here in the next 3 h
   reposFlip: 30,           // someone borrowed from the other side has rested at least this long (else: a 2 h sit)
   // positions wanted by time of day (UK, Dec 4 — see CONFIG.plan): the ideal, reached when there are enough people
   // (2 per position; before 10:00 one more person than positions: people sit more in the morning); never fewer than
   // the minimum (minPos). Saturdays: one fewer of each from 07:00 to 22:15 (moinsUnSamedi, with cfg.samedi).
-  voulu: [[0, 1], [345, 2], [420, 3], [600, 4], [660, 5], [1020, 4], [1200, 3], [1335, 1]],
+  voulu: [[0, 1], [345, 2], [420, 3], [600, 4], [660, 5], [1020, 4], [1200, 3], [1320, 1]],
   supJusqua: 3,
   supAvant: 600,           // before 10:00, a supervisor sits as a controller when people are lacking (see renforts)
   maxAssis: 90,            // never more than 1 h 30 in a row (2 h: never); 1 h 30 only if nothing else works            // a supervisor tops up the positions only up to 3 (never 2 positions when 3 are wanted)
@@ -2343,7 +2343,7 @@ function planCotes(gens, cfg) {
     placer(t); placerRenforts(t);
     if (a === 810 && t === a) { if (groupes.length) reunir(t); aligner(t); equilibrer(t); }
     let qui =jour.filter(p => cote.get(p) === k && dispoDe(p, t, b) != null && dispoDe(p, t, b) - t >= C.minSit && peut(p, t, dispoDe(p, t, b)));
-    // the closer keeps fresh for 22:15 (not in the 21:00-22:15 slot when someone else can sit)
+    // the closer keeps fresh for 22:00 (not in the 21:00-22:00 slot when someone else can sit)
     if (a === 1260) qui = qui.filter(p => !closerDe(p) || qui.length === 1);
     // opening: as many as the 06:15s who will relieve them
     if (a === 345 && n0615) {
@@ -2446,7 +2446,7 @@ function planCotes(gens, cfg) {
       sits.push([p, t, f, option.has(p)]); noter(p, t, f);
       if (relais.has(p)) { const r = relais.get(p); sits.push([r, f, b]); noter(r, f, b); continue; }
       if (f < b && b - f >= C.minSit) {
-        const garde = q => a === 1260 && closerDe(q) && tranches.length ? 1 : 0;   // the closer keeps fresh for 22:15: last resort
+        const garde = q => a === 1260 && closerDe(q) && tranches.length ? 1 : 0;   // the closer keeps fresh for 22:00: last resort
         const r = jour.filter(q => q !== p && !qui.includes(q) && dispoDe(q, f, b) === b && repos(q, f) >= C.reposFlip && peut(q, f, b))
           .sort((x, y) => garde(x) - garde(y) || (cote.get(x) === k ? 1 : 0) - (cote.get(y) === k ? 1 : 0) || repos(y, f) - repos(x, f))[0];
         if (r) { sits.push([r, f, b]); noter(r, f, b); }
@@ -2462,7 +2462,7 @@ function planCotes(gens, cfg) {
       });
   }
   // ---- (the newcomers' early sit is done in the loop above, see « arrivée »)
-  // the closer: 22:15 → 23:00 at most, with the night (the most rested one)
+  // the closer: 22:00 → 23:00 at most, with the night (the most rested one)
   const cl = jour.filter(p => closerDe(p) && dispoDe(p, C.closer[0], C.closer[1]) != null)
     .sort((x, y) => repos(y, C.closer[0]) - repos(x, C.closer[0]))[0];
   if (cl && tranches.length && peut(cl, C.closer[0], dispoDe(cl, C.closer[0], C.closer[1]))) sits.push([cl, C.closer[0], dispoDe(cl, C.closer[0], C.closer[1])]);
@@ -2529,14 +2529,14 @@ function gensPlan(day) {
     // the 1030 replaced as coordo (someone else chosen, or nobody): back on the plan, sitting like a controller
     // (UK, Dec 8: GA coordo → IQ goes back on the plan) — still « (S) » in the list
     const remplace = flow && ch != null && ch.i !== q.who;
-    pris.push({ i: q.who, s: q.off, e: q.fin, ot: !!(q.f & 1), sup: !!(q.f & 2) && !remplace, remplace, fen, a: q.a, b: q.b });
+    pris.push({ i: q.who, s: debutPlan(q.a, q.off), e: q.fin, ot: !!(q.f & 1), sup: !!(q.f & 2) && !remplace, remplace, fen, a: q.a, b: q.b });
   }
   // shifts corrected by hand in « Modifier » (UK, Dec 8: ESS not caught up yet — GA stayed after his shift): plain
   // coverage at those hours; someone not on the schedule that day is added
   Object.entries(corr).forEach(([i, c]) => {
     if (estStag(i)) return;
     const t = bornesQuart(c.a, c.b);
-    pris.push({ i, s: t.s, e: t.e, ot: !!c.ot, sup: !!c.sup, fen: null, a: c.a, b: c.b, corrige: true });
+    pris.push({ i, s: debutPlan(c.a, t.s), e: t.e, ot: !!c.ot, sup: !!c.sup, fen: null, a: c.a, b: c.b, corrige: true });
   });
   // the coordo chosen by hand: off the plan during their coordo hours only (default 10:30-19:15); the rest of their
   // shift they sit as usual (UK, Dec 8: GA sat in the morning, then coordo from 10:30)
@@ -2555,6 +2555,9 @@ function gensPlan(day) {
   const coordo = ch == null ? auto.join(' / ') : ch.i;
   return { pris: pris.sort((x, y) => x.s - y.s || (x.i < y.i ? -1 : 1)), hors, flows, coordo, auto: ch == null, coordoAuto: auto.join(' / ') };
 }
+// the 2215 night sits from 22:00 in the plan (UK, Dec 9: 22:15 made too many odd lines — the 15 min are settled among
+// themselves); its shift on the schedule stays 22:15
+const debutPlan = (a, off) => (a === '2215' ? off - 15 : off);
 // a shift's start and end on the plan's day (minutes): before 04:00 = the night after (00:00 is shown the evening before)
 function bornesQuart(a, b) { let s = mins(a); if (s < 240) s += 1440; let e = mins(b); while (e <= s) e += 1440; return { s, e }; }
 // the coordo's hours (minutes): those chosen, else 10:30-19:15 (the flow's shift)
@@ -2945,16 +2948,16 @@ function dans45(L) {
   L.forEach((l, r) => { const f = fin45(l); if (f) { b = f; return; } if (l[0] < b) o.add(r); });
   return o;
 }
-// stretches of the computed plan short of positions (« court ») for 1 h 30 or more, between 06:00 and 22:15: [a, b]
+// stretches of the computed plan short of positions (« court ») for 1 h 30 or more, between 06:00 and 22:00: [a, b]
 function manques(L) {
   const out = []; let a = null;
   L.forEach((l, r) => {
-    const court = l[2] === 'court' && l[0] >= 360 && l[0] < 1335;
+    const court = l[2] === 'court' && l[0] >= 360 && l[0] < 1320;
     if (court && a === null) a = l[0];
     if (!court && a !== null) { out.push([a, l[0]]); a = null; }
   });
   if (a !== null && L.length) out.push([a, L[L.length - 1][0] + 60]);
-  return out.map(([x, y]) => [x, Math.min(y, 1335)]).filter(([x, y]) => y - x >= 90);   // never into the night (22:15)
+  return out.map(([x, y]) => [x, Math.min(y, 1320)]).filter(([x, y]) => y - x >= 90);   // never into the night (22:00)
 }
 function historique(day, ...coordo) {        // the state before a change, for « ↶ Défaire » (and the coordo, when it changed)
   const h = S.planHist[day] = S.planHist[day] || [];
@@ -3226,7 +3229,7 @@ function htmlDuPlan(day) {
       `(ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.</div>` : '') +
     (hors.length ? `<div class="plan-hors">${T('Pas comptés :')} ${hors.map(([w, r]) => `${esc(w)} (${esc(T(r))})`).join(', ')}</div>` : '') +
     `<div class="plan-aide">${nb} personne${nb > 1 ? 's' : ''} comptée${nb > 1 ? 's' : ''} · décoche quelqu'un qui ne sera pas là. Positions visées : 2 à 3 dès 07:00, 3 à 4 dès 10:00, 4 à 5 de 11:00 à 17:00, 3 à 4 jusqu'à 20:00, puis 2 à 3 (une de moins le samedi). Superviseurs (S) : avant 10 h, assis comme un contrôleur s'il manque du monde (du côté qui a moins de contrôleurs) ; dès 10 h, en renfort entre parenthèses pour garder le minimum. Un superviseur 1030 pas prolongé (10:30-19:15) est le flow (coordo), dans la bulle « Coordo » : pas dans le plan, en dernier recours seulement, après les pauses de 45. Assis jusqu'à 45 min avant la fin du quart (30 en OT), ` +
-    `1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h 15 jusqu'à 2 h, puis 23 h). ` +
+    `1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h jusqu'à 2 h, puis 23 h ; le 2215 s'assoit à 22 h). ` +
     `Touchez une personne pour voir ses tours. Souligné : son dernier tour avant de partir. Le dernier tour de chacun finit le plus près possible de son départ : à la bascule de 13:00-13:30, on prend le côté où il finit le mieux, et un dernier tour passe avant les autres (sauf pour éviter plus de 2 h de pause). Le texte (onglet Texte) se modifie avant de copier.` +
     ` <span>Deux côtés qui alternent d'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, ` +
       `bascule 13:00-13:30 / 13:30-14:00), chacun reste sur son côté ; on change quelqu'un de côté seulement s'il manque une position. ` +
