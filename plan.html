@@ -2071,6 +2071,7 @@ const PLAN = Object.assign({
   minSit: 30,              // never start a sit with less than this left before going home
   minSitHeure: 45,         // on the hour, someone with less than this left sits only if nobody else can (the 13:30s
                            // finish at 21:00, they don't start a half hour at 21:00)
+  reposAvantNuit: 60,      // an early night (19:00) who opens the night: off at least this long before it (UK, Dec 10)
   resteNuit: 60,           // when the night starts (22:00), the evening sitters who leave within this get up
   finCloser: 1410,         // the closer (the 1515, or anyone staying until 23:30 or later) sits the last part with the night
                            // from 22:00 until about 23:00; kept off the 21:00-22:00 turn when someone else can sit it
@@ -2146,6 +2147,19 @@ function planCotes(gens, cfg) {
     if (debutNuit - p.s >= C.minSit) P.push(Object.assign({}, p, { fin: debutNuit, blocs: [[p.s, debutNuit]], soir: true }));
     P.push(Object.assign({}, p, { nuit: true, tot: true, depart: debutNuit }));
   });
+  // the early night who opens the night (no 22:15/23:00 night to do it): their evening ends an hour before the night
+  // starts — never 21:00 → 02:00 in a row (UK, Dec 10: FA, 19:00-07:00, sat 21:00-22:00 then the night until 02:00).
+  // Same order as the night below: true nights first, then by start, then initials.
+  const ouvre = (P.some(p => p.nuit && !p.sup) ? P.filter(p => p.nuit && !p.sup) : P.filter(p => p.nuit))
+    .sort((a, b) => (a.tot ? 1 : 0) - (b.tot ? 1 : 0) || a.s - b.s || (a.i < b.i ? -1 : 1))[0];
+  if (ouvre && ouvre.tot) {
+    const fin = debutNuit - C.reposAvantNuit;
+    for (let k = P.length - 1; k >= 0; k--) {
+      if (!P[k].soir || P[k].i !== ouvre.i) continue;
+      if (fin - P[k].s >= C.minSit) P[k] = Object.assign({}, P[k], { fin, blocs: [[P[k].s, fin]] });
+      else P.splice(k, 1);
+    }
+  }
   const tri = (a, b) => a.s - b.s || (a.i < b.i ? -1 : 1);
   const sups = P.filter(p => p.sup && !p.nuit).sort(tri);
   const jour = P.filter(p => !p.nuit && !p.sup).sort(tri);
