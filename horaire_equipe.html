@@ -2521,10 +2521,14 @@ function gensPlan(day) {
     // tell, so a real supervisor 1030 now and then is taken for the flow: tick « + » to add them.
     // The « Coordo » bubble (UK, Dec 8) shows who it is; someone chosen there by hand takes the place of the 1030
     // (who then counts like any supervisor).
-    const flow = (q.f & 2) && !q.parts && q.a === '1030' && q.b === '1915';
+    // What counts is the coverage part: 10:30-19:15 exactly. An extra activity before or after it doesn't change that
+    // (UK, Dec 10: DB came in at 09:30 for an hour of « Procedures $ », then the 1030 — he wasn't found); coverage
+    // extended (10:30-21:15 on OT) is not the flow.
+    const cov = fen || [[q.off, q.fin]];
+    const flow = !!(q.f & 2) && cov.length === 1 && cov[0][0] === 630 && cov[0][1] === 1155;
     if (flow && !auto.includes(q.who)) auto.push(q.who);
     if (ch == null && flow) {
-      hors.push([q.who, 'flow / coordo']); flows.push({ i: q.who, s: q.off, e: q.fin, ot: !!(q.f & 1), sup: !!(q.f & 2), flow: true }); continue;
+      hors.push([q.who, 'flow / coordo']); flows.push({ i: q.who, s: cov[0][0], e: cov[0][1], ot: !!(q.f & 1), sup: true, flow: true }); continue;
     }
     // the 1030 replaced as coordo (someone else chosen, or nobody): back on the plan, sitting like a controller
     // (UK, Dec 8: GA coordo → IQ goes back on the plan) — still « (S) » in the list
