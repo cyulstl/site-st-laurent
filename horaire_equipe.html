@@ -2072,6 +2072,7 @@ const PLAN = Object.assign({
   minSitHeure: 45,         // on the hour, someone with less than this left sits only if nobody else can (the 13:30s
                            // finish at 21:00, they don't start a half hour at 21:00)
   reposAvantNuit: 60,      // an early night (19:00) who opens the night: off at least this long before it (UK, Dec 10)
+  nuitSeconde: 1380,       // a true night from 23:00 (the 2300) holds the second night post: an early night opens before it
   resteNuit: 60,           // when the night starts (22:00), the evening sitters who leave within this get up
   finCloser: 1410,         // the closer (the 1515, or anyone staying until 23:30 or later) sits the last part with the night
                            // from 22:00 until about 23:00; kept off the 21:00-22:00 turn when someone else can sit it
@@ -2139,19 +2140,28 @@ function planCotes(gens, cfg) {
       .map(([a, b]) => [a, Math.min(b < g.e ? b - C.finAvantFen : b, fin)]).filter(([a, b]) => b > a);
     return Object.assign({}, g, { fin, blocs, nuit: g.s >= C.nuitDe });
   }).filter(p => p.blocs.length);
-  const vraies = P0.filter(p => p.nuit);
-  const debutNuit = vraies.length ? Math.min(...vraies.map(p => p.s)) : C.debutNuit;
+  const vraies = P0.filter(p => p.nuit), tots = P0.filter(p => !p.nuit && p.e >= C.nuitTot);
+  // The night starts with the first true night: the 2215 (at 22:00) or the 2230, which hold the first night post. When
+  // the only true nights are 2300s (the second post) and someone came in early for the night (19:00), the early one
+  // opens at 22:00 and the 2300 sits at 02:00 (UK, Dec 10: one sits from 22:00 with a break before, the other from
+  // 02:00 — until 22:00 at most in the evening if they came in early — and stays until the morning shifts come in)
+  const premiere = vraies.length ? Math.min(...vraies.map(p => p.s)) : Infinity;
+  const debutNuit = !vraies.length || (tots.length && premiere >= C.nuitSeconde) ? C.debutNuit : premiere;
   const P = [];
   P0.forEach(p => {
     if (p.nuit || p.e < C.nuitTot) { P.push(p); return; }
-    if (debutNuit - p.s >= C.minSit) P.push(Object.assign({}, p, { fin: debutNuit, blocs: [[p.s, debutNuit]], soir: true }));
+    const soir = Math.min(debutNuit, C.debutNuit);   // in the evening until 22:00 at most
+    if (soir - p.s >= C.minSit) P.push(Object.assign({}, p, { fin: soir, blocs: [[p.s, soir]], soir: true }));
     P.push(Object.assign({}, p, { nuit: true, tot: true, depart: debutNuit }));
   });
-  // the early night who opens the night (no 22:15/23:00 night to do it): their evening ends an hour before the night
+  // the early night who opens the night (no 2215 night to do it): their evening ends an hour before the night
   // starts — never 21:00 → 02:00 in a row (UK, Dec 10: FA, 19:00-07:00, sat 21:00-22:00 then the night until 02:00).
   // Same order as the night below: true nights first, then by start, then initials.
-  const ouvre = (P.some(p => p.nuit && !p.sup) ? P.filter(p => p.nuit && !p.sup) : P.filter(p => p.nuit))
-    .sort((a, b) => (a.tot ? 1 : 0) - (b.tot ? 1 : 0) || a.s - b.s || (a.i < b.i ? -1 : 1))[0];
+  // the night's order: who can start first (an early one: when the night starts), a true night before an early one
+  // when both can, then by start and initials
+  const ordreNuit = (a, b) => (a.tot ? a.depart : a.s) - (b.tot ? b.depart : b.s) || (a.tot ? 1 : 0) - (b.tot ? 1 : 0) ||
+    a.s - b.s || (a.i < b.i ? -1 : 1);
+  const ouvre = (P.some(p => p.nuit && !p.sup) ? P.filter(p => p.nuit && !p.sup) : P.filter(p => p.nuit)).sort(ordreNuit)[0];
   if (ouvre && ouvre.tot) {
     const fin = debutNuit - C.reposAvantNuit;
     for (let k = P.length - 1; k >= 0; k--) {
@@ -2163,8 +2173,7 @@ function planCotes(gens, cfg) {
   const tri = (a, b) => a.s - b.s || (a.i < b.i ? -1 : 1);
   const sups = P.filter(p => p.sup && !p.nuit).sort(tri);
   const jour = P.filter(p => !p.nuit && !p.sup).sort(tri);
-  const nuit = (P.some(p => p.nuit && !p.sup) ? P.filter(p => p.nuit && !p.sup) : P.filter(p => p.nuit))
-    .sort((a, b) => (a.tot ? 1 : 0) - (b.tot ? 1 : 0) || tri(a, b));
+  const nuit = (P.some(p => p.nuit && !p.sup) ? P.filter(p => p.nuit && !p.sup) : P.filter(p => p.nuit)).sort(ordreNuit);
   if (!jour.length && !nuit.length) return [];
   const t0 = jour.length ? jour[0].s : nuit[0].s, matin = t0 + 1440;
   // ---- the night
