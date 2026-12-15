@@ -474,6 +474,21 @@ window.EN_PAGE = [
 ['Erreur du serveur : rien n\'est inscrit. UK a été avisé ; réessaie plus tard.', 'Server error: nothing is entered. UK has been told; try again later.'],
 ['Feuille lue à', 'Sheet read at'], ['Journée nationale de la vérité et de la réconciliation', 'National Day for Truth and Reconciliation'],
 ['La plupart des CSS', 'Most school service centres'], ['(probable, à confirmer)', '(likely, to be confirmed)'], ['(à confirmer)', '(to be confirmed)'],
+// mobile version, « Bureau | Mobile », « Seulement moi » (Dec 15)
+['Bureau', 'Desktop'], ['Version bureau : toute l\'année', 'Desktop version: the whole year'], ['Version mobile : un mois à la fois', 'Mobile version: one month at a time'],
+['Seulement moi', 'Only me'], ['Cacher tout le monde sauf moi', 'Hide everyone but me'],
+['Mois précédent', 'Previous month'], ['Mois suivant', 'Next month'], ['Mois', 'Month'],
+['places libres : {n}', 'spots left: {n}'], ['Légende', 'Legend'], ['mes vacances (le chiffre = le tour)', 'my vacation (the number = the round)'],
+['jour de travail : touche pour choisir', 'work day: tap to pick'], ['places libres', 'spots left'], ['jour au maximum', 'day at the maximum'],
+['overlap utilisé ce jour-là', 'overlap used that day'], ['jour à 3', 'day at 3'],
+['Choisis tes initiales (« Je suis ») pour préparer ton bid.', 'Choose your initials (“I am”) to prepare your bid.'],
+['Touche un de tes jours de travail : il est ajouté. Touche encore pour l\'enlever. Avant ton tour, c\'est un pre-bid : il s\'inscrit tout seul à ton tour.',
+ 'Tap one of your work days: it\'s added. Tap again to remove it. Before your turn, it\'s a pre-bid: it\'s entered automatically at your turn.'],
+['Touche un de tes jours de travail : les jours libres de ce cycle sont ajoutés (un jour au maximum : touche-le pour utiliser ton overlap). Touche encore pour l\'enlever. Avant ton tour, c\'est un pre-bid : il s\'inscrit tout seul à ton tour.',
+ 'Tap one of your work days: the free days of that cycle are added (a day at the maximum: tap it to use your overlap). Tap again to remove it. Before your turn, it\'s a pre-bid: it\'s entered automatically at your turn.'],
+['Pas encore envoyé : « Envoyer mon bid » plus bas.', 'Not sent yet: “Send my bid” below.'],
+['Code (4 chiffres) :', 'Code (4 digits):'], ['retenir', 'remember'], ['Code perdu : demande-le à UK.', 'Lost code: ask UK.'], ['oublier', 'forget'],
+['Qui travaille à la place de qui, et quel jour. Inscrit tout de suite si possible (sinon UK décide).', 'Who works instead of whom, and which day. Entered right away if possible (otherwise UK decides).'],
 ];
 </script>
 <!-- EN:fin -->
@@ -653,6 +668,120 @@ window.EN_PAGE = [
   .bandeau-test b { font-size: 22px; font-weight: 800; letter-spacing: .06em; color: #b06000; }
   .bandeau-test span { font-size: 15px; line-height: 1.45; color: #3c4043; }
   @media (max-width: 600px) { .bandeau-test { margin: 8px 8px 0; } .bandeau-test b { font-size: 19px; } .bandeau-test span { font-size: 14px; } }
+
+  /* « Bureau | Mobile » (UK, Dec 15): same look as the FR/EN switch, right next to it */
+  .vue { display: flex; flex: none; align-self: center; margin-left: 6px; border: 1px solid #dadce0; border-radius: 14px; overflow: hidden;
+         background: #fff; font: 600 11.5px/1 Roboto, "Segoe UI", Arial, sans-serif; }
+  .vue button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; margin: 0; padding: 5px 8px; cursor: pointer;
+                color: #5f6368; font: inherit; letter-spacing: .03em; }
+  .vue button.on { background: #1a73e8; color: #fff; cursor: default; }
+  .vue button:not(.on):hover { background: #f1f3f4; }
+  .vue svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  @media (max-width: 760px) {
+    header > .vue { order: 2; margin-left: auto; }
+    header[data-langue-ici] > #stlLang.dans { margin-left: 6px; }
+  }
+  /* « Seulement moi »: hide everyone else's row */
+  label.seul { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff;
+               font-size: 13px; cursor: pointer; user-select: none; }
+  label.seul.on { background: #e8f0fe; border-color: #1a73e8; color: #174ea6; font-weight: 500; }
+  label.seul input { margin: 0; width: 15px; height: 15px; accent-color: #1a73e8; }
+  #seulBox:empty { display: none; }
+
+  /* ---- mobile version: one month at a time, smaller boxes ---- */
+  body.mobile { max-width: 560px; margin: 0 auto; }
+  body.mobile header { padding: 8px 10px; gap: 4px 8px; }
+  body.mobile header h1 { flex: 1 1 0; min-width: 0; font-size: 16px; }   /* wraps itself rather than pushing the switches down */
+  @media (max-width: 430px) {     /* phone: icons only, so title, Bureau|Mobile and FR|EN share one row */
+    body.mobile .vue .lb { display: none; }
+    body.mobile .vue button { padding: 4px 9px; }
+    body.mobile .vue svg { width: 14px; height: 14px; }
+  }
+  body.mobile header > .vue { order: 2; margin-left: auto; }
+  body.mobile header[data-langue-ici] > #stlLang.dans { order: 2; margin-left: 6px; }
+  body.mobile header > .etat { order: 3; width: 100%; text-align: right; }
+  body.mobile .barre { padding: 8px 10px; gap: 8px; }
+  body.mobile .onglets button { padding: 4px 10px; font-size: 13px; }
+  body.mobile label.moi { font-size: 14px; }
+  body.mobile .plein { padding: 3px 10px; font-size: 12.5px; }
+  body.mobile input, body.mobile select, body.mobile textarea { font-size: 16px; }   /* iPhone zooms in on smaller text fields */
+  body.mobile .bandeau-test { margin: 6px 8px 0; border-width: 1.5px; border-radius: 8px; }
+  body.mobile .bandeau-test .ruban { height: 6px; }
+  body.mobile .bandeau-test .txt { padding: 5px 10px 7px; gap: 0 10px; }
+  body.mobile .bandeau-test b { font-size: 14px; }
+  body.mobile .bandeau-test span { font-size: 12px; line-height: 1.35; }
+  body.mobile .tour { margin: 8px 8px 4px; padding: 6px 10px; font-size: 13px; line-height: 1.45; }
+  body.mobile .tour b.qui { font-size: 14.5px; }
+  body.mobile .tour .suivants { font-size: 12px; }
+  body.mobile .compteur3 { font-size: 11.5px; padding: 0 7px; }
+  body.mobile .compteur3 b { font-size: 12.5px; }
+  body.mobile .modebar { margin: 8px 8px 0; }
+  body.mobile .modebar label { padding: 4px 10px; font-size: 12.5px; border-width: 1.5px; }
+  body.mobile .mois { margin: 8px 8px 0; }
+  .navm { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .navm button { flex: none; width: 38px; height: 34px; border: 1px solid var(--line); background: #fff; border-radius: 17px; color: var(--accent);
+                 font-size: 20px; line-height: 1; cursor: pointer; }
+  .navm button:disabled { opacity: .35; cursor: default; }
+  .navm select { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 500; text-align: center; }
+  body.mobile .grille { margin: 6px 8px 0; max-height: none; }
+  body.mobile .g0, body.mobile .g2, body.mobile .g3, body.mobile .g4 { display: none; }
+  body.mobile .g1 { left: 0; width: 36px; min-width: 36px; padding: 0 4px; border-right: 1px solid #bdc1c6; }
+  body.mobile button.plier, body.mobile thead tr.m { display: none; }
+  body.mobile thead tr.n th { top: 0; }
+  body.mobile thead tr.w th { top: 22px; }
+  body.mobile .leg { margin: 6px 8px 0; font-size: 11.5px; }
+  .leg-d { width: 100%; }
+  .leg-d summary { cursor: pointer; font-weight: 500; color: var(--fg); width: max-content; }
+  .leg-l { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+  .leg b.pl { display: inline-block; min-width: 14px; margin-right: 4px; font-size: 10px; color: var(--muted); text-align: center; }
+  body.mobile .dem { margin: 10px 8px 14px; padding: 9px 10px; }
+  body.mobile .dem h2 { font-size: 15px; margin-bottom: 4px; }
+  body.mobile .dem .aide { font-size: 12.5px; line-height: 1.4; }
+  body.mobile .dem .avis { margin: 6px 0; padding: 5px 8px; font-size: 12.5px; }
+  body.mobile .code { margin: 6px 0 8px; padding: 6px 8px; font-size: 12.5px; }
+  body.mobile .code input#codeIn { width: 4.6em; padding: 2px 6px; }
+  body.mobile .bloc { padding: 5px 0; font-size: 13px; }
+  body.mobile .bloc .m, body.mobile .bloc .nb { font-size: 12px; }
+  body.mobile .actions { gap: 6px; margin-top: 10px; }
+  body.mobile .actions button { padding: 6px 12px; font-size: 13.5px; }
+  body.mobile .actions .msg { font-size: 12.5px; }
+  body.mobile .ovconf { padding: 8px 10px; font-size: 13px; }
+  body.mobile .echf { font-size: 13px; }
+  .note-d { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .note-d summary { cursor: pointer; width: max-content; }
+  .note-d textarea { display: block; width: 100%; min-height: 38px; margin-top: 4px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+
+  /* « Seulement moi » in the mobile version: my month as a calendar, big days to tap */
+  .grille.calm { border: 0; border-radius: 0; overflow: visible; }
+  table.cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 12px; }
+  .cal th { position: static; height: 18px; border: 0; background: none; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .cal td { position: relative; height: 46px; padding: 2px 3px; border: 1px solid #e3e5e8; border-radius: 6px; background: #fff;
+            vertical-align: top; text-align: left; white-space: normal; overflow: hidden; }
+  .cal td.vide { border: 0; background: none; }
+  .cal td .n { display: inline-block; padding: 0 3px; border-radius: 4px; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .cal td.we .n { color: #137a52; }
+  .cal td.fer .n { background: #f4cccc; color: #202124; }
+  .cal td.rel .n { background: #ebddf7; color: #5b2a85; }
+  .cal td .x { display: block; margin-top: 1px; text-align: center; font-size: 15px; font-weight: 700; color: #202124; line-height: 18px; }
+  .cal td .pl { position: absolute; right: 4px; bottom: 2px; font-size: 10px; color: var(--muted); }
+  .cal td .d3 { position: absolute; right: 4px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: #e69138; }
+  .cal td.off { background: #d9d9d9; border-color: #d9d9d9; }
+  .cal td.cj { background: #fff1cc; border-color: #f1d98a; }
+  .cal td.cr { background: #f4b4b4; border-color: #e99a9a; }
+  .cal td.v { background: #6aa84f; border-color: #6aa84f; }
+  .cal td.vm { background: #df6666; border-color: #df6666; }
+  .cal td.vm .x { color: #fff; }
+  .cal td.vo { background: #ff9900; border-color: #ff9900; }
+  .cal td.v .n, .cal td.vm .n, .cal td.vo .n { color: #202124; }
+  .cal td.ech { background: #d9d9d9; border-color: #bbb; }
+  .cal td.ech .x { font-size: 12px; }
+  .cal td.pour .x { font-size: 10px; font-weight: 400; color: #555; }
+  .cal td.cl { cursor: pointer; border-color: #8ab4f8; }
+  .cal td.cl:active { box-shadow: inset 0 0 0 2px var(--accent); }
+  .cal td.sel { background: repeating-linear-gradient(135deg, #b6d7a8 0 5px, #e2f0d9 5px 10px); box-shadow: inset 0 0 0 2px #38761d; }
+  .cal td.sel .x { color: #1e4d12; }
+  .cal td.sel.ovp { box-shadow: inset 0 0 0 2px #df6666; }
+  .cal td.sel.ko { background: repeating-linear-gradient(135deg, #f4b4b4 0 5px, #fce8e6 5px 10px); box-shadow: inset 0 0 0 2px #df6666; }
 </style>
 </head>
 <body>
@@ -662,10 +791,12 @@ window.EN_PAGE = [
 <header data-langue-ici>
   <h1>Vacances — sélection</h1>
   <span class="etat" id="etat">Chargement…</span>
+  <div class="vue" id="vue" data-notr></div>
 </header>
 <div class="barre">
   <div class="onglets" id="onglets"></div>
   <label class="moi">Je suis : <select id="moi"><option value="">—</option></select></label>
+  <span id="seulBox"></span>
   <button class="plein" id="bPlein" hidden title="Afficher sur tout l'écran"><span class="pe-entrer">&#10530; Plein écran</span><span class="pe-sortir">&#10529; Quitter le plein écran</span></button>
 </div>
 <div id="tour"></div>
@@ -715,6 +846,20 @@ const S = { d: null, g: 0, moi: mem.get('moi') || '', sel: new Set(), unParUn: {
 // personal code (4 digits from UK), required to send anything; kept on this device if « retenir » is ticked
 S.code = codeDe(S.moi); S.codeRet = true; S.codeSaisie = '';
 S.msgDem = ['', '']; S.msgEch = ['', ''];           // last result shown under the buttons (kept when the grid reloads)
+// « Bureau | Mobile » (UK, Dec 15): the mobile version shows one month at a time, with smaller boxes. By default, mobile on a
+// phone (or a narrow frame), bureau elsewhere; the choice made with the switch is kept on the device.
+// « Seulement moi »: only my row (in the mobile version, my month as a calendar), also kept on the device.
+const estMobile = () => {
+  try {
+    const tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    return innerWidth <= 600 || (tactile && Math.min(screen.width, screen.height) <= 600);
+  } catch (e) { return innerWidth <= 600; }
+};
+S.vue = /^(mobile|bureau)$/.test(mem.get('vue') || '') ? mem.get('vue') : estMobile() ? 'mobile' : 'bureau';
+S.moiSeul = mem.get('moiSeul') === '1';
+S.mois = null;                                       // mobile: index of the first day of the month shown
+const mobile = () => S.vue === 'mobile';
+document.body.classList.toggle('mobile', mobile());
 
 /* ---------- derived data ---------- */
 const dateDe = k => ymd(new Date(utc(S.d.debut).getTime() + k * 864e5));
@@ -782,10 +927,40 @@ function etatsChoix(g, p, ks) {
   return out;
 }
 
+// « Seulement moi » applies when I'm in the group shown
+const seulMoi = () => { const mm = S.moiSeul && S.d && moiDe(); return mm && mm.gi === S.g ? mm : null; };
+// mobile: the months of the year (index of their 1st day), the one shown, and its first and last day
+const moisListe = () => { const out = []; for (let k = 0; k < S.d.n; k++) if (k === 0 || dateDe(k).slice(8) === '01') out.push(k); return out; };
+const nomMois = k => { const s = fmt(dateDe(k), { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+function moisDefaut(L) {
+  const de = ym => L.find(k => dateDe(k).slice(0, 7) === ym);
+  const m = mem.get('mois'); if (m && de(m) !== undefined) return de(m);              // the last month looked at
+  const s = [...S.sel].sort((x, y) => x - y)[0];                                       // else my first chosen day
+  if (s !== undefined && de(dateDe(s).slice(0, 7)) !== undefined) return de(dateDe(s).slice(0, 7));
+  const auj = de(ymd(new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)).slice(0, 7));
+  return auj !== undefined ? auj : L[0];
+}
+function bornesMois() {
+  const L = moisListe(); let i = L.indexOf(S.mois);
+  if (i < 0) { S.mois = moisDefaut(L); i = L.indexOf(S.mois); }
+  return [L[i], i + 1 < L.length ? L[i + 1] - 1 : S.d.n - 1];
+}
+function allerMois(k) { S.mois = k; mem.set('mois', dateDe(k).slice(0, 7)); S.razDefil = true; afficher(); }
+
 const unParUnDe = g => (g.tour in S.unParUn ? S.unParUn[g.tour] : (CONFIG.regles[g.tour] || {}).complet === false);
 const unJour = g => !!(CONFIG.regles[g.tour] || { jours: true }).jours || unParUnDe(g);
 
 /* ---------- rendering ---------- */
+// the « Bureau | Mobile » switch, next to FR/EN (data-notr: written in the current language here)
+const ICONES = {
+  bureau: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>',
+  mobile: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>' };
+function afficherVue() {
+  document.body.classList.toggle('mobile', mobile());
+  document.getElementById('vue').innerHTML = [['bureau', 'Bureau', 'Version bureau : toute l\'année'], ['mobile', 'Mobile', 'Version mobile : un mois à la fois']]
+    .map(([v, t, ti]) => `<button type="button" data-vue="${v}" class="${S.vue === v ? 'on' : ''}" title="${esc(T(ti))}" aria-pressed="${S.vue === v}">` +
+      `${ICONES[v]}<span class="lb">${esc(T(t))}</span></button>`).join('');
+}
 // « choisir les jours un par un » : right above the months, for my row, in a round of cycles
 function afficherMode() {
   const el = document.getElementById('modebar'), mm = S.d && moiDe();
@@ -804,10 +979,18 @@ function afficher() {
   const tous = d.groupes.flatMap(g => g.gens.filter(p => !p.form && p.cy).map(p => p.i));
   const sel = document.getElementById('moi');
   sel.innerHTML = '<option value="">—</option>' + tous.slice().sort().map(i => `<option${i === S.moi ? ' selected' : ''}>${esc(i)}</option>`).join('');
-  // months
-  const mois = [];
-  for (let k = 0; k < d.n; k++) if (k === 0 || dateDe(k).slice(8) === '01') mois.push(k);
-  document.getElementById('mois').innerHTML = mois.map(k => `<button data-mois="${k}">${esc(fmt(dateDe(k), { month: 'short' }).replace('.', ''))}</button>`).join('');
+  // « Seulement moi », once I'm chosen and my group is shown
+  const mm = moiDe();
+  document.getElementById('seulBox').innerHTML = mm && mm.gi === S.g ? `<label class="seul${S.moiSeul ? ' on' : ''}" title="Cacher tout le monde sauf moi">` +
+    `<input type="checkbox" id="moiSeul"${S.moiSeul ? ' checked' : ''}> Seulement moi</label>` : '';
+  // months: buttons that scroll the year (bureau), or one month at a time (mobile)
+  const mois = moisListe();
+  if (mobile()) {
+    bornesMois(); const i = mois.indexOf(S.mois);
+    document.getElementById('mois').innerHTML = `<div class="navm"><button data-mnav="-1" aria-label="Mois précédent"${i <= 0 ? ' disabled' : ''}>‹</button>` +
+      `<select id="moisSel" aria-label="Mois">${mois.map(k => `<option value="${k}"${k === S.mois ? ' selected' : ''}>${esc(nomMois(k))}</option>`).join('')}</select>` +
+      `<button data-mnav="1" aria-label="Mois suivant"${i >= mois.length - 1 ? ' disabled' : ''}>›</button></div>`;
+  } else document.getElementById('mois').innerHTML = mois.map(k => `<button data-mois="${k}">${esc(fmt(dateDe(k), { month: 'short' }).replace('.', ''))}</button>`).join('');
   afficherTour(); afficherMode(); afficherGrille(); afficherLegende(); afficherDemande(); afficherEchange();
   document.getElementById('etat').innerHTML = (CONFIG.url ? '' : '<b class="err">Données d\'exemple</b> · ') +
     `Feuille lue à ${esc(d.at.slice(11))}<button id="maj" title="Relire la feuille maintenant">↻</button>`;
@@ -820,11 +1003,11 @@ function reglesDe(tour) {
 }
 function afficherTour() {
   const g = grp(), qui = aQui(g), r = reglesDe(g.tour);
-  const moiTour = qui && qui.i === S.moi;
+  const moiTour = qui && qui.i === S.moi, m = mobile();      // mobile: no rule (it's in « Mon bid ») nor order number
   document.getElementById('tour').innerHTML = `<div class="tour${moiTour ? ' moi-tour' : ''}">` +
     `<b>${esc(g.nom)} — tour ${g.tour}</b>` +
-    (r[0] && !/à fournir/.test(r[0]) ? ` <span class="regle">· ${esc(r[0])}</span>` : '') + '<br>' +
-    (qui ? `${moiTour ? '<b class="qui">C\'est ton tour !</b>' : `C'est au tour de <b class="qui">${esc(qui.i)}</b> <span class="regle">(${esc(qui.o)})</span>`}`
+    (r[0] && !/à fournir/.test(r[0]) && !m ? ` <span class="regle">· ${esc(r[0])}</span>` : '') + '<br>' +
+    (qui ? `${moiTour ? '<b class="qui">C\'est ton tour !</b>' : `C'est au tour de <b class="qui">${esc(qui.i)}</b>${m ? '' : ` <span class="regle">(${esc(qui.o)})</span>`}`}`
       : 'Tout le monde a fini ce tour.') +
     ((g.attente || []).length ? `<br><span class="suivants">Pre-bids (inscrits automatiquement à leur tour) : ${g.attente.map(esc).join(', ')}</span>` : '') +
     `<br><span class="suivants">Maximum ${g.max} par jour · ${g.ovlp} overlap${g.ovlp > 1 ? 's' : ''} par personne</span>` +
@@ -835,8 +1018,16 @@ function afficherTour() {
 // the grid is marked data-notr (thousands of cells: the FR/EN switch skips it); its few words go through T() here instead
 const boutonPlier = () => `<button class="plier" data-plier title="${T(S.replie ? 'Afficher Ordre, Pris, Solde et Ovlp.' : 'Masquer Ordre, Pris, Solde et Ovlp. (garder les initiales)')}" ` +
   `aria-label="${T(S.replie ? 'Afficher les colonnes' : 'Masquer les colonnes')}">${S.replie ? '»' : '«'}</button>`;
+// bureau: the whole year; mobile: the month shown (« Seulement moi »: my month as a calendar)
 function afficherGrille() {
-  const d = S.d, g = grp(), mm = moiDe();
+  const el = document.getElementById('grille');
+  if (!mobile()) return grille(el, 0, S.d.n - 1);
+  const [a, b] = bornesMois();
+  if (seulMoi()) return calendrier(el, a, b);
+  grille(el, a, b);
+}
+function grille(el, a0, b0) {
+  const d = S.d, g = grp(), mm = moiDe(), seul = seulMoi();
   const fer = new Map((d.feries || []).map(([x, n]) => [x, n]));
   const rel = k => (d.relache || []).find(([a, b]) => dateDe(k) >= a && dateDe(k) <= b);
   const vide = '<th class="g g0"></th><th class="g g1"></th><th class="g g2"></th><th class="g g3"></th><th class="g g4"></th>';
@@ -845,10 +1036,10 @@ function afficherGrille() {
     `<th class="g g3" title="${T('Jours qu\'il reste (crédits − pris)')}">${T('Solde')}</th><th class="g g4" title="${T('Overlaps restants')}">${T('Ovlp.')}</th>`;
   let w = '<tr class="w">' + vide;
   const mdeb = k => dateDe(k).slice(8) === '01' ? ' mdeb' : '';
-  for (let k = 0; k < d.n; k++) {
+  for (let k = a0; k <= b0; k++) {
     const x = dateDe(k), t = utc(x), dow = t.getUTCDay();
-    if (x.slice(8) === '01' || k === 0) {
-      let fin = k; while (fin + 1 < d.n && dateDe(fin + 1).slice(5, 7) === x.slice(5, 7)) fin++;
+    if (x.slice(8) === '01' || k === a0) {
+      let fin = k; while (fin + 1 <= b0 && dateDe(fin + 1).slice(5, 7) === x.slice(5, 7)) fin++;
       const nom = fmt(x, { month: 'long', year: 'numeric' });
       m += `<th colspan="${fin - k + 1}" id="m${k}">${esc(nom.charAt(0).toUpperCase() + nom.slice(1))}</th>`;
     }
@@ -859,14 +1050,14 @@ function afficherGrille() {
     w += `<th class="j ${c || (f ? 'fer' : r ? 'rel' : we ? 'we' : '')}${mdeb(k)}" title="${esc(titre)}">${(LANG === 'en' ? 'SMTWTFS' : 'dlmmjvs')[dow]}</th>`;
   }
   const qui = aQui(g);
-  const rangees = g.gens.map(p => {
+  const rangees = (seul ? [seul.p] : g.gens).map(p => {
     const moi = mm && mm.p === p, tour = qui === p;
     const cl = ['p', moi ? 'moi' : '', p.fini ? 'fini' : '', tour ? 'tour' : '', p.form || !p.cy ? 'form' : ''].filter(Boolean).join(' ');
     const solde = parseFloat(String(p.solde).replace(',', '.'));
     let h = `<tr class="${cl}" data-i="${esc(p.i)}"><td class="g g0">${esc(p.o)}</td><td class="g g1">${esc(p.i)}</td>` +
       `<td class="g g2">${p.pris || ''}</td><td class="g g3${solde < 0 ? ' neg' : ''}">${esc(p.solde || '')}</td>` +
       `<td class="g g4${p.form || !p.cy ? '' : p.ov < 0 ? ' ovneg' : p.ov === 0 ? ' ov0' : ''}">${p.form || !p.cy ? '' : p.ov}</td>`;
-    for (let k = 0; k < d.n; k++) {
+    for (let k = a0; k <= b0; k++) {
       const v = p.j[k], base = baseTravail(p, k), col = etatCol(g, k);
       let cls, txt = '', titre = '';
       if (v && !estVac(v)) {
@@ -890,24 +1081,89 @@ function afficherGrille() {
     }
     return h + '</tr>';
   }).join('');
-  const sep = `<tr class="sep"><td class="g g0"></td><td class="g g1"></td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td><td colspan="${d.n}"></td></tr>`;
+  const sep = `<tr class="sep"><td class="g g0"></td><td class="g g1"></td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td><td colspan="${b0 - a0 + 1}"></td></tr>`;
   const ligne = (cls, lab, titre, cell) => `<tr class="tot ${cls}"><td class="g g0"></td><td class="g g1" title="${titre}">${lab}</td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td>` +
-    Array.from({ length: d.n }, (_, k) => cell(k)).join('') + '</tr>';
+    Array.from({ length: b0 - a0 + 1 }, (_, x) => cell(a0 + x)).join('') + '</tr>';
   const bas = ligne('', T('Vac.'), T('En vacances'), k => `<td class="j ${etatCol(g, k)}${mdeb(k)}">${g.enVac[k] || ''}</td>`) +
     ligne('places', T('Libres'), T('Places restantes'), k => `<td class="j${etatCol(g, k) === 'cr' ? ' crb' : ''}${mdeb(k)}">${g.places[k] || 0}</td>`) +
     (g.pool > 0 ? ligne('trois', T('À 3'), T('Jour à 3 (n° sur le total)'), k => { const v = (g.trois || [])[k];
       return `<td class="j${v ? ' t3' : ''}${mdeb(k)}"${v ? ` title="${T('Jour à 3')} #${v} / ${g.pool}"` : ''}>${v ? '3' : ''}</td>`; }) : '') +
     ligne('ovl', T('Ovlp.'), T('Overlap utilisé par'), k => { const v = g.ovlpPar[k] || '';
       return `<td class="j${v ? ' crb' : ''}${mdeb(k)}"${v ? ` title="${v === 'TROP' ? T('Trop de monde ce jour-là') : T('Overlap utilisé par') + ' ' + esc(v)}"` : ''}>${esc(v === 'TROP' ? '!' : v)}</td>`; });
-  const el = document.getElementById('grille'), sx = el.scrollLeft, sy = el.scrollTop;
-  el.classList.toggle('replie', S.replie);
+  const sx = el.scrollLeft, sy = el.scrollTop, raz = S.razDefil; S.razDefil = false;
+  el.classList.remove('calm'); el.classList.toggle('replie', S.replie);
+  // mobile: the days a bit narrower so more of the month fits (the rest scrolls sideways)
+  if (mobile()) el.style.setProperty('--cw', Math.max(17, Math.min(28, Math.floor(((el.clientWidth || 320) - 40) / (b0 - a0 + 1)))) + 'px');
+  else el.style.removeProperty('--cw');
   el.innerHTML = `<table><thead>${m}</tr>${n}</tr>${w}</tr></thead><tbody>${rangees}${sep}${bas}</tbody></table>`;
-  el.scrollLeft = sx; el.scrollTop = sy;
+  el.scrollLeft = raz ? 0 : sx; el.scrollTop = raz ? 0 : sy;
+}
+
+// mobile + « Seulement moi »: my month as a calendar (weeks from Sunday), each day big enough to tap; same colours as
+// the grid, the number in the corner = spots still free that day
+function calendrier(el, a, b) {
+  const d = S.d, { g, p } = seulMoi();
+  const fer = new Map((d.feries || []).map(([x, n]) => [x, n]));
+  const rel = k => (d.relache || []).find(([x, y]) => dateDe(k) >= x && dateDe(k) <= y);
+  const tetes = [0, 1, 2, 3, 4, 5, 6].map(i => `<th>${esc(fmt(ymd(new Date(utc('2026-11-29').getTime() + i * 864e5)), { weekday: 'short' }).replace('.', ''))}</th>`).join('');
+  const cel = [];
+  for (let i = utc(dateDe(a)).getUTCDay(); i > 0; i--) cel.push('<td class="vide"></td>');
+  for (let k = a; k <= b; k++) {
+    const x = dateDe(k), dow = utc(x).getUTCDay(), v = p.j[k], base = baseTravail(p, k), col = etatCol(g, k), nb = g.enVac[k] || 0;
+    const f = fer.get(x), r = rel(k), t3 = (g.trois || [])[k], clic = !v && travaille(g, p, k);
+    const cls = [dow === 0 || dow === 6 ? 'we' : '', f ? 'fer' : r ? 'rel' : ''];
+    const titre = [jour(x), f ? T('Férié payé 1,5x : ' + f) : '', r ? T('Relâche : ' + r[2]) : ''];
+    let txt = '';
+    if (v && !estVac(v)) {
+      if (p.cy && base) { cls.push('ech'); titre.push(T(`${v} travaille à la place de ${p.i}`)); } else { cls.push('pour'); titre.push(T(`${p.i} travaille pour ${v}`)); }
+      txt = esc(v);
+    } else if (estVac(v)) {
+      const ov = g.ovlpPar[k] === p.i;
+      cls.push(p.cy && base === false ? 'vo' : ov ? 'vm' : 'v'); txt = esc(v);
+      titre.push(T('tour ' + v)); if (ov) titre.push(T('son overlap'));
+    } else {
+      const pq = p.cy && base === false ? pourQui(g, p, k) : null;
+      if (pq) { cls.push('pour'); txt = esc(pq.i); titre.push(T(`${p.i} travaille pour ${pq.i}`)); }
+      else if (!clic) cls.push('off');
+    }
+    if (clic) {
+      cls.push(col, 'cl');
+      if (col) titre.push(T(col === 'cr' ? `${nb} en vacances : overlap utilisé` : `${nb} en vacances : maximum atteint`));
+      titre.push(T(`places libres : ${g.places[k] || 0}`));
+      if (S.sel.has(k)) { const e = etatJour(g, p, k); cls.push('sel', e === 'ovlp' ? 'ovp' : e === 'complet' ? 'ko' : ''); if (!txt) txt = '✓'; }
+    }
+    if (t3) titre.push(`${T('Jour à 3')} #${t3} / ${g.pool}`);
+    cel.push(`<td class="${cls.filter(Boolean).join(' ')}" data-k="${k}" title="${esc(titre.filter(Boolean).join(' — '))}">` +
+      `<span class="n">${utc(x).getUTCDate()}</span>${t3 ? '<i class="d3"></i>' : ''}<span class="x">${txt}</span>` +
+      `${clic ? `<span class="pl">${g.places[k] || 0}</span>` : ''}</td>`);
+  }
+  while (cel.length % 7) cel.push('<td class="vide"></td>');
+  let corps = '';
+  for (let i = 0; i < cel.length; i += 7) corps += '<tr>' + cel.slice(i, i + 7).join('') + '</tr>';
+  S.razDefil = false;
+  el.classList.add('calm'); el.style.removeProperty('--cw');
+  el.innerHTML = `<table class="cal"><thead><tr>${tetes}</tr></thead><tbody>${corps}</tbody></table>`;
 }
 
 function afficherLegende() {
-  const it = (style, t) => `<span><i style="${style}"></i>${t}</span>`;
-  document.getElementById('leg').innerHTML =
+  const it = (style, t) => `<span><i style="${style}"></i>${t}</span>`, el = document.getElementById('leg');
+  const hachure = 'background:repeating-linear-gradient(135deg,#b6d7a8 0 4px,#e2f0d9 4px 8px);box-shadow:inset 0 0 0 1px #38761d';
+  if (mobile()) {                   // a short legend, folded (kept open or closed on the device)
+    const g = grp(), cal = !!seulMoi();
+    const h = cal
+      ? it('background:#6aa84f', 'mes vacances (le chiffre = le tour)') + it(hachure, 'mon bid (pas encore dans la feuille)') +
+        it('background:#fff;box-shadow:inset 0 0 0 1px #8ab4f8', 'jour de travail : touche pour choisir') + `<span><b class="pl">2</b>places libres</span>` +
+        it('background:#fff1cc', 'jour au maximum') + it('background:#f4b4b4', 'overlap utilisé ce jour-là') +
+        (g.pool > 0 ? it('background:#e69138;border-radius:50%;width:8px;height:8px;vertical-align:0', 'jour à 3') : '') +
+        it('background:#d9d9d9', 'congé (cycle 5-4)') + it('background:#f4cccc', 'férié') + it('background:#ebddf7', 'relâche')
+      : it('background:#6aa84f', 'vacances (le chiffre = le tour)') + it('background:#fff1cc', 'jour au maximum') + it('background:#df6666', 'overlap utilisé') +
+        (g.pool > 0 ? it('background:#f9cb9c', 'jour à 3 (contrôleurs, premier arrivé)') : '') + it('background:#d9d9d9', 'congé (cycle 5-4)') +
+        it('background:#cfe2f3', 'à son tour') + it(hachure, 'mon bid (pas encore dans la feuille)') + it('background:#ff9900', 'pris sur un congé (à vérifier)') +
+        it('background:#f4cccc', 'férié') + it('background:#ebddf7', 'relâche') + it('background:#c4ecdc', 'fin de semaine');
+    el.innerHTML = `<details class="leg-d" data-mem="leg"${mem.get('leg') ? ' open' : ''}><summary>Légende</summary><div class="leg-l">${h}</div></details>`;
+    return;
+  }
+  el.innerHTML =
     it('background:#6aa84f', 'vacances (le chiffre = le tour)') + it('background:linear-gradient(90deg,#fff1cc 50%,#e8cd8f 50%);box-shadow:inset 0 0 0 1px #f1d98a', 'jour au maximum (plus foncé : en congé)') +
     it('background:#df6666', 'overlap utilisé') + it('background:#f9cb9c', 'jour à 3 (contrôleurs, premier arrivé)') + it('background:#d9d9d9', 'congé (cycle 5-4)') +
     it('background:#d9d9d9;box-shadow:inset 0 0 0 1px #bbb', 'initiales : le collègue travaille à sa place') +
@@ -971,15 +1227,19 @@ const nOvTot = cycles => { const mm = moiDe(), e = etatsChoix(S.d.groupes[mm.gi]
 function afficherDemande() {
   const el = document.getElementById('dem');
   const mm = moiDe();
-  if (!mm) { el.innerHTML = '<h2>Mon bid</h2><div class="aide">Choisis tes initiales en haut (« Je suis ») : ta rangée devient cliquable et tu peux préparer ton bid.</div>'; return; }
+  const m = mobile();                    // mobile: shorter texts, the note folded
+  if (!mm) { el.innerHTML = '<h2>Mon bid</h2><div class="aide">' + (m ? 'Choisis tes initiales (« Je suis ») pour préparer ton bid.'
+    : 'Choisis tes initiales en haut (« Je suis ») : ta rangée devient cliquable et tu peux préparer ton bid.') + '</div>'; return; }
   if (mm.gi !== S.g) { el.innerHTML = `<h2>Mon bid</h2><div class="aide">Tu es dans l'onglet ${esc(mm.g.nom)}. <button class="lien" data-g="${mm.gi}" style="border:0;background:none;color:var(--accent);cursor:pointer;padding:0">Y aller</button></div>`; return; }
   const a = analyse(), g = mm.g, r = reglesDe(g.tour);
   const garde = id => { const x = document.getElementById(id); return x ? x.value : ''; };
   const note = garde('note');
   let h = `<h2>Mon bid — ${esc(S.moi)}, tour ${g.tour}</h2>` +
     `<div class="aide"><details class="regle-d" data-mem="instr"${mem.get('instr') ? ' open' : ''}><summary>Instructions</summary>` +
-    `Clique un de tes jours de travail dans ta rangée (encadrée en bleu) : ${unJour(g) ? 'le jour est ajouté' : 'les jours encore libres de ce cycle sont ajoutés (un jour déjà au maximum : clique-le pour utiliser ton overlap)'}. Clique encore pour l'enlever. ` +
-    `À ton tour, ton bid est inscrit dans la feuille dès que UK a vérifié les choix précédents (souvent tout de suite), puis ton ✓ est coché. Avant ton tour, c'est un pre-bid : il s'inscrit tout seul quand ton tour arrive.</details>` +
+    (m ? `Touche un de tes jours de travail : ${unJour(g) ? 'il est ajouté' : 'les jours libres de ce cycle sont ajoutés (un jour au maximum : touche-le pour utiliser ton overlap)'}. Touche encore pour l'enlever. ` +
+      `Avant ton tour, c'est un pre-bid : il s'inscrit tout seul à ton tour.`
+    : `Clique un de tes jours de travail dans ta rangée (encadrée en bleu) : ${unJour(g) ? 'le jour est ajouté' : 'les jours encore libres de ce cycle sont ajoutés (un jour déjà au maximum : clique-le pour utiliser ton overlap)'}. Clique encore pour l'enlever. ` +
+    `À ton tour, ton bid est inscrit dans la feuille dès que UK a vérifié les choix précédents (souvent tout de suite), puis ton ✓ est coché. Avant ton tour, c'est un pre-bid : il s'inscrit tout seul quand ton tour arrive.`) + '</details>' +
     (r[1] ? `<details class="regle-d" data-mem="regle"${mem.get('regle') ? ' open' : ''}><summary>Règle du tour ${g.tour}</summary>${esc(r[1])}</details>` : '') + '</div>' +
     boiteCode();
   if ((g.attente || []).includes(S.moi)) h += '<div class="avis ok">Ton pre-bid est enregistré : il sera inscrit automatiquement à ton tour. Un nouveau bid le remplace.</div>';
@@ -994,8 +1254,10 @@ function afficherDemande() {
         `<button data-enlever="${i}">enlever</button></div>`;
     }).join('') + '</div>';
   }
-  if (a.cycles.length && !S.envoi) h += '<div class="avis w" id="pasEnvoye">Pas encore envoyé : clique « Envoyer mon bid » plus bas. D\'ici là, tes jours restent gardés sur cet appareil.</div>';
-  h += `<label class="t">Note pour UK (facultatif)<textarea id="note">${esc(note)}</textarea></label>` +
+  if (a.cycles.length && !S.envoi) h += '<div class="avis w" id="pasEnvoye">' + (m ? 'Pas encore envoyé : « Envoyer mon bid » plus bas.'
+    : 'Pas encore envoyé : clique « Envoyer mon bid » plus bas. D\'ici là, tes jours restent gardés sur cet appareil.') + '</div>';
+  h += (m ? `<details class="note-d"${note ? ' open' : ''}><summary>Note pour UK (facultatif)</summary><textarea id="note">${esc(note)}</textarea></details>`
+    : `<label class="t">Note pour UK (facultatif)<textarea id="note">${esc(note)}</textarea></label>`) +
     (S.ovConf ? `<div class="ovconf" id="ovconf"><b>Ton bid utilise ton overlap</b> : ${a.ovJours.map(k => esc(jour(dateDe(k)))).join(', ')} ` +
       `${a.ovJours.length > 1 ? 'sont' : 'est'} déjà au maximum. Il te reste ${a.p.ov} overlap${a.p.ov > 1 ? 's' : ''} pour l'année ; une fois utilisé, il ne revient pas.` +
       `<div class="actions"><button id="ovOui">Oui, utiliser mon overlap et envoyer</button><button class="sec" id="ovNon">Annuler</button></div></div>` : '') +
@@ -1006,7 +1268,10 @@ function afficherDemande() {
 
 /* ---------- personal code ---------- */
 function boiteCode() {
-  if (S.code) return `<div class="code ok">Code personnel ✓<button class="lien" id="codeOubli" title="Effacer le code de cet appareil">oublier sur cet appareil</button></div>`;
+  if (S.code) return `<div class="code ok">Code personnel ✓<button class="lien" id="codeOubli" title="Effacer le code de cet appareil">${mobile() ? 'oublier' : 'oublier sur cet appareil'}</button></div>`;
+  if (mobile()) return `<div class="code"><label>Code (4 chiffres) :<input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.codeSaisie)}"></label>` +
+    `<button id="codeOk">Valider</button><label class="ret"><input type="checkbox" id="codeRet"${S.codeRet ? ' checked' : ''}> retenir</label>` +
+    ` <span class="msg" id="codeMsg"></span><div class="aide" style="font-size:11.5px">Code perdu : demande-le à UK.</div></div>`;
   return `<div class="code"><label>Ton code personnel (4 chiffres, reçu de UK) :<input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.codeSaisie)}"></label>` +
     `<button id="codeOk">Valider</button><label class="ret"><input type="checkbox" id="codeRet"${S.codeRet ? ' checked' : ''}> retenir sur cet appareil</label>` +
     ` <span class="msg" id="codeMsg"></span><div class="aide" style="font-size:12px">Il faut ton code pour envoyer un bid ou un échange. Décoche « retenir » sur un ordinateur partagé. Code perdu : demande-le à UK.</div></div>`;
@@ -1051,7 +1316,8 @@ function afficherEchange() {
   if (!F.pour && !F.qui) F.pour = S.moi;
   const opt = v => '<option value="">—</option>' + gens.map(i => `<option${i === v ? ' selected' : ''}>${esc(i)}</option>`).join('');
   let h = `<h2>Échange de quart${S.echOuvert ? '' : ' <button class="ouvrir" id="echOuvrir">+ Ajouter un échange</button>'}</h2>` +
-    '<div class="aide">Pour inscrire dans la grille un échange de quart : qui travaille à la place de qui, et quel jour. Il est inscrit tout de suite s\'il est possible (sinon UK décide) ; UK en reçoit une copie.</div>';
+    '<div class="aide">' + (mobile() ? 'Qui travaille à la place de qui, et quel jour. Inscrit tout de suite si possible (sinon UK décide).'
+      : 'Pour inscrire dans la grille un échange de quart : qui travaille à la place de qui, et quel jour. Il est inscrit tout de suite s\'il est possible (sinon UK décide) ; UK en reçoit une copie.') + '</div>';
   if (S.echOuvert) {
     h += `<div class="echf">Le <input type="date" id="echD" value="${esc(F.d)}" min="${S.d.debut}" max="${dateDe(S.d.n - 1)}">` +
       `<select id="echQui" aria-label="Qui travaille">${opt(F.qui)}</select> travaille à la place de ` +
@@ -1060,7 +1326,8 @@ function afficherEchange() {
       verifEchange(g, l).map(([n, t]) => n === 'ok' ? '<span class="m ok">✓</span>' : `<span class="m ${n}">${n === 'x' ? '✗' : '⚠'} ${esc(t)}</span>`).join('') +
       `<button data-echenl="${i}">enlever</button></div>`).join('') + '</div>';
     if (S.sel.size) h += '<div class="avis w">Tes jours de vacances choisis ne sont pas encore envoyés : le bouton ci-dessous n\'envoie que l\'échange. Pour tes vacances, utilise « Envoyer mon bid » dans « Mon bid ».</div>';
-    h += `<label class="t">Note pour UK (facultatif)<textarea id="echNote">${esc(F.note || '')}</textarea></label>` +
+    h += (mobile() ? `<details class="note-d"${F.note ? ' open' : ''}><summary>Note pour UK (facultatif)</summary><textarea id="echNote">${esc(F.note || '')}</textarea></details>`
+      : `<label class="t">Note pour UK (facultatif)<textarea id="echNote">${esc(F.note || '')}</textarea></label>`) +
       (S.code ? '' : '<div class="aide" style="margin-top:8px">Entre d\'abord ton code personnel dans « Mon bid ».</div>') +
       `<div class="actions"><button id="echEnvoyer"${!S.ech.length || S.envoi || !S.code ? ' disabled' : ''}>Envoyer ${S.ech.length > 1 ? 'les échanges' : 'l\'échange'}</button>` +
       `<button class="sec" id="echFermer">Annuler</button><span class="msg ${S.msgEch[0]}" id="echMsg">${S.msgEch[1]}</span></div>`;
@@ -1142,7 +1409,11 @@ document.addEventListener('click', e => {
     const gauche = fixe.length ? Math.max(...fixe.map(x => x.getBoundingClientRect().right)) - r0 : 0;
     if (c) el.scrollTo({ left: el.scrollLeft + c.getBoundingClientRect().left - r0 - gauche, behavior: 'smooth' }); return; }
   if (t.id === 'maj') { charger(true); return; }
-  const td = t.closest('tr.moi td.j.cl');
+  const vu = t.closest('[data-vue]');
+  if (vu) { if (vu.dataset.vue !== S.vue) { S.vue = vu.dataset.vue; mem.set('vue', S.vue); S.razDefil = true; afficherVue(); afficher(); } return; }
+  const nav = t.closest('[data-mnav]');
+  if (nav && S.d) { const L = moisListe(), i = L.indexOf(S.mois) + +nav.dataset.mnav; if (i >= 0 && i < L.length) allerMois(L[i]); return; }
+  const td = t.closest('#grille .cl[data-k]');          // my row in the grid, or a day of my calendar
   if (td) {
     const mm = moiDe(), k = +td.dataset.k;
     if (unJour(mm.g)) { if (S.sel.has(k)) S.sel.delete(k); else S.sel.add(k); }
@@ -1188,7 +1459,9 @@ document.addEventListener('change', e => {
     S.code = codeDe(S.moi); S.codeSaisie = ''; S.msgDem = ['', '']; S.msgEch = ['', ''];
     const mm = moiDe(); if (mm) S.g = mm.gi;
     afficher();
-  } else if (e.target.id === 'unParUn') { const mm = moiDe(); if (mm) S.unParUn[mm.g.tour] = e.target.checked; afficherMode(); afficherDemande(); }
+  } else if (e.target.id === 'moiSeul') { S.moiSeul = e.target.checked; mem.set('moiSeul', S.moiSeul ? '1' : ''); S.razDefil = true; afficher(); }
+  else if (e.target.id === 'moisSel') allerMois(+e.target.value);
+  else if (e.target.id === 'unParUn') { const mm = moiDe(); if (mm) S.unParUn[mm.g.tour] = e.target.checked; afficherMode(); afficherDemande(); }
   else if (e.target.id === 'codeRet') S.codeRet = e.target.checked;
 });
 
@@ -1323,7 +1596,12 @@ function demo() {
   // the browser's own full screen for Wix's frame, no new tab (UK, Dec 4; outils/langue.html, stlPleinEcran)
   b.onclick = () => (window.stlPleinEcran || (f => f()))(onglet);
 })();
-window.surLangue = () => afficher();   // FR/EN switch: grid, dates and rules in the new language
+window.surLangue = () => { afficherVue(); afficher(); };   // FR/EN switch: grid, dates and rules in the new language
+// mobile: the month's day width follows the frame's width (turning the phone)
+let largeur = innerWidth, attenteLargeur = 0;
+addEventListener('resize', () => { if (innerWidth === largeur) return; largeur = innerWidth;
+  clearTimeout(attenteLargeur); attenteLargeur = setTimeout(() => { if (S.d && mobile()) afficherGrille(); }, 150); });
+afficherVue();
 charger();
 if (CONFIG.url) setInterval(() => { if (!document.hidden && !S.envoi) charger(); }, CONFIG.rafraichir * 60000);   // the script caches 2 min
 </script>
