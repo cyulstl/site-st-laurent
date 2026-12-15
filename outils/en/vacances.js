@@ -11,6 +11,10 @@
 ['Tout le monde a fini ce tour.', 'Everyone has finished this round.'],
 ['Pre-bids (inscrits automatiquement à leur tour) : {x}', 'Pre-bids (entered automatically at their turn): {x}'],
 ['Maximum {n} par jour · {m} overlap par personne', 'Maximum {n} per day · {m} overlap per person'],
+['Jours à 3 restants :', 'Days at 3 left:'], ['À 3', 'At 3'], ['Jour à 3', 'Day at 3'], ['Jour à 3 (n° sur le total)', 'Day at 3 (no. out of the total)'],
+['Premier arrivé : le 3e de la journée prend un des jours qui restent ; après, il faut un overlap.', 'First come, first served: the 3rd person on a day takes one of the days left; after that, it takes an overlap.'],
+['jour à 3 (contrôleurs, premier arrivé)', 'day at 3 (controllers, first come)'],
+['{n} jour à {a} (sur {t}) : il en restera {r}', '{n} day at {a} (out of {t}): {r} will be left'], ['{n} jours à {a} (sur {t}) : il en restera {r}', '{n} days at {a} (out of {t}): {r} will be left'],
 ['Maximum {n} par jour · {m} overlaps par personne', 'Maximum {n} per day · {m} overlaps per person'],
 // grid (through T())
 ['Afficher Ordre, Pris, Solde et Ovlp.', 'Show Order, Taken, Balance and Ovlp.'],

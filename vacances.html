@@ -341,6 +341,10 @@ window.EN_PAGE = [
 ['Tout le monde a fini ce tour.', 'Everyone has finished this round.'],
 ['Pre-bids (inscrits automatiquement à leur tour) : {x}', 'Pre-bids (entered automatically at their turn): {x}'],
 ['Maximum {n} par jour · {m} overlap par personne', 'Maximum {n} per day · {m} overlap per person'],
+['Jours à 3 restants :', 'Days at 3 left:'], ['À 3', 'At 3'], ['Jour à 3', 'Day at 3'], ['Jour à 3 (n° sur le total)', 'Day at 3 (no. out of the total)'],
+['Premier arrivé : le 3e de la journée prend un des jours qui restent ; après, il faut un overlap.', 'First come, first served: the 3rd person on a day takes one of the days left; after that, it takes an overlap.'],
+['jour à 3 (contrôleurs, premier arrivé)', 'day at 3 (controllers, first come)'],
+['{n} jour à {a} (sur {t}) : il en restera {r}', '{n} day at {a} (out of {t}): {r} will be left'], ['{n} jours à {a} (sur {t}) : il en restera {r}', '{n} days at {a} (out of {t}): {r} will be left'],
 ['Maximum {n} par jour · {m} overlaps par personne', 'Maximum {n} per day · {m} overlaps per person'],
 // grid (through T())
 ['Afficher Ordre, Pris, Solde et Ovlp.', 'Show Order, Taken, Balance and Ovlp.'],
@@ -549,6 +553,9 @@ window.EN_PAGE = [
   td.j.off { background: #d9d9d9; }                /* day off (5-4 cycle) */
   td.j.cj { background: #fff1cc; }                 /* day at the maximum */
   td.j.cr { background: #df6666; }                 /* over the maximum (overlap used) */
+  tr.tot td.j.t3 { background: #f9cb9c; color: #783f04; font-weight: 700; }   /* one of the days at 3 */
+  .compteur3 { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 10px; background: #fce5cd; color: #783f04; font-size: 12.5px; }
+  .compteur3 b { font-size: 14px; }
   td.j.cj.off { background: #e8cd8f; }             /* day at the maximum, but a day off in this person's 5-4 cycle */
   td.j.cr.off { background: #b84b4b; }             /* over the maximum, day off */
   td.j.v { background: #6aa84f; font-weight: 700; }
@@ -735,7 +742,14 @@ function travaille(g, p, k) {
 }
 const pourQui = (g, p, k) => g.gens.find(x => x !== p && x.j[k] === p.i && baseTravail(x, k)) || null;
 // state of a day for the group, as coloured in the sheet: 'cr' over the maximum, 'cj' at the maximum
-const etatCol = (g, k) => { const n = g.enVac[k] || 0; return n > g.max ? 'cr' : g.max > 0 && n === g.max ? 'cj' : ''; };
+// (controllers, UK Dec 15: 2 a day, 120 days a year at 3 first come first served — g.trois[k] = n° of the day at 3, and
+// an overlap can also take a day at 3 to 4: 'cr' = an overlap used that day, 'cj' = no place left without one)
+const capDe = (g, k) => g.max + ((g.trois || [])[k] ? 1 : 0);
+const etatCol = (g, k) => {
+  const n = g.enVac[k] || 0;
+  if (g.ovlpPar[k] || n > capDe(g, k) + 1) return 'cr';
+  return g.max > 0 && n >= g.max && !((g.places[k] || 0) > 0) ? 'cj' : '';
+};
 // the person's 5 work days of the pattern around day k
 function cycleDe(p, k) {
   if (!baseTravail(p, k)) return [];
@@ -750,8 +764,22 @@ function etatJour(g, p, k) {
   if (!travaille(g, p, k)) return 'off';
   if ((g.places[k] || 0) > 0) return 'libre';
   const n = g.enVac[k] || 0;
-  if (n === g.max && !g.ovlpPar[k] && p.ov > 0) return 'ovlp';
+  if (n === capDe(g, k) && !g.ovlpPar[k] && p.ov > 0) return 'ovlp';
   return 'complet';
+}
+// the states of several days chosen together, the days at 3 counted (in date order): a day at the maximum that would
+// become a day at 3 takes one of those left ('trois'); past them, it's the overlap, or full
+function etatsChoix(g, p, ks) {
+  let reste = g.pool > 0 ? (g.poolReste || 0) : 0;
+  const out = new Map();
+  [...ks].sort((a, b) => a - b).forEach(k => {
+    let e = etatJour(g, p, k);
+    if (e === 'libre' && g.pool > 0 && (g.enVac[k] || 0) >= g.max && !(g.trois || [])[k]) {
+      if (reste > 0) { reste--; e = 'trois'; } else e = !g.ovlpPar[k] && p.ov > 0 ? 'ovlp' : 'complet';
+    }
+    out.set(k, e);
+  });
+  return out;
 }
 
 const unParUnDe = g => (g.tour in S.unParUn ? S.unParUn[g.tour] : (CONFIG.regles[g.tour] || {}).complet === false);
@@ -799,7 +827,9 @@ function afficherTour() {
     (qui ? `${moiTour ? '<b class="qui">C\'est ton tour !</b>' : `C'est au tour de <b class="qui">${esc(qui.i)}</b> <span class="regle">(${esc(qui.o)})</span>`}`
       : 'Tout le monde a fini ce tour.') +
     ((g.attente || []).length ? `<br><span class="suivants">Pre-bids (inscrits automatiquement à leur tour) : ${g.attente.map(esc).join(', ')}</span>` : '') +
-    `<br><span class="suivants">Maximum ${g.max} par jour · ${g.ovlp} overlap${g.ovlp > 1 ? 's' : ''} par personne</span></div>`;
+    `<br><span class="suivants">Maximum ${g.max} par jour · ${g.ovlp} overlap${g.ovlp > 1 ? 's' : ''} par personne</span>` +
+    (g.pool > 0 ? ` <span class="compteur3" title="${T('Premier arrivé : le 3e de la journée prend un des jours qui restent ; après, il faut un overlap.')}">` +
+      `${T('Jours à 3 restants :')} <b>${g.poolReste}</b> / ${g.pool}</span>` : '') + '</div>';
 }
 
 // the grid is marked data-notr (thousands of cells: the FR/EN switch skips it); its few words go through T() here instead
@@ -865,6 +895,8 @@ function afficherGrille() {
     Array.from({ length: d.n }, (_, k) => cell(k)).join('') + '</tr>';
   const bas = ligne('', T('Vac.'), T('En vacances'), k => `<td class="j ${etatCol(g, k)}${mdeb(k)}">${g.enVac[k] || ''}</td>`) +
     ligne('places', T('Libres'), T('Places restantes'), k => `<td class="j${etatCol(g, k) === 'cr' ? ' crb' : ''}${mdeb(k)}">${g.places[k] || 0}</td>`) +
+    (g.pool > 0 ? ligne('trois', T('À 3'), T('Jour à 3 (n° sur le total)'), k => { const v = (g.trois || [])[k];
+      return `<td class="j${v ? ' t3' : ''}${mdeb(k)}"${v ? ` title="${T('Jour à 3')} #${v} / ${g.pool}"` : ''}>${v ? '3' : ''}</td>`; }) : '') +
     ligne('ovl', T('Ovlp.'), T('Overlap utilisé par'), k => { const v = g.ovlpPar[k] || '';
       return `<td class="j${v ? ' crb' : ''}${mdeb(k)}"${v ? ` title="${v === 'TROP' ? T('Trop de monde ce jour-là') : T('Overlap utilisé par') + ' ' + esc(v)}"` : ''}>${esc(v === 'TROP' ? '!' : v)}</td>`; });
   const el = document.getElementById('grille'), sx = el.scrollLeft, sy = el.scrollTop;
@@ -877,7 +909,7 @@ function afficherLegende() {
   const it = (style, t) => `<span><i style="${style}"></i>${t}</span>`;
   document.getElementById('leg').innerHTML =
     it('background:#6aa84f', 'vacances (le chiffre = le tour)') + it('background:linear-gradient(90deg,#fff1cc 50%,#e8cd8f 50%);box-shadow:inset 0 0 0 1px #f1d98a', 'jour au maximum (plus foncé : en congé)') +
-    it('background:#df6666', 'overlap utilisé') + it('background:#d9d9d9', 'congé (cycle 5-4)') +
+    it('background:#df6666', 'overlap utilisé') + it('background:#f9cb9c', 'jour à 3 (contrôleurs, premier arrivé)') + it('background:#d9d9d9', 'congé (cycle 5-4)') +
     it('background:#d9d9d9;box-shadow:inset 0 0 0 1px #bbb', 'initiales : le collègue travaille à sa place') +
     it('background:#ff9900', 'pris sur un congé (à vérifier)') + it('background:#cfe2f3', 'à son tour') +
     it('background:repeating-linear-gradient(135deg,#b6d7a8 0 4px,#e2f0d9 4px 8px);box-shadow:inset 0 0 0 1px #38761d', 'mon bid (pas encore dans la feuille)') +
@@ -900,9 +932,10 @@ function analyse() {
     if (!parCycle.has(cle)) parCycle.set(cle, { c, ks: [] });
     parCycle.get(cle).ks.push(k);
   });
+  const tous = etatsChoix(g, p, [...S.sel]);
   const cycles = [...parCycle.values()].sort((a, b) => Math.min(...a.ks) - Math.min(...b.ks)).map(x => {
     const ks = x.ks.sort((a, b) => a - b), msgs = [];
-    const etats = ks.map(k => etatJour(g, p, k));
+    const etats = ks.map(k => tous.get(k));
     const nOv = etats.filter(e => e === 'ovlp').length, nKo = etats.filter(e => e === 'complet').length;
     if (nKo) msgs.push(['x', `${nKo} jour${nKo > 1 ? 's' : ''} déjà complet${nKo > 1 ? 's' : ''}`]);
     const ovKs = ks.filter((k, i) => etats[i] === 'ovlp');
@@ -918,7 +951,8 @@ function analyse() {
   cycles.forEach(c => { if (c.ovKs.length) c.msgs.push(ovOk
     ? ['ov', `${c.ovKs.map(k => jour(dateDe(k))).join(', ')} : déjà au maximum, ton overlap sera utilisé`]
     : ['x', `${c.ovKs.length} jour${c.ovKs.length > 1 ? 's' : ''} au maximum : il faudrait ton overlap`]); });
-  const gen = [];
+  const gen = [], n3 = [...tous.values()].filter(e => e === 'trois').length;
+  if (n3) gen.push(['ok', `${n3} jour${n3 > 1 ? 's' : ''} à ${g.max + 1} (sur ${g.pool}) : il en restera ${g.poolReste - n3}`]);
   if (parCycles && cycles.length > R.maxCycles) gen.push(['w', `${cycles.length} cycles : au tour ${g.tour}, c'est ${R.maxCycles} au maximum`]);
   const solde = parseFloat(String(p.solde).replace(',', '.'));
   if (!isNaN(solde) && S.sel.size > solde) gen.push(['x', `${S.sel.size} jour${S.sel.size > 1 ? 's' : ''} choisi${S.sel.size > 1 ? 's' : ''}, il t'en reste ${solde} (solde)`]);
@@ -931,7 +965,8 @@ function analyse() {
   const ovJours = ovOk ? cycles.flatMap(c => c.ovKs).sort((x, y) => x - y) : [];
   return { g, p, cycles, gen, ovJours };
 }
-const nOvTot = cycles => cycles.reduce((s, c) => s + c.ks.filter(k => etatJour(S.d.groupes[moiDe().gi], moiDe().p, k) === 'ovlp').length, 0);
+const nOvTot = cycles => { const mm = moiDe(), e = etatsChoix(S.d.groupes[mm.gi], mm.p, cycles.flatMap(c => c.ks));
+  return [...e.values()].filter(x => x === 'ovlp').length; };
 
 function afficherDemande() {
   const el = document.getElementById('dem');
@@ -1232,8 +1267,8 @@ function demo() {
     ['S06','GA','2027-03-29'],['S07','CZ','2027-03-31']];
   const ix = d => Math.round((utc(d) - utc(debut)) / 864e5);
   const mk = (l, ov) => l.map(([o, i, cy]) => ({ o, i, dispo: '', t: [0, 0, 0, 0, 0, 0], pris: 0, solde: '', ov, fini: false, cy, form: !cy, j: {} }));
-  const groupes = [{ cle: 'C', nom: 'Contrôleurs', tour: 2, nbTours: 5, max: 3, ovlp: 1, gens: mk(C, 1) },
-    { cle: 'S', nom: 'Surveillants', tour: 1, nbTours: 6, max: 1, ovlp: 3, gens: mk(SU, 3) }];
+  const groupes = [{ cle: 'C', nom: 'Contrôleurs', tour: 2, nbTours: 5, max: 2, ovlp: 1, pool: 120, gens: mk(C, 1) },
+    { cle: 'S', nom: 'Surveillants', tour: 1, nbTours: 6, max: 1, ovlp: 5, pool: 0, gens: mk(SU, 5) }];
   const prendre = (g, i, autour, tour) => {
     const p = groupes[g].gens.find(x => x.i === i); let k = ix(autour);
     while (mod9(k - ix(p.cy)) >= 5) k++;
@@ -1247,12 +1282,20 @@ function demo() {
   groupes[0].gens.find(x => x.i === 'YH').ov = 0;
   const uk = groupes[0].gens.find(x => x.i === 'UK'); let k = ix('2027-07-01'); while (mod9(k - ix(uk.cy)) >= 5) k++;
   const col = groupes[0].gens.find(x => x.cy && mod9(k - ix(x.cy)) >= 5); uk.j[k] = col.i; col.j[k] = 'UK';
-  for (const g of groupes) {
-    g.enVac = []; g.places = []; g.ovlpPar = [];
+  for (const g of groupes) {                          // as the sheet does (« Jour à 3 », « Places restantes », « Overlap »)
+    g.enVac = []; g.places = []; g.ovlpPar = []; g.trois = [];
+    const arr = [];
     for (let k = 0; k < n; k++) {
-      const v = g.gens.filter(p => /^\d+$/.test(p.j[k] || ''));
-      g.enVac[k] = v.length; g.places[k] = Math.max(0, g.max - v.length);
-      g.ovlpPar[k] = v.length <= g.max ? '' : v.length > g.max + 1 ? 'TROP' : v.reduce((a, p) => (+p.j[k] >= +a.j[k] ? p : a)).i;
+      const c = g.gens.map((p, x) => (/^\d+$/.test(p.j[k] || '') ? +p.j[k] * 100 + x : null)).filter(x => x != null).sort((a, b) => a - b);
+      if (g.pool && c.length > g.max) arr.push([c[g.max] + k / 1000, k]);
+    }
+    arr.sort((a, b) => a[0] - b[0]).slice(0, g.pool).forEach(([, k], x) => { g.trois[k] = x + 1; });
+    g.poolReste = Math.max(0, (g.pool || 0) - Math.min(arr.length, g.pool || 0));
+    for (let k = 0; k < n; k++) {
+      const v = g.gens.filter(p => /^\d+$/.test(p.j[k] || '')), m = capDe(g, k);
+      g.enVac[k] = v.length;
+      g.places[k] = Math.max(0, m + (!g.trois[k] && g.poolReste > 0 ? 1 : 0) - v.length);
+      g.ovlpPar[k] = v.length <= m ? '' : v.length > m + 1 ? 'TROP' : v.reduce((a, p) => (+p.j[k] >= +a.j[k] ? p : a)).i;
     }
   }
   return { at: '2026-11-20 21:00', debut, n, groupes,
