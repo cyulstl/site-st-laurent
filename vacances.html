@@ -474,9 +474,9 @@ window.EN_PAGE = [
 ['Erreur du serveur : rien n\'est inscrit. UK a été avisé ; réessaie plus tard.', 'Server error: nothing is entered. UK has been told; try again later.'],
 ['Feuille lue à', 'Sheet read at'], ['Journée nationale de la vérité et de la réconciliation', 'National Day for Truth and Reconciliation'],
 ['La plupart des CSS', 'Most school service centres'], ['(probable, à confirmer)', '(likely, to be confirmed)'], ['(à confirmer)', '(to be confirmed)'],
-// mobile version, « Bureau | Mobile », « Seulement moi » (Dec 15)
+// mobile version, « Bureau | Mobile », « Afficher juste moi » (Dec 15)
 ['Bureau', 'Desktop'], ['Version bureau : toute l\'année', 'Desktop version: the whole year'], ['Version mobile : un mois à la fois', 'Mobile version: one month at a time'],
-['Seulement moi', 'Only me'], ['Cacher tout le monde sauf moi', 'Hide everyone but me'],
+['Afficher juste moi', 'Show only me'], ['Cacher tout le monde sauf moi', 'Hide everyone but me'],
 ['Mois précédent', 'Previous month'], ['Mois suivant', 'Next month'], ['Mois', 'Month'],
 ['places libres : {n}', 'spots left: {n}'], ['Légende', 'Legend'], ['mes vacances (le chiffre = le tour)', 'my vacation (the number = the round)'],
 ['jour de travail : touche pour choisir', 'work day: tap to pick'], ['places libres', 'spots left'], ['jour au maximum', 'day at the maximum'],
@@ -681,12 +681,12 @@ window.EN_PAGE = [
     header > .vue { order: 2; margin-left: auto; }
     header[data-langue-ici] > #stlLang.dans { margin-left: 6px; }
   }
-  /* « Seulement moi »: hide everyone else's row */
-  label.seul { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff;
-               font-size: 13px; cursor: pointer; user-select: none; }
-  label.seul.on { background: #e8f0fe; border-color: #1a73e8; color: #174ea6; font-weight: 500; }
-  label.seul input { margin: 0; width: 15px; height: 15px; accent-color: #1a73e8; }
-  #seulBox:empty { display: none; }
+  /* « Afficher juste moi »: hide everyone else's row */
+  .modebar label.juste { border-color: #1a73e8; background: #e8f0fe; color: #174ea6; }
+  .modebar label.juste.on { background: #1a73e8; color: #fff; }
+  .modebar label.juste input { accent-color: #174ea6; }
+  header .plein { margin-left: 6px; align-self: center; padding: 3px 10px; font-size: 12.5px; }
+  body.mobile #bPlein { display: none; }        /* doesn't really work on a phone (UK, Dec 15) */
 
   /* ---- mobile version: one month at a time, smaller boxes ---- */
   body.mobile { max-width: 560px; margin: 0 auto; }
@@ -703,7 +703,6 @@ window.EN_PAGE = [
   body.mobile .barre { padding: 8px 10px; gap: 8px; }
   body.mobile .onglets button { padding: 4px 10px; font-size: 13px; }
   body.mobile label.moi { font-size: 14px; }
-  body.mobile .plein { padding: 3px 10px; font-size: 12.5px; }
   body.mobile input, body.mobile select, body.mobile textarea { font-size: 16px; }   /* iPhone zooms in on smaller text fields */
   body.mobile .bandeau-test { margin: 6px 8px 0; border-width: 1.5px; border-radius: 8px; }
   body.mobile .bandeau-test .ruban { height: 6px; }
@@ -751,7 +750,7 @@ window.EN_PAGE = [
   .note-d summary { cursor: pointer; width: max-content; }
   .note-d textarea { display: block; width: 100%; min-height: 38px; margin-top: 4px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 
-  /* « Seulement moi » in the mobile version: my month as a calendar, big days to tap */
+  /* « Afficher juste moi » in the mobile version: my month as a calendar, big days to tap */
   .grille.calm { border: 0; border-radius: 0; overflow: visible; }
   table.cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 12px; }
   .cal th { position: static; height: 18px; border: 0; background: none; font-size: 11px; font-weight: 500; color: var(--muted); }
@@ -791,13 +790,12 @@ window.EN_PAGE = [
 <header data-langue-ici>
   <h1>Vacances — sélection</h1>
   <span class="etat" id="etat">Chargement…</span>
+  <button class="plein" id="bPlein" hidden title="Afficher sur tout l'écran"><span class="pe-entrer">&#10530; Plein écran</span><span class="pe-sortir">&#10529; Quitter le plein écran</span></button>
   <div class="vue" id="vue" data-notr></div>
 </header>
 <div class="barre">
   <div class="onglets" id="onglets"></div>
   <label class="moi">Je suis : <select id="moi"><option value="">—</option></select></label>
-  <span id="seulBox"></span>
-  <button class="plein" id="bPlein" hidden title="Afficher sur tout l'écran"><span class="pe-entrer">&#10530; Plein écran</span><span class="pe-sortir">&#10529; Quitter le plein écran</span></button>
 </div>
 <div id="tour"></div>
 <div class="modebar" id="modebar" hidden></div>
@@ -848,7 +846,7 @@ S.code = codeDe(S.moi); S.codeRet = true; S.codeSaisie = '';
 S.msgDem = ['', '']; S.msgEch = ['', ''];           // last result shown under the buttons (kept when the grid reloads)
 // « Bureau | Mobile » (UK, Dec 15): the mobile version shows one month at a time, with smaller boxes. By default, mobile on a
 // phone (or a narrow frame), bureau elsewhere; the choice made with the switch is kept on the device.
-// « Seulement moi »: only my row (in the mobile version, my month as a calendar), also kept on the device.
+// « Afficher juste moi »: only my row (in the mobile version, my month as a calendar), also kept on the device.
 const estMobile = () => {
   try {
     const tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
@@ -927,7 +925,7 @@ function etatsChoix(g, p, ks) {
   return out;
 }
 
-// « Seulement moi » applies when I'm in the group shown
+// « Afficher juste moi » applies when I'm in the group shown
 const seulMoi = () => { const mm = S.moiSeul && S.d && moiDe(); return mm && mm.gi === S.g ? mm : null; };
 // mobile: the months of the year (index of their 1st day), the one shown, and its first and last day
 const moisListe = () => { const out = []; for (let k = 0; k < S.d.n; k++) if (k === 0 || dateDe(k).slice(8) === '01') out.push(k); return out; };
@@ -963,11 +961,13 @@ function afficherVue() {
 }
 // « choisir les jours un par un » : right above the months, for my row, in a round of cycles
 function afficherMode() {
-  const el = document.getElementById('modebar'), mm = S.d && moiDe();
-  const ok = mm && mm.gi === S.g && !(CONFIG.regles[mm.g.tour] || { jours: true }).jours;
-  el.hidden = !ok; if (!ok) { el.innerHTML = ''; return; }
-  const on = unParUnDe(mm.g);
-  el.innerHTML = `<label class="${on ? 'on' : ''}"><input type="checkbox" id="unParUn"${on ? ' checked' : ''}> Choisir les jours un par un</label>` +
+  // « Afficher juste moi » (UK, Dec 15) sits beside it, whenever I'm chosen and my group is shown
+  const el = document.getElementById('modebar'), mm = S.d && moiDe(), moi = mm && mm.gi === S.g;
+  const ok = moi && !(CONFIG.regles[mm.g.tour] || { jours: true }).jours;
+  el.hidden = !moi; if (!moi) { el.innerHTML = ''; return; }
+  const on = ok && unParUnDe(mm.g);
+  el.innerHTML = (ok ? `<label class="${on ? 'on' : ''}"><input type="checkbox" id="unParUn"${on ? ' checked' : ''}> Choisir les jours un par un</label>` : '') +
+    `<label class="juste${S.moiSeul ? ' on' : ''}" title="Cacher tout le monde sauf moi"><input type="checkbox" id="moiSeul"${S.moiSeul ? ' checked' : ''}> Afficher juste moi</label>` +
     (on ? '<span class="aide">Chaque clic ajoute ou enlève un seul jour.</span>' : '');
 }
 function afficher() {
@@ -979,10 +979,6 @@ function afficher() {
   const tous = d.groupes.flatMap(g => g.gens.filter(p => !p.form && p.cy).map(p => p.i));
   const sel = document.getElementById('moi');
   sel.innerHTML = '<option value="">—</option>' + tous.slice().sort().map(i => `<option${i === S.moi ? ' selected' : ''}>${esc(i)}</option>`).join('');
-  // « Seulement moi », once I'm chosen and my group is shown
-  const mm = moiDe();
-  document.getElementById('seulBox').innerHTML = mm && mm.gi === S.g ? `<label class="seul${S.moiSeul ? ' on' : ''}" title="Cacher tout le monde sauf moi">` +
-    `<input type="checkbox" id="moiSeul"${S.moiSeul ? ' checked' : ''}> Seulement moi</label>` : '';
   // months: buttons that scroll the year (bureau), or one month at a time (mobile)
   const mois = moisListe();
   if (mobile()) {
@@ -1018,7 +1014,7 @@ function afficherTour() {
 // the grid is marked data-notr (thousands of cells: the FR/EN switch skips it); its few words go through T() here instead
 const boutonPlier = () => `<button class="plier" data-plier title="${T(S.replie ? 'Afficher Ordre, Pris, Solde et Ovlp.' : 'Masquer Ordre, Pris, Solde et Ovlp. (garder les initiales)')}" ` +
   `aria-label="${T(S.replie ? 'Afficher les colonnes' : 'Masquer les colonnes')}">${S.replie ? '»' : '«'}</button>`;
-// bureau: the whole year; mobile: the month shown (« Seulement moi »: my month as a calendar)
+// bureau: the whole year; mobile: the month shown (« Afficher juste moi »: my month as a calendar)
 function afficherGrille() {
   const el = document.getElementById('grille');
   if (!mobile()) return grille(el, 0, S.d.n - 1);
@@ -1099,7 +1095,7 @@ function grille(el, a0, b0) {
   el.scrollLeft = raz ? 0 : sx; el.scrollTop = raz ? 0 : sy;
 }
 
-// mobile + « Seulement moi »: my month as a calendar (weeks from Sunday), each day big enough to tap; same colours as
+// mobile + « Afficher juste moi »: my month as a calendar (weeks from Sunday), each day big enough to tap; same colours as
 // the grid, the number in the corner = spots still free that day
 function calendrier(el, a, b) {
   const d = S.d, { g, p } = seulMoi();
@@ -1586,6 +1582,9 @@ function demo() {
   let dansCadre = true;
   try { dansCadre = window.top !== window; } catch (e) { dansCadre = true; }
   if (!dansCadre) { document.body.classList.add('seul'); return; }
+  let telephone = false;                 // doesn't really work on a phone: not shown there (UK, Dec 15)
+  try { telephone = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches && Math.min(screen.width, screen.height) <= 600; } catch (e) {}
+  if (telephone) return;
   b.hidden = false;
   const onglet = () => {                 // where the browser's own full screen can't be done (iPhone): a new tab, as before
     const w = window.open('', '_blank');

@@ -144,9 +144,9 @@
 ['Erreur du serveur : rien n\'est inscrit. UK a été avisé ; réessaie plus tard.', 'Server error: nothing is entered. UK has been told; try again later.'],
 ['Feuille lue à', 'Sheet read at'], ['Journée nationale de la vérité et de la réconciliation', 'National Day for Truth and Reconciliation'],
 ['La plupart des CSS', 'Most school service centres'], ['(probable, à confirmer)', '(likely, to be confirmed)'], ['(à confirmer)', '(to be confirmed)'],
-// mobile version, « Bureau | Mobile », « Seulement moi » (Dec 15)
+// mobile version, « Bureau | Mobile », « Afficher juste moi » (Dec 15)
 ['Bureau', 'Desktop'], ['Version bureau : toute l\'année', 'Desktop version: the whole year'], ['Version mobile : un mois à la fois', 'Mobile version: one month at a time'],
-['Seulement moi', 'Only me'], ['Cacher tout le monde sauf moi', 'Hide everyone but me'],
+['Afficher juste moi', 'Show only me'], ['Cacher tout le monde sauf moi', 'Hide everyone but me'],
 ['Mois précédent', 'Previous month'], ['Mois suivant', 'Next month'], ['Mois', 'Month'],
 ['places libres : {n}', 'spots left: {n}'], ['Légende', 'Legend'], ['mes vacances (le chiffre = le tour)', 'my vacation (the number = the round)'],
 ['jour de travail : touche pour choisir', 'work day: tap to pick'], ['places libres', 'spots left'], ['jour au maximum', 'day at the maximum'],
