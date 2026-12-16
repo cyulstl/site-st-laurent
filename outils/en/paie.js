@@ -1,6 +1,6 @@
 ['Paie — St-Laurent', 'Pay — St-Laurent'], ['Paie', 'Pay'], ['Montants bruts, avant impôts et déductions', 'Gross amounts, before taxes and deductions'],
 ['Contrôleurs', 'Controllers'], ['Surveillants', 'Supervisors'], ['Mes années d\'ancienneté :', 'My years of seniority:'], ['11 et +', '11+'],
-['En ce moment : régulier', 'Right now: regular'], ['Dès le {d} : régulier', 'From {d}: regular'],
+['Taux horaires : régulier', 'Hourly rates: regular'], ['Taux horaires dès le {d} : régulier', 'Hourly rates from {d}: regular'],
 ['Années', 'Years'],
 ['En vigueur depuis le {d}', 'In effect since {d}'], ['Dès le {d}', 'From {d}'], ['taux {x}', 'rate {x}'],
 ['Taux horaire', 'Hourly rate'], ['Ancienneté', 'Seniority'], ['Régulier', 'Regular'],
