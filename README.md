@@ -16,6 +16,7 @@ Une page modifiée ici est sur le site en 10 minutes au plus, sans rien coller d
 | `heures_ot.html` | Heures d'OT |
 | `conges.html` | Congés |
 | `calendrier.html` | Calendrier 5-4 (à imprimer) |
+| `paie.html` | Paie (salaires, primes, taux horaires) |
 
 Rien de privé ici : ces pages sont déjà visibles sur le site. La page Contacts (clé privée) n'y est pas.
 

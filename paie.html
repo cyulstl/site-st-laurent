@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paie — St-Laurent</title>
+<!-- LANGUE:debut — FR/EN switch, the same block in every page (source: outils/langue.html, copied in by outils/langue.py).
+     The page stays written in French; in English, every piece of text shown is looked up in the page's list
+     (window.EN_PAGE, just below this block) and replaced. {x} in a list entry = a part that changes (number, initials,
+     date…), carried over to the English: {ini…} = initials only, {n…} = a number only, any other name = any text. Dates use LOC() ('fr-CA' / 'en-CA'). The choice is kept on the device;
+     …&lang=en in the link (texts and emails to a person set to English) opens the page in English. -->
+<style>
+  #stlLang { position: absolute; top: 6px; right: 8px; z-index: 60; display: flex; border: 1px solid #dadce0; border-radius: 14px;
+             overflow: hidden; background: #fff; font: 600 11.5px/1 Roboto, "Segoe UI", Arial, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  #stlLang button { border: 0; background: none; margin: 0; padding: 5px 8px; cursor: pointer; color: #5f6368; font: inherit; letter-spacing: .03em; }
+  #stlLang button.on { background: #1a73e8; color: #fff; cursor: default; }
+  #stlLang button:not(.on):hover { background: #f1f3f4; }
+  #stlLang.dans { position: static; flex: none; align-self: center; margin-left: 6px; box-shadow: none; }
+  #stlLang.rangee { position: relative; top: 0; right: 0; width: max-content; margin: 6px 8px 2px auto; box-shadow: none; }
+  @media (max-width: 760px) {   /* phones: right end of the title row; the status line goes under it */
+    [data-langue-ici] > #stlLang.dans { order: 2; margin-left: auto; }
+    [data-langue-ici] > .etat { order: 3; }
+  }
+  @media print { #stlLang { display: none; } }
+  /* « Nouvelle version de cette page » (shown by the Wix loader when a newer version arrives while the page is in use):
+     restyled here — at the top, orange, glowing — so it can't be missed (the loader's own was a blue pill at the bottom) */
+  #stlMaj { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 99999; max-width: calc(100% - 24px);
+            box-sizing: border-box; padding: 9px 16px; border-radius: 20px; background: #b45309; color: #fff; text-align: center;
+            font: 600 13.5px/1.3 Roboto, "Segoe UI", Arial, sans-serif; cursor: pointer; border: 2px solid #fde68a;
+            animation: stlMajEntre .4s ease-out, stlMajLueur 1.6s ease-in-out .4s infinite; }
+  #stlMaj:hover { background: #92400e; }
+  @keyframes stlMajEntre { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes stlMajLueur { 0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 0 0 0 rgba(245,158,11,.75); }
+                           50% { box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 0 14px 8px rgba(245,158,11,.55); } }
+  @media (prefers-reduced-motion: reduce) { #stlMaj { animation: none; box-shadow: 0 0 12px 5px rgba(245,158,11,.6); } }
+  @media print { #stlMaj { display: none; } }
+  /* the frame partly below the screen on a phone: the page inside doesn't scroll, so a swipe moves the Wix page
+     (glisserPage below) */
+  html.stl-fige, html.stl-fige body { overflow-y: hidden !important; }
+  html.stl-fige main { overflow: hidden !important; }
+  /* « Plein écran » (stlPleinEcran below): while it's on, the button reads « Quitter le plein écran » */
+  #bPlein .pe-sortir, html.stl-plein #bPlein .pe-entrer { display: none; }
+  html.stl-plein #bPlein .pe-sortir { display: inline; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var K = 'stl.lang';
+  function lsGet() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+  function lsSet(v) { try { localStorage.setItem(K, v); } catch (e) { /* no storage: this visit only */ } }
+  var q = null;
+  try { q = window.LANG_URL || new URLSearchParams(location.search).get('lang'); } catch (e) { /* none */ }
+  if (q === 'en' || q === 'fr') lsSet(q);
+  window.LANG = q === 'en' || q === 'fr' ? q : lsGet() === 'en' ? 'en' : 'fr';
+  window.LOC = function () { return window.LANG === 'en' ? 'en-CA' : 'fr-CA'; };
+  document.documentElement.lang = window.LANG;
+
+  // ---- the list: exact sentences, sentences with {parts}, and phrases also replaced inside longer text
+  var COMMUN = [
+    ['Aujourd\'hui', 'Today'], ['Chargement…', 'Loading…'], ['Fermer', 'Close'], ['Annuler', 'Cancel'], ['oui', 'yes'], ['non', 'no'],
+    ['Contrôleurs', 'Controllers'], ['Superviseurs', 'Supervisors'], ['Contrôleur', 'Controller'], ['Superviseur', 'Supervisor'],
+  ];
+  var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var norm = function (s) { return String(s).replace(/\s+/g, ' ').trim(); };
+  var exact, pats, phrMap, phrRe, memo, nLu = -1;
+  function compiler() {
+    nLu = (window.EN_PAGE || []).length;
+    exact = new Map(); pats = []; phrMap = new Map(); memo = new Map();
+    COMMUN.concat(window.EN_PAGE || []).forEach(function (e) {
+      var k = norm(e[0]), en = e[1];
+      if (/\{\w+\}/.test(k)) {
+        var noms = [];
+        var src = k.split(/(\{\w+\})/).map(function (p) {
+          var m = /^\{(\w+)\}$/.exec(p);
+          if (m) { noms.push(m[1]); return /^ini/.test(m[1]) ? '([A-Z]{2,3})' : /^n\d*$/.test(m[1]) ? '([-+−]?\\d+(?:[.,]\\d+)?)' : '([\\s\\S]+?)'; }
+          return esc(p);
+        }).join('');
+        pats.push({ re: new RegExp('^' + src + '$'), noms: noms, en: en, poids: k.replace(/\{\w+\}/g, '').length });
+      } else {
+        exact.set(k, en);
+        if (k.indexOf(' ') > 0 && k.length >= 6) phrMap.set(k, en);
+      }
+    });
+    pats.sort(function (a, b) { return b.poids - a.poids; });
+    var ph = Array.from(phrMap.keys()).sort(function (a, b) { return b.length - a.length; }).map(esc);
+    phrRe = ph.length ? new RegExp('(^|[^0-9A-Za-zÀ-ÿ_])(' + ph.join('|') + ')(?=$|[^0-9A-Za-zÀ-ÿ_])', 'g') : null;
+  }
+  // French day and month names inside a changing part (dates written by the server): replaced word for word
+  var DATES = { 'dim.': 'Sun', 'lun.': 'Mon', 'mar.': 'Tue', 'mer.': 'Wed', 'jeu.': 'Thu', 'ven.': 'Fri', 'sam.': 'Sat',
+    dimanche: 'Sunday', lundi: 'Monday', mardi: 'Tuesday', mercredi: 'Wednesday', jeudi: 'Thursday', vendredi: 'Friday', samedi: 'Saturday',
+    'janv.': 'Jan', 'févr.': 'Feb', mars: 'Mar', 'avr.': 'Apr', mai: 'May', juin: 'Jun', 'juil.': 'Jul', 'août': 'Aug', 'sept.': 'Sep',
+    'oct.': 'Oct', 'nov.': 'Nov', 'déc.': 'Dec', janvier: 'January', 'février': 'February', avril: 'April', juillet: 'July',
+    septembre: 'September', octobre: 'October', novembre: 'November', 'décembre': 'December' };
+  var dateRe = new RegExp('(^|[^0-9A-Za-zÀ-ÿ_.])(' + Object.keys(DATES).sort(function (a, b) { return b.length - a.length; }).map(esc).join('|') +
+    ')(?=$|[^0-9A-Za-zÀ-ÿ_])', 'g');
+  function part(v, n) {                 // one changing part: its own translation, else each « ; » item, else dates only
+    if (n >= 3) return v;
+    var t = trad(v, n + 1);
+    if (t != null) return t;
+    if (v.indexOf(' ; ') > 0) return v.split(' ; ').map(function (x) { return part(x, n); }).join('; ');
+    return v.replace(dateRe, function (x, a, b) { return a + DATES[b]; });
+  }
+  function trad(s, n) {
+    if (!exact || nLu !== (window.EN_PAGE || []).length) compiler();
+    var k = norm(s);
+    if (k === ':' && /^\s/.test(s)) return ':' + /\s*$/.exec(s)[0];      // « Mise à jour : » → « Update: »
+    if (!k || !/[A-Za-zÀ-ÿ]/.test(k)) return null;
+    var r;
+    if (!n && memo.has(k)) r = memo.get(k);
+    else {
+      r = exact.get(k);
+      if (r === undefined) for (var i = 0; i < pats.length; i++) {
+        var p = pats[i], m = p.re.exec(k);
+        if (!m) continue;
+        r = p.en.replace(/\{(\w+)\}/g, function (x, nom) {
+          var j = p.noms.indexOf(nom);
+          return j < 0 ? x : part(m[j + 1], n);
+        });
+        break;
+      }
+      if (r === undefined && phrRe && /[a-zà-ÿ]/.test(k)) {
+        var chg = false;
+        var t2 = k.replace(phrRe, function (x, a, b) { chg = true; return a + phrMap.get(b); });
+        if (chg) r = t2;
+      }
+      if (r === undefined) r = null;
+      if (!n) memo.set(k, r);
+    }
+    if (r == null) return null;
+    var deb = /^\s*/.exec(s)[0];
+    if (/^[:;!?]/.test(r)) deb = '';                       // French space before « : » — none in English
+    return deb + r + /\s*$/.exec(s)[0];
+  }
+  // for code that needs a sentence outside the page (a dialog, the tab title): T('…') gives it in the current language
+  window.T = function (s) { if (window.LANG !== 'en') return s; var t = trad(s, 0); return t == null ? s : t; };
+
+  // ---- the page: every text and a few attributes; never what people type, nor marked parts (data-notr)
+  var ORIG = new WeakMap(), AORIG = new WeakMap();
+  var ATTR = ['title', 'placeholder', 'aria-label', 'alt'];
+  var SAUTE = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
+  var bouton = function (el) { return el.tagName === 'INPUT' && /^(button|submit|reset)$/i.test(el.type); };
+  function saute(el) {
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) if (SAUTE.test(e.tagName) || e.hasAttribute('data-notr') || e.isContentEditable) return true;
+    return false;
+  }
+  function texte(nd) {
+    var v = nd.nodeValue, o = ORIG.get(nd);
+    if (o && v === o[1]) return;
+    var en = trad(v, 0);
+    if (en == null || en === v) { if (o) ORIG.delete(nd); return; }
+    ORIG.set(nd, [v, en]); nd.nodeValue = en;
+  }
+  function un(el, a) {
+    var v = el.getAttribute(a);
+    if (v == null) return;
+    var m = AORIG.get(el), o = m && m[a];
+    if (o && v === o[1]) return;
+    var en = trad(v, 0);
+    if (en == null || en === v) return;
+    if (!m) AORIG.set(el, m = {});
+    m[a] = [v, en]; el.setAttribute(a, en);
+  }
+  function attrs(el) {
+    for (var i = 0; i < ATTR.length; i++) if (el.hasAttribute(ATTR[i])) un(el, ATTR[i]);
+    if (bouton(el)) un(el, 'value');
+  }
+  function parcourir(r) {
+    if (!r) return;
+    if (r.nodeType === 3) { if (!saute(r.parentElement)) texte(r); return; }
+    if (r.nodeType !== 1) return;
+    if (saute(r)) { if (r.tagName === 'TEXTAREA' && !saute(r.parentElement)) attrs(r); return; }
+    attrs(r);
+    var w = document.createTreeWalker(r, 5, { acceptNode: function (n) {
+      if (n.nodeType !== 1 || !(SAUTE.test(n.tagName) || n.hasAttribute('data-notr') || n.isContentEditable)) return 1;
+      if (n.tagName === 'TEXTAREA' && !n.hasAttribute('data-notr')) attrs(n);       // its placeholder, never what's typed
+      return 2; } });
+    for (var n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) texte(n); else attrs(n); }
+  }
+  function remettre() {
+    var w = document.createTreeWalker(document.documentElement, 5);
+    for (var n = w.currentNode; n; n = w.nextNode()) {
+      if (n.nodeType === 3) { var o = ORIG.get(n); if (o) { if (n.nodeValue === o[1]) n.nodeValue = o[0]; ORIG.delete(n); } }
+      else { var m = AORIG.get(n); if (m) { for (var a in m) if (n.getAttribute(a) === m[a][1]) n.setAttribute(a, m[a][0]); AORIG.delete(n); } }
+    }
+  }
+  new MutationObserver(function (ms) {
+    if (window.LANG !== 'en') return;
+    ms.forEach(function (m) {
+      if (m.type === 'childList') m.addedNodes.forEach(parcourir);
+      else if (m.type === 'characterData') { if (!saute(m.target.parentElement)) texte(m.target); }
+      else if (m.target.nodeType === 1 && !saute(m.target.parentElement) && !/^(SCRIPT|STYLE)$/.test(m.target.tagName) &&
+        (m.attributeName !== 'value' || bouton(m.target))) un(m.target, m.attributeName);
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true,
+    attributeFilter: ATTR.concat('value') });
+
+  // ---- the switch, upper right
+  function maj() {
+    var d = document.getElementById('stlLang');
+    if (d) Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-l') === window.LANG); });
+  }
+  function poser(l) {
+    if (l === window.LANG) return;
+    window.LANG = l; lsSet(l); document.documentElement.lang = l; maj();
+    if (l === 'fr') remettre();
+    try { if (typeof window.surLangue === 'function') window.surLangue(l); } catch (e) { console.log('surLangue : ' + e); }
+    if (l === 'en') parcourir(document.documentElement);
+  }
+  window.poserLangue = poser;
+  // the page's HTML in French (for « Plein écran », which writes the page into a new tab: it then shows in the chosen language)
+  window.htmlFr = function () {
+    if (window.LANG !== 'en') return document.documentElement.outerHTML;
+    remettre();
+    var h = document.documentElement.outerHTML;
+    parcourir(document.documentElement);
+    return h;
+  };
+  function boutons() {
+    if (document.getElementById('stlLang') || !document.body) return;
+    var d = document.createElement('div');
+    d.id = 'stlLang'; d.setAttribute('data-notr', ''); d.setAttribute('translate', 'no');
+    d.innerHTML = '<button type="button" data-l="fr" title="Français">FR</button><button type="button" data-l="en" title="English">EN</button>';
+    d.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) poser(b.getAttribute('data-l')); });
+    var ici = document.querySelector('[data-langue-ici]');     // the page's own header row, if it has one (and it's shown)
+    if (ici && !ici.getClientRects().length) ici = null;
+    if (ici) { d.className = 'dans'; ici.appendChild(d); }
+    else { d.className = 'rangee'; document.body.insertBefore(d, document.body.firstChild); }   // a thin row of its own, upper right
+    maj();
+  }
+  // the loader's « Nouvelle version de cette page » notice: same click (reload), new look (#stlMaj above)
+  function avisVersion(n) {
+    if (!n || n.nodeType !== 1 || n.id || n.parentNode !== document.body || !/^Nouvelle version de cette page/.test(n.textContent || '')) return;
+    n.id = 'stlMaj'; n.removeAttribute('style'); n.setAttribute('role', 'button');
+    n.textContent = '↻ Nouvelle version de cette page : cliquez ici pour recharger';
+  }
+  // iPhone (UK, Dec 4: « the embed catches when scrolling »): in Wix's frame, a swipe scrolled the page's own list
+  // inside the frame instead of the Wix page, even with the frame still half below the screen — only a swipe above the
+  // frame moved the page. So on a touch screen: while the frame's top is on the screen and its bottom isn't, the page
+  // inside doesn't scroll and every swipe moves the Wix page; once the frame is (almost) all on the screen, or fills it,
+  // the page inside scrolls as before. Two invisible dots at the top and near the bottom of the frame tell which part
+  // of it is on the screen (IntersectionObserver sees the real screen, even inside Wix's frame).
+  // A page can also ask never to scroll inside Wix's frame (window.STL_SANS_DEFILEMENT — the calendar: its embed is tall
+  // enough to hold everything, UK Dec 4): then every swipe moves the Wix page. Only while it all fits, give or take a
+  // few pixels: a view bigger than the frame (a 6th week, more names…) still scrolls inside as above, or its bottom
+  // couldn't be reached.
+  // « Plein écran » without a new tab (UK, Dec 4 — like the Capter map): the browser's own full screen for this frame,
+  // which Wix's frame allows. iPhone Safari does it only for videos, and a frame might not allow it: then the page's
+  // button opens its copy in a new tab, as before (ouvrirOnglet — also if the browser says no after all).
+  function enPlein() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  window.stlEnPleinEcran = enPlein;
+  window.stlPleinEcran = function (ouvrirOnglet) {
+    var d = document, el = d.documentElement;
+    if (enPlein()) { var x = d.exitFullscreen || d.webkitExitFullscreen; if (x) x.call(d); return; }
+    var f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!(d.fullscreenEnabled || d.webkitFullscreenEnabled) || !f) { ouvrirOnglet(); return; }
+    try { var p = f.call(el); if (p && p.then) p.then(null, function () { ouvrirOnglet(); }); }
+    catch (e) { ouvrirOnglet(); }
+  };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) {
+    document.addEventListener(t, function () { document.documentElement.classList.toggle('stl-plein', enPlein()); });
+  });
+  function glisserPage() {
+    var tactile = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    if (window === window.top || !(tactile || window.STL_TACTILE) || !('IntersectionObserver' in window) || !document.body) return;
+    var vu = {}, racine = document.documentElement, attente = 0;
+    function deborde(m) {
+      return m.scrollHeight - m.clientHeight > Math.max(16, m.clientHeight * 0.03) || m.scrollWidth - m.clientWidth > 16;
+    }
+    function maj() {
+      if (enPlein()) { racine.classList.remove('stl-fige'); return; }    // full screen: the frame is the whole screen
+      var m = document.querySelector('main'), tout = !!window.STL_SANS_DEFILEMENT && !!m && !deborde(m);
+      if (tout && m.scrollTop) m.scrollTop = 0;
+      racine.classList.toggle('stl-fige', tout || (!!vu.haut && !vu.bas));
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { vu[e.target.getAttribute('data-bord')] = e.isIntersecting; });
+      maj();
+    });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) { document.addEventListener(t, maj); });
+    if (window.STL_SANS_DEFILEMENT) {        // checked again whenever the page redraws or the frame changes size
+      var plusTard = function () { if (!attente) attente = requestAnimationFrame(function () { attente = 0; maj(); }); };
+      new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
+      addEventListener('resize', plusTard);
+      maj();
+    }
+    [['haut', 'top:0'], ['bas', 'bottom:48px']].forEach(function (x) {
+      var d = document.createElement('div');
+      d.setAttribute('data-bord', x[0]); d.setAttribute('aria-hidden', 'true'); d.setAttribute('data-notr', '');
+      d.style.cssText = 'position:fixed;left:0;width:1px;height:1px;opacity:0;pointer-events:none;' + x[1];
+      document.body.appendChild(d); io.observe(d);
+    });
+  }
+  function init() {
+    boutons();
+    glisserPage();
+    if (document.body) {
+      Array.prototype.forEach.call(document.body.children, avisVersion);
+      new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(avisVersion); }); })
+        .observe(document.body, { childList: true });
+    }
+    if (window.LANG === 'en') parcourir(document.documentElement);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<!-- LANGUE:fin -->
+<!-- EN:debut — the English of this page (source: outils/en/) -->
+<script>
+window.EN_PAGE = [
+// shared by every page
+['En test', 'Testing'],
+['Afficher sur tout l\'écran', 'Show on the whole screen'], ['Quitter le plein écran', 'Exit full screen'],
+['⤡ Quitter le plein écran', '⤡ Exit full screen'], ['⤢ Plein écran', '⤢ Full screen'],
+[': cette page est encore en développement. Vérifie avant de t\'y fier et signale tout problème à UK.', ': this page is still being developed. Double-check before relying on it, and report any problem to UK.'],
+['Données d\'exemple', 'Sample data'],
+['Mis à jour {d}', 'Updated {d}'], ['Mis à jour', 'Updated'], ['Mis à jour : {d}', 'Updated: {d}'],
+['Envoyer', 'Send'], ['Envoi…', 'Sending…'], ['— choisir —', '— choose —'], ['Initiales', 'Initials'],
+['Trop de demandes pour le moment : réessaie dans une heure.', 'Too many requests right now: try again in an hour.'],
+['Envoi impossible pour le moment. Réessaie dans quelques minutes.', 'Can\'t send right now. Try again in a few minutes.'],
+['Initiales inconnues.', 'Unknown initials.'],
+// leave types (from the sheet)
+['Congé', 'Leave'], ['congé', 'leave'], ['Autofinancé', 'Self-funded leave'], ['Parental', 'Parental leave'], ['Formation / affectation', 'Training / assignment'],
+['Sans solde', 'Unpaid leave'], ['Retraite / départ', 'Retirement / departure'], ['Fin de contrat', 'End of contract'],
+['Congé prolongé', 'Extended leave'], ['Autre', 'Other'], ['Maladie', 'Sick leave'],
+// paid holidays (Setup tab)
+['Jour de l\'An', 'New Year\'s Day'], ['Vendredi saint', 'Good Friday'], ['Lundi de Pâques', 'Easter Monday'], ['Fête de la Reine', 'Victoria Day'],
+['Fête de la St-Jean', 'St-Jean-Baptiste Day'], ['Fête du Canada', 'Canada Day'], ['Fête du Travail', 'Labour Day'],
+['Vérité et réconciliation', 'Truth and Reconciliation Day'], ['Action de grâce', 'Thanksgiving'], ['Jour du Souvenir', 'Remembrance Day'],
+['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
+['↻ Nouvelle version de cette page : cliquez ici pour recharger', '↻ New version of this page: click here to reload'],
+['Paie — St-Laurent', 'Pay — St-Laurent'], ['Paie', 'Pay'], ['Montants bruts, avant impôts et déductions', 'Gross amounts, before taxes and deductions'],
+['Contrôleurs', 'Controllers'], ['Surveillants', 'Supervisors'], ['Mes années d\'ancienneté :', 'My years of seniority:'], ['11 et +', '11+'],
+['En ce moment : régulier', 'Right now: regular'], ['Dès le {d} : régulier', 'From {d}: regular'],
+['Années', 'Years'],
+['En vigueur depuis le {d}', 'In effect since {d}'], ['Dès le {d}', 'From {d}'], ['taux {x}', 'rate {x}'],
+['Taux horaire', 'Hourly rate'], ['Ancienneté', 'Seniority'], ['Régulier', 'Regular'],
+['Régulier : salaire de base + les deux primes, ÷ {a} h. OT : salaire de base × 2, ÷ {b} h.', 'Regular: base salary + both premiums, ÷ {a} h. OT: base salary × 2, ÷ {b} h.'],
+['Salaire annuel', 'Annual salary'], ['Base', 'Base'], ['Avec primes', 'With premiums'],
+['Avec primes : prime ATC (niveau {n}) et prime linguistique ajoutées au salaire de base.', 'With premiums: the ATC premium (level {n}) and the language premium added to the base salary.'],
+['Primes annuelles', 'Annual premiums'],
+['Les mêmes à toutes les années d\'ancienneté. La prime linguistique est versée chaque mois où on gagne 10 jours de paie.',
+ 'The same at every year of seniority. The language premium is paid for each month in which you earn 10 days\' pay.'],
+['Prime ATC (niveau {n})', 'ATC premium (level {n})'], ['Prime linguistique (art. 17.09)', 'Language premium (art. 17.09)'], ['Total des primes', 'Total premiums'],
+['Calcul', 'Calculation'], ['Heures par année :', 'Hours per year:'], ['{a} h × {b} semaines = {c} h', '{a} h × {b} weeks = {c} h'],
+['Taux régulier :', 'Regular rate:'], ['(salaire de base + prime ATC + prime linguistique) ÷ {a} h', '(base salary + ATC premium + language premium) ÷ {a} h'],
+['Taux OT :', 'OT rate:'], ['salaire de base × 2 ÷ {a} h', 'base salary × 2 ÷ {a} h'], ['(sans les primes)', '(no premiums)'],
+['Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.09). Les périodes passées ne sont plus affichées.',
+ 'Source: collective agreement (Appendix A, annual rates of pay; annual ATC premium; art. 17.09). Past periods are no longer shown.'],
+['Prime ATC, tous les niveaux', 'ATC premium, all levels'], ['St-Laurent est au niveau {n} (surligné).', 'St-Laurent is at level {n} (highlighted).'],
+['Niveau {n}', 'Level {n}'], ['Postes hors contrôle (RCN)', 'Non-control positions (NCR)'],
+];
+</script>
+<!-- EN:fin -->
+<!--
+  PAIE — élément HTML pour le site Wix (page « Paie »).
+  Salaires de base (ATC-6 contrôleurs, ATC-7 surveillants), prime ATC annuelle (St-Laurent : niveau 12) et prime de
+  reconnaissance linguistique (art. 17.09), tirés de la convention collective, et les taux horaires qu'on en tire :
+    - régulier = (salaire de base + prime ATC + prime linguistique) ÷ (34 h × 52 semaines)
+    - OT       = salaire de base × 2 ÷ (34 h × 52 semaines)
+  Seules les périodes en vigueur ou à venir sont affichées (une période finit la veille du début de la suivante).
+  Les montants sont aussi dans la feuille « Salaires de base » / « Prime ATC » de UK. Nouvelle convention : changer PAIE
+  plus bas (une colonne de plus dans chaque liste).
+-->
+<style>
+  :root { --fg: #3c4043; --muted: #70757a; --line: #dadce0; --soft: #f1f3f4; --bg: #fff; --accent: #1a73e8;
+          --moi: #fff2cc; --cour: #e8f0fe;
+          font-family: Roboto, "Segoe UI", Arial, sans-serif; font-size: 14px; color: var(--fg); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  .en-test { margin: 8px 16px 0; padding: 6px 10px; border-radius: 6px; background: #fef7e0; border: 1px solid #f9d77e;
+             border-left: 4px solid #f9ab00; color: #6b4400; font-size: 12px; line-height: 1.4; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; font-weight: 500; color: #202124; }
+  .etat { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .onglets { display: inline-flex; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .onglets button { border: 0; background: var(--bg); padding: 6px 14px; cursor: pointer; font: inherit; color: var(--fg); }
+  .onglets button + button { border-left: 1px solid var(--line); }
+  .onglets button.on { background: var(--cour); color: #174ea6; font-weight: 500; }
+  .onglets small { color: var(--muted); font-weight: 400; }
+  label.ans { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+  label.ans select { font: inherit; font-size: 15px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+  .maintenant { font-size: 13px; color: #202124; }
+  .maintenant b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .maintenant:empty { display: none; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; padding: 12px 16px 16px; align-items: start; }
+  .carte { border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+  .carte.large { grid-column: 1 / -1; }
+  .carte h2 { margin: 0 0 2px; font-size: 15px; font-weight: 500; color: #202124; }
+  .sous { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .defile { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid #eceef0; white-space: nowrap; }
+  thead th { font-size: 11.5px; font-weight: 500; color: var(--muted); text-align: right; border-bottom: 1px solid var(--line); }
+  thead th:first-child, tbody th { text-align: left; }
+  thead tr.per th { text-align: center; color: #202124; font-size: 12px; background: var(--soft); border-bottom: 0; white-space: normal; line-height: 1.3; }
+  thead tr.per th.cour { background: var(--cour); color: #174ea6; }
+  thead tr.per th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  td { text-align: right; }
+  td.reg { font-weight: 500; color: #202124; }
+  tbody th { font-weight: 400; color: var(--fg); }
+  td + td.p0, th + th.p0 { border-left: 1px solid var(--line); }
+  tr.moi th, tr.moi td { background: var(--moi); font-weight: 700; color: #202124; }
+  tr.total th, tr.total td { font-weight: 500; color: #202124; border-top: 1px solid var(--line); }
+  details.tous summary { cursor: pointer; font-size: 15px; font-weight: 500; color: #202124; }
+  details.tous[open] summary { margin-bottom: 8px; }
+  .calcul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+  .calcul b { font-weight: 500; color: #202124; }
+  .source { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  @media (max-width: 420px) {
+    .en-test { margin: 8px 12px 0; }
+    header, .barre { padding-left: 12px; padding-right: 12px; }
+    main { padding: 10px 8px 14px; grid-template-columns: minmax(0, 1fr); }
+    .carte { padding: 10px 8px; }
+    th, td { padding: 5px 4px; }
+    thead th { white-space: normal; }
+    table { font-size: 12px; }
+  }
+  @media (max-width: 340px) { .carte { padding: 8px 4px; } th, td { padding: 4px 3px; } main { padding-left: 6px; padding-right: 6px; } }
+</style>
+</head>
+<body>
+<div class="en-test"><b>En test</b> : cette page est encore en développement. Vérifie avant de t'y fier et signale tout problème à UK.</div>
+<header data-langue-ici>
+  <h1>Paie</h1>
+  <span class="etat">Montants bruts, avant impôts et déductions</span>
+</header>
+<div class="barre">
+  <div class="onglets" id="onglets" role="tablist"></div>
+  <label class="ans">Mes années d'ancienneté : <select id="ans"></select></label>
+  <span class="maintenant" id="maintenant"></span>
+</div>
+<main id="contenu"></main>
+<script>
+// Convention collective : appendice A (taux de rémunération annuels), prime ATC annuelle, art. 17.09.
+// Une colonne par taux A à E ; seules les périodes en vigueur ou à venir sont affichées.
+const PAIE = {
+  debuts: ['2023-04-01', '2024-04-01', '2025-04-01', '2026-04-01', '2027-04-01'],      // taux A, B, C, D, E
+  lettres: ['A', 'B', 'C', 'D', 'E'],
+  // salaire annuel de base : une ligne par taux (A à E), 11 colonnes = années d'ancienneté 1 à 11 (11 et plus)
+  salaires: {
+    'ATC-6': [
+      [127594, 133280, 138960, 144644, 150334, 156015, 161697, 167377, 173072, 178754, 184438],
+      [133974, 139944, 145908, 151877, 157851, 163816, 169782, 175746, 181726, 187692, 193660],
+      [139333, 145542, 151745, 157953, 164166, 170369, 176574, 182776, 188996, 195200, 201407],
+      [143513, 149909, 156298, 162692, 169091, 175481, 181872, 188260, 194666, 201056, 207450],
+      [147819, 154407, 160987, 167573, 174164, 180746, 187329, 193908, 200506, 207088, 213674]],
+    'ATC-7': [
+      [136011, 142072, 148132, 154192, 160251, 166308, 172368, 178430, 184489, 190549, 196609],
+      [142812, 149176, 155539, 161902, 168264, 174624, 180987, 187352, 193714, 200077, 206440],
+      [148525, 155144, 161761, 168379, 174995, 181609, 188227, 194847, 201463, 208081, 214698],
+      [152981, 159799, 166614, 173431, 180245, 187058, 193874, 200693, 207507, 214324, 221139],
+      [157571, 164593, 171613, 178634, 185653, 192670, 199691, 206714, 213733, 220754, 227774]] },
+  // prime ATC annuelle : une ligne par niveau (1 à 15), 5 colonnes = taux A à E
+  primeATC: [
+    [4843, 5086, 5290, 5449, 5613], [5698, 5983, 6223, 6410, 6603], [6701, 7037, 7319, 7539, 7766],
+    [7875, 8269, 8600, 8858, 9124], [9263, 9727, 10117, 10421, 10734], [10897, 11442, 11900, 12257, 12625],
+    [12816, 13457, 13996, 14416, 14849], [15076, 15830, 16464, 16958, 17467], [17735, 18622, 19367, 19949, 20548],
+    [20860, 21903, 22780, 23464, 24168], [24538, 25765, 26796, 27600, 28428], [28866, 30310, 31523, 32469, 33444],
+    [33963, 35662, 37089, 38202, 39349], [39953, 41951, 43630, 44939, 46288], [46994, 49344, 51318, 52858, 54444]],
+  primeRCN: [19073, 20027, 20829, 21454, 22098],          // postes hors contrôle dans la RCN
+  primeLangue: [1183, 1243, 1293, 1332, 1372],            // art. 17.09, par année
+  niveau: 12,                                             // niveau de prime ATC de St-Laurent
+  heuresSemaine: 34, semaines: 52,
+};
+const GROUPES = [{ cle: 'ATC-6', nom: 'Contrôleurs' }, { cle: 'ATC-7', nom: 'Surveillants' }];
+
+const mem = { get: k => { try { return localStorage.getItem('stl.paie.' + k); } catch (e) { return null; } },
+              set: (k, v) => { try { localStorage.setItem('stl.paie.' + k, v); } catch (e) { /* pas de stockage */ } } };
+const S = { g: GROUPES.some(g => g.cle === mem.get('g')) ? mem.get('g') : 'ATC-6', ans: +(mem.get('ans') || 0) || 0 };
+const LOCs = () => (window.LOC ? window.LOC() : 'fr-CA');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const date = x => { const t = new Intl.DateTimeFormat(LOCs(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(x + 'T12:00:00Z'));
+  return LOCs().startsWith('fr') ? t.replace(/^1 /, '1er ') : t; };              // « 1er avril »
+const veille = x => { const d = new Date(x + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+const argent = (n, dec) => new Intl.NumberFormat(LOCs(), { style: 'currency', currency: 'CAD', minimumFractionDigits: dec, maximumFractionDigits: dec }).format(n);
+const nombre = n => new Intl.NumberFormat(LOCs()).format(n);
+const HEURES = PAIE.heuresSemaine * PAIE.semaines;       // 1 768 h par année
+
+// the periods still in force or to come (a period ends the day before the next one starts)
+function periodes() {
+  const auj = ymd(new Date());
+  return PAIE.debuts.map((d, i) => ({ i, d, fin: PAIE.debuts[i + 1] ? veille(PAIE.debuts[i + 1]) : null }))
+    .filter(p => !p.fin || p.fin >= auj).map(p => ({ ...p, cour: p.d <= auj }));
+}
+const nivATC = i => PAIE.primeATC[PAIE.niveau - 1][i];
+const primes = i => nivATC(i) + PAIE.primeLangue[i];
+const base = (i, a) => PAIE.salaires[S.g][i][Math.min(a, 11) - 1];
+const regulier = (i, a) => (base(i, a) + primes(i)) / HEURES;
+const ot = (i, a) => base(i, a) * 2 / HEURES;
+const libAns = a => a === 11 ? '11 et +' : String(a);
+
+// one header cell per period, over n columns
+const tetePer = (P, n) => P.map((p, k) => `<th colspan="${n}" class="${p.cour ? 'cour' : ''}${k ? ' p0' : ''}">` +
+  `${p.cour ? `En vigueur depuis le ${date(p.d)}` : `Dès le ${date(p.d)}`}<small>taux ${PAIE.lettres[p.i]}</small></th>`).join('');
+
+function afficher() {
+  const P = periodes(), ans = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  // tabs, years, « right now »
+  document.getElementById('onglets').innerHTML = GROUPES.map(g => `<button role="tab" data-g="${g.cle}" class="${g.cle === S.g ? 'on' : ''}" aria-selected="${g.cle === S.g}">` +
+    `${esc(g.nom)} <small>${g.cle}</small></button>`).join('');
+  const sel = document.getElementById('ans');
+  sel.innerHTML = '<option value="0">—</option>' + ans.map(a => `<option value="${a}"${a === S.ans ? ' selected' : ''}>${a === 11 ? '11 et +' : a}</option>`).join('');
+  const c = P.find(p => p.cour) || P[0];
+  document.getElementById('maintenant').innerHTML = S.ans && c
+    ? `${c.cour ? 'En ce moment' : 'Dès le ' + date(c.d)} : régulier <b>${argent(regulier(c.i, S.ans), 2)}</b> · OT <b>${argent(ot(c.i, S.ans), 2)}</b>` : '';
+  const ligne = (a, cells) => `<tr data-ans="${a}"${a === S.ans ? ' class="moi"' : ''}><th>${libAns(a)}</th>${cells}</tr>`;
+
+  // 1. hourly rates
+  const t1 = `<div class="carte"><h2>Taux horaire</h2>` +
+    `<p class="sous">Régulier : salaire de base + les deux primes, ÷ ${nombre(HEURES)} h. OT : salaire de base × 2, ÷ ${nombre(HEURES)} h.</p>` +
+    `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 2)}</tr>` +
+    `<tr><th>Années</th>${P.map((p, k) => `<th${k ? ' class="p0"' : ''}>Régulier</th><th>OT</th>`).join('')}</tr></thead><tbody>` +
+    ans.map(a => ligne(a, P.map((p, k) => `<td class="reg${k ? ' p0' : ''}">${argent(regulier(p.i, a), 2)}</td><td>${argent(ot(p.i, a), 2)}</td>`).join(''))).join('') +
+    '</tbody></table></div></div>';
+  // 2. annual salary
+  const t2 = `<div class="carte"><h2>Salaire annuel</h2>` +
+    `<p class="sous">Avec primes : prime ATC (niveau ${PAIE.niveau}) et prime linguistique ajoutées au salaire de base.</p>` +
+    `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 2)}</tr>` +
+    `<tr><th>Années</th>${P.map((p, k) => `<th${k ? ' class="p0"' : ''}>Base</th><th>Avec primes</th>`).join('')}</tr></thead><tbody>` +
+    ans.map(a => ligne(a, P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(base(p.i, a), 0)}</td><td class="reg">${argent(base(p.i, a) + primes(p.i), 0)}</td>`).join(''))).join('') +
+    '</tbody></table></div></div>';
+  // 3. premiums
+  const t3 = `<div class="carte"><h2>Primes annuelles</h2>` +
+    `<p class="sous">Les mêmes à toutes les années d'ancienneté. La prime linguistique est versée chaque mois où on gagne 10 jours de paie.</p>` +
+    `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
+    `<tr><th>Prime ATC (niveau ${PAIE.niveau})</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(nivATC(p.i), 0)}</td>`).join('')}</tr>` +
+    `<tr><th>Prime linguistique (art. 17.09)</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(PAIE.primeLangue[p.i], 0)}</td>`).join('')}</tr>` +
+    `<tr class="total"><th>Total des primes</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(primes(p.i), 0)}</td>`).join('')}</tr>` +
+    '</tbody></table></div></div>';
+  // 4. how it's calculated
+  const t4 = `<div class="carte"><h2>Calcul</h2><ul class="calcul">` +
+    `<li>Heures par année : <b>${PAIE.heuresSemaine} h × ${PAIE.semaines} semaines = ${nombre(HEURES)} h</b></li>` +
+    `<li>Taux régulier : <b>(salaire de base + prime ATC + prime linguistique) ÷ ${nombre(HEURES)} h</b></li>` +
+    `<li>Taux OT : <b>salaire de base × 2 ÷ ${nombre(HEURES)} h</b> (sans les primes)</li></ul>` +
+    `<p class="source">Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.09). ` +
+    `Les périodes passées ne sont plus affichées.</p></div>`;
+  // 5. ATC premium, every level
+  const t5 = `<div class="carte large"><details class="tous"${mem.get('tous') ? ' open' : ''}><summary>Prime ATC, tous les niveaux</summary>` +
+    `<p class="sous">St-Laurent est au niveau ${PAIE.niveau} (surligné).</p>` +
+    `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
+    PAIE.primeATC.map((r, n) => `<tr${n + 1 === PAIE.niveau ? ' class="moi"' : ''}><th>Niveau ${n + 1}</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(r[p.i], 0)}</td>`).join('')}</tr>`).join('') +
+    `<tr><th>Postes hors contrôle (RCN)</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(PAIE.primeRCN[p.i], 0)}</td>`).join('')}</tr>` +
+    '</tbody></table></div></details></div>';
+  document.getElementById('contenu').innerHTML = t1 + t2 + t3 + t4 + t5;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g]');
+  if (b) { S.g = b.dataset.g; mem.set('g', S.g); afficher(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'ans') { S.ans = +e.target.value; mem.set('ans', String(S.ans)); afficher(); }
+});
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.tous')) mem.set('tous', e.target.open ? '1' : ''); }, true);
+window.surLangue = () => afficher();      // FR/EN switch: dates and amounts in the new language
+afficher();
+</script>
+</body>
+</html>
