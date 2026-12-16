@@ -344,15 +344,16 @@ window.EN_PAGE = [
 ['Calcul', 'Calculation'], ['Heures par année :', 'Hours per year:'], ['{a} h × {b} semaines = {c} h', '{a} h × {b} weeks = {c} h'],
 ['Taux régulier :', 'Regular rate:'], ['(salaire de base + prime ATC + prime linguistique) ÷ {a} h', '(base salary + ATC premium + language premium) ÷ {a} h'],
 ['Taux OT :', 'OT rate:'], ['salaire de base × 2 ÷ {a} h', 'base salary × 2 ÷ {a} h'], ['(sans les primes)', '(no premiums)'],
-['Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.09 et 22). Les périodes passées ne sont plus affichées.',
- 'Source: collective agreement (Appendix A, annual rates of pay; annual ATC premium; art. 17.09 and 22). Past periods are no longer shown.'],
-['Primes de quart et de fin de semaine (art. 22)', 'Shift and weekend premiums (art. 22)'],
+['Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.08, 17.09 et 22). Les périodes passées ne sont plus affichées.',
+ 'Source: collective agreement (Appendix A, annual rates of pay; annual ATC premium; art. 17.08, 17.09 and 22). Past periods are no longer shown.'],
+['Autres primes', 'Other premiums'],
+['Formation en cours d\'emploi, par heure', 'On-the-job training, per hour'],
 ['Pour référence : elles ne sont pas comptées dans les taux horaires.', 'For reference: they are not included in the hourly rates.'],
 ['Soir (16 h à 23 h), par quart', 'Evening (16:00 to 23:00), per shift'], ['Nuit (23 h à 8 h), par quart', 'Night (23:00 to 08:00), per shift'],
 ['Nuit, au-delà de {n} nuits par année (× {x})', 'Night, beyond {n} nights a year (× {x})'],
 ['Fin de semaine (ven. 22 h à lun. 6 h), par heure', 'Weekend (Fri 22:00 to Mon 06:00), per hour'],
-['Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars.',
- 'Shift premium: at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31.'],
+['Prime de quart (art. 22) : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars. Formation (art. 17.08) : chaque heure où on forme quelqu\'un qui contrôle sous notre licence, au prorata.',
+ 'Shift premium (art. 22): at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31. Training (art. 17.08): each hour spent training someone who is controlling on your licence, pro-rated.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -362,7 +363,7 @@ window.EN_PAGE = [
   reconnaissance linguistique (art. 17.09), tirés de la convention collective, et les taux horaires qu'on en tire :
     - régulier = (salaire de base + prime ATC + prime linguistique) ÷ (34 h × 52 semaines)
     - OT       = salaire de base × 2 ÷ (34 h × 52 semaines)
-  Pour référence seulement (pas dans les taux horaires) : primes de quart et de fin de semaine (art. 22).
+  Pour référence seulement (pas dans les taux horaires) : primes de quart et de fin de semaine (art. 22) et de formation (art. 17.08).
   Seules les périodes en vigueur ou à venir sont affichées (une période finit la veille du début de la suivante).
   Les montants sont aussi dans la feuille « Salaires de base » / « Prime ATC » de UK. Nouvelle convention : changer PAIE
   plus bas (une colonne de plus dans chaque liste).
@@ -471,6 +472,7 @@ const PAIE = {
            nuit: [35.47, 37.25, 38.74, 39.91, 41.11],      // quart travaillé entre 23 h et 8 h
            nuitsSeuil: 20, nuitsFacteur: 1.25,             // au-delà de 20 nuits du 1er avril au 31 mars : × 1,25
            finSemaine: [10.00, 10.50, 10.92, 11.25, 11.59] },  // par heure régulière, ven. 22 h à lun. 6 h
+  formation: [14.21, 14.93, 15.53, 16.00, 16.48],         // art. 17.08, par heure à former quelqu'un sous notre licence (OJT)
   niveau: 12,                                             // niveau de prime ATC de St-Laurent
   heuresSemaine: 34, semaines: 52,
 };
@@ -543,22 +545,24 @@ function afficher() {
     '</tbody></table></div></details></div>';
   // 3b. shift and weekend premiums (art. 22), for reference
   const Q = PAIE.quart, rangQ = (lib, f) => `<tr><th>${lib}</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(f(p.i), 2)}</td>`).join('')}</tr>`;
-  const t3b = `<div class="carte">${pli('quart', 'Primes de quart et de fin de semaine (art. 22)')}` +
+  const t3b = `<div class="carte">${pli('quart', 'Autres primes')}` +
     `<p class="sous">Pour référence : elles ne sont pas comptées dans les taux horaires.</p>` +
     `<div class="defile"><table class="quart"><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
     rangQ('Soir (16 h à 23 h), par quart', i => Q.soir[i]) +
     rangQ('Nuit (23 h à 8 h), par quart', i => Q.nuit[i]) +
     rangQ(`Nuit, au-delà de ${Q.nuitsSeuil} nuits par année (× ${nombre(Q.nuitsFacteur)})`, i => Math.round(Q.nuit[i] * Q.nuitsFacteur * 100) / 100) +
     rangQ('Fin de semaine (ven. 22 h à lun. 6 h), par heure', i => Q.finSemaine[i]) +
+    rangQ('Formation en cours d\'emploi, par heure', i => PAIE.formation[i]) +
     '</tbody></table></div>' +
-    `<p class="source">Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. ` +
-    `La prime de fin de semaine s'ajoute (heures régulières seulement, pas l'OT, au prorata). Année des nuits : du 1er avril au 31 mars.</p></details></div>`;
+    `<p class="source">Prime de quart (art. 22) : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. ` +
+    `La prime de fin de semaine s'ajoute (heures régulières seulement, pas l'OT, au prorata). Année des nuits : du 1er avril au 31 mars. ` +
+    `Formation (art. 17.08) : chaque heure où on forme quelqu'un qui contrôle sous notre licence, au prorata.</p></details></div>`;
   // 4. how it's calculated
   const t4 = `<div class="carte"><h2>Calcul</h2><ul class="calcul">` +
     `<li>Heures par année : <b>${PAIE.heuresSemaine} h × ${PAIE.semaines} semaines = ${nombre(HEURES)} h</b></li>` +
     `<li>Taux régulier : <b>(salaire de base + prime ATC + prime linguistique) ÷ ${nombre(HEURES)} h</b></li>` +
     `<li>Taux OT : <b>salaire de base × 2 ÷ ${nombre(HEURES)} h</b> (sans les primes)</li></ul>` +
-    `<p class="source">Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.09 et 22). ` +
+    `<p class="source">Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.08, 17.09 et 22). ` +
     `Les périodes passées ne sont plus affichées.</p></div>`;
   document.getElementById('contenu').innerHTML = t2 + t1 + t3 + t3b + t4;
 }
