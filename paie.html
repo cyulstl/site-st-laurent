@@ -353,8 +353,6 @@ window.EN_PAGE = [
 ['Fin de semaine (ven. 22 h à lun. 6 h), par heure', 'Weekend (Fri 22:00 to Mon 06:00), per hour'],
 ['Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars.',
  'Shift premium: at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31.'],
-['Prime ATC, tous les niveaux', 'ATC premium, all levels'], ['St-Laurent est au niveau {n} (surligné).', 'St-Laurent is at level {n} (highlighted).'],
-['Niveau {n}', 'Level {n}'], ['Postes hors contrôle (RCN)', 'Non-control positions (NCR)'],
 ];
 </script>
 <!-- EN:fin -->
@@ -460,14 +458,13 @@ const PAIE = {
       [148525, 155144, 161761, 168379, 174995, 181609, 188227, 194847, 201463, 208081, 214698],
       [152981, 159799, 166614, 173431, 180245, 187058, 193874, 200693, 207507, 214324, 221139],
       [157571, 164593, 171613, 178634, 185653, 192670, 199691, 206714, 213733, 220754, 227774]] },
-  // prime ATC annuelle : une ligne par niveau (1 à 15), 5 colonnes = taux A à E
+  // prime ATC annuelle : une ligne par niveau (1 à 15), 5 colonnes = taux A à E (seul notre niveau est affiché)
   primeATC: [
     [4843, 5086, 5290, 5449, 5613], [5698, 5983, 6223, 6410, 6603], [6701, 7037, 7319, 7539, 7766],
     [7875, 8269, 8600, 8858, 9124], [9263, 9727, 10117, 10421, 10734], [10897, 11442, 11900, 12257, 12625],
     [12816, 13457, 13996, 14416, 14849], [15076, 15830, 16464, 16958, 17467], [17735, 18622, 19367, 19949, 20548],
     [20860, 21903, 22780, 23464, 24168], [24538, 25765, 26796, 27600, 28428], [28866, 30310, 31523, 32469, 33444],
     [33963, 35662, 37089, 38202, 39349], [39953, 41951, 43630, 44939, 46288], [46994, 49344, 51318, 52858, 54444]],
-  primeRCN: [19073, 20027, 20829, 21454, 22098],          // postes hors contrôle dans la RCN
   primeLangue: [1183, 1243, 1293, 1332, 1372],            // art. 17.09, par année
   // art. 22, pour référence (pas dans les taux horaires) : par quart, et par heure pour la fin de semaine
   quart: { soir: [14.21, 14.93, 15.53, 16.00, 16.48],      // quart travaillé entre 16 h et 23 h
@@ -563,14 +560,7 @@ function afficher() {
     `<li>Taux OT : <b>salaire de base × 2 ÷ ${nombre(HEURES)} h</b> (sans les primes)</li></ul>` +
     `<p class="source">Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.09 et 22). ` +
     `Les périodes passées ne sont plus affichées.</p></div>`;
-  // 5. ATC premium, every level
-  const t5 = `<div class="carte large">${pli('tous', 'Prime ATC, tous les niveaux')}` +
-    `<p class="sous">St-Laurent est au niveau ${PAIE.niveau} (surligné).</p>` +
-    `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
-    PAIE.primeATC.map((r, n) => `<tr${n + 1 === PAIE.niveau ? ' class="moi"' : ''}><th>Niveau ${n + 1}</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(r[p.i], 0)}</td>`).join('')}</tr>`).join('') +
-    `<tr><th>Postes hors contrôle (RCN)</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(PAIE.primeRCN[p.i], 0)}</td>`).join('')}</tr>` +
-    '</tbody></table></div></details></div>';
-  document.getElementById('contenu').innerHTML = t2 + t1 + t3 + t3b + t4 + t5;
+  document.getElementById('contenu').innerHTML = t2 + t1 + t3 + t3b + t4;
 }
 
 document.addEventListener('click', e => {

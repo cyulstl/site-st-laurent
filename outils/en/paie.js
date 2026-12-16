@@ -23,5 +23,3 @@
 ['Fin de semaine (ven. 22 h à lun. 6 h), par heure', 'Weekend (Fri 22:00 to Mon 06:00), per hour'],
 ['Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars.',
  'Shift premium: at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31.'],
-['Prime ATC, tous les niveaux', 'ATC premium, all levels'], ['St-Laurent est au niveau {n} (surligné).', 'St-Laurent is at level {n} (highlighted).'],
-['Niveau {n}', 'Level {n}'], ['Postes hors contrôle (RCN)', 'Non-control positions (NCR)'],
