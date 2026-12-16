@@ -835,9 +835,9 @@ const mem = {
 document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.mem; if (k) mem.set(k, e.target.open ? '1' : ''); }, true);
 const MOI_URL = (() => { try { return String(window.MOI_URL || new URLSearchParams(location.search).get('moi') || '').trim().toUpperCase(); } catch (e) { return ''; } })();
 if (/^[A-Z]{2,3}$/.test(MOI_URL)) mem.set('moi', MOI_URL);
-// the code given by the same link (…&c=1234, put in by the server) is filled in for those initials only: nothing is checked
+// the code given by the same link (…&code=1234, put in by the server; never « c », reserved by Google) is filled in for those initials only: nothing is checked
 // or sent until « Envoyer mon bid » (the server checks the code then, as always)
-const CODE_URL = (() => { try { const c = String(window.CODE_URL || new URLSearchParams(location.search).get('c') || '').trim(); return /^\d{4}$/.test(c) ? c : ''; } catch (e) { return ''; } })();
+const CODE_URL = (() => { try { const c = String(window.CODE_URL || new URLSearchParams(location.search).get('code') || '').trim(); return /^\d{4}$/.test(c) ? c : ''; } catch (e) { return ''; } })();
 const codeDe = ini => (ini && ini === MOI_URL && CODE_URL) || (ini ? mem.get('code.' + ini) || '' : '');
 const S = { d: null, g: 0, moi: mem.get('moi') || '', sel: new Set(), unParUn: {}, envoi: false,
   replie: mem.get('replie') ? mem.get('replie') === '1' : innerWidth <= 600 };   // frozen columns folded to Ini. only
