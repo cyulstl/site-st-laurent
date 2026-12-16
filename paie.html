@@ -347,13 +347,13 @@ window.EN_PAGE = [
 ['Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.08, 17.09 et 22). Les périodes passées ne sont plus affichées.',
  'Source: collective agreement (Appendix A, annual rates of pay; annual ATC premium; art. 17.08, 17.09 and 22). Past periods are no longer shown.'],
 ['Autres primes', 'Other premiums'],
-['Formation en cours d\'emploi, par heure', 'On-the-job training, per hour'],
+['Prime OJI', 'OJI premium'],
 ['Pour référence : elles ne sont pas comptées dans les taux horaires.', 'For reference: they are not included in the hourly rates.'],
 ['Soir (16 h à 23 h), par quart', 'Evening (16:00 to 23:00), per shift'], ['Nuit (23 h à 8 h), par quart', 'Night (23:00 to 08:00), per shift'],
 ['Nuit, au-delà de {n} nuits par année (× {x})', 'Night, beyond {n} nights a year (× {x})'],
 ['Fin de semaine (ven. 22 h à lun. 6 h), par heure', 'Weekend (Fri 22:00 to Mon 06:00), per hour'],
-['Prime de quart (art. 22) : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars. Formation (art. 17.08) : chaque heure où on forme quelqu\'un qui contrôle sous notre licence, au prorata.',
- 'Shift premium (art. 22): at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31. Training (art. 17.08): each hour spent training someone who is controlling on your licence, pro-rated.'],
+['Prime de quart (art. 22) : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars. Prime OJI (art. 17.08) : par heure où on forme quelqu\'un qui contrôle sous notre licence, au prorata.',
+ 'Shift premium (art. 22): at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31. OJI premium (art. 17.08): per hour spent training someone who is controlling on your licence, pro-rated.'],
 ];
 </script>
 <!-- EN:fin -->
@@ -552,11 +552,11 @@ function afficher() {
     rangQ('Nuit (23 h à 8 h), par quart', i => Q.nuit[i]) +
     rangQ(`Nuit, au-delà de ${Q.nuitsSeuil} nuits par année (× ${nombre(Q.nuitsFacteur)})`, i => Math.round(Q.nuit[i] * Q.nuitsFacteur * 100) / 100) +
     rangQ('Fin de semaine (ven. 22 h à lun. 6 h), par heure', i => Q.finSemaine[i]) +
-    rangQ('Formation en cours d\'emploi, par heure', i => PAIE.formation[i]) +
+    rangQ('Prime OJI', i => PAIE.formation[i]) +
     '</tbody></table></div>' +
     `<p class="source">Prime de quart (art. 22) : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. ` +
     `La prime de fin de semaine s'ajoute (heures régulières seulement, pas l'OT, au prorata). Année des nuits : du 1er avril au 31 mars. ` +
-    `Formation (art. 17.08) : chaque heure où on forme quelqu'un qui contrôle sous notre licence, au prorata.</p></details></div>`;
+    `Prime OJI (art. 17.08) : par heure où on forme quelqu'un qui contrôle sous notre licence, au prorata.</p></details></div>`;
   // 4. how it's calculated
   const t4 = `<div class="carte"><h2>Calcul</h2><ul class="calcul">` +
     `<li>Heures par année : <b>${PAIE.heuresSemaine} h × ${PAIE.semaines} semaines = ${nombre(HEURES)} h</b></li>` +
