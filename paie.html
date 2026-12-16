@@ -351,8 +351,8 @@ window.EN_PAGE = [
 ['Soir (16 h à 23 h), par quart', 'Evening (16:00 to 23:00), per shift'], ['Nuit (23 h à 8 h), par quart', 'Night (23:00 to 08:00), per shift'],
 ['Nuit, au-delà de {n} nuits par année (× {x})', 'Night, beyond {n} nights a year (× {x})'],
 ['Fin de semaine (ven. 22 h à lun. 6 h), par heure', 'Weekend (Fri 22:00 to Mon 06:00), per hour'],
-['Prime de quart : au moins 4 h dans la plage ; si les deux s\'appliquent, seule la plus élevée est payée. Année des nuits : du 1er avril au 31 mars. Fin de semaine : heures régulières seulement (pas l\'OT), au prorata.',
- 'Shift premium: at least 4 h within the period; if both apply, only the higher one is paid. Night count year: April 1 to March 31. Weekend: regular hours only (not OT), pro-rated.'],
+['Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. La prime de fin de semaine s\'ajoute (heures régulières seulement, pas l\'OT, au prorata). Année des nuits : du 1er avril au 31 mars.',
+ 'Shift premium: at least 4 h within the period; if a shift counts for both evening and night, only the night premium is paid. The weekend premium is added on top (regular hours only, not OT, pro-rated). Night count year: April 1 to March 31.'],
 ['Prime ATC, tous les niveaux', 'ATC premium, all levels'], ['St-Laurent est au niveau {n} (surligné).', 'St-Laurent is at level {n} (highlighted).'],
 ['Niveau {n}', 'Level {n}'], ['Postes hors contrôle (RCN)', 'Non-control positions (NCR)'],
 ];
@@ -553,8 +553,8 @@ function afficher() {
     rangQ(`Nuit, au-delà de ${Q.nuitsSeuil} nuits par année (× ${nombre(Q.nuitsFacteur)})`, i => Math.round(Q.nuit[i] * Q.nuitsFacteur * 100) / 100) +
     rangQ('Fin de semaine (ven. 22 h à lun. 6 h), par heure', i => Q.finSemaine[i]) +
     '</tbody></table></div>' +
-    `<p class="source">Prime de quart : au moins 4 h dans la plage ; si les deux s'appliquent, seule la plus élevée est payée. ` +
-    `Année des nuits : du 1er avril au 31 mars. Fin de semaine : heures régulières seulement (pas l'OT), au prorata.</p></div>`;
+    `<p class="source">Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. ` +
+    `La prime de fin de semaine s'ajoute (heures régulières seulement, pas l'OT, au prorata). Année des nuits : du 1er avril au 31 mars.</p></div>`;
   // 4. how it's calculated
   const t4 = `<div class="carte"><h2>Calcul</h2><ul class="calcul">` +
     `<li>Heures par année : <b>${PAIE.heuresSemaine} h × ${PAIE.semaines} semaines = ${nombre(HEURES)} h</b></li>` +
