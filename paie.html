@@ -411,8 +411,8 @@ window.EN_PAGE = [
   tr.moi th, tr.moi td { background: var(--moi); font-weight: 700; color: #202124; }
   table.quart tbody th { white-space: normal; line-height: 1.35; }
   tr.total th, tr.total td { font-weight: 500; color: #202124; border-top: 1px solid var(--line); }
-  details.tous summary { cursor: pointer; font-size: 15px; font-weight: 500; color: #202124; }
-  details.tous[open] summary { margin-bottom: 8px; }
+  details.pli summary { cursor: pointer; font-size: 15px; font-weight: 500; color: #202124; }
+  details.pli[open] summary { margin-bottom: 6px; }
   .calcul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
   .calcul b { font-weight: 500; color: #202124; }
   .source { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
@@ -536,16 +536,17 @@ function afficher() {
     ans.map(a => ligne(a, P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(base(p.i, a), 0)}</td><td class="reg">${argent(base(p.i, a) + primes(p.i), 0)}</td>`).join(''))).join('') +
     '</tbody></table></div></div>';
   // 3. premiums
-  const t3 = `<div class="carte"><h2>Primes annuelles</h2>` +
+  const pli = (cle, titre) => `<details class="pli" data-mem="${cle}"${mem.get(cle) ? ' open' : ''}><summary>${titre}</summary>`;
+  const t3 = `<div class="carte">${pli('primes', 'Primes annuelles')}` +
     `<p class="sous">Les mêmes à toutes les années d'ancienneté. La prime linguistique est versée chaque mois où on gagne 10 jours de paie.</p>` +
     `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
     `<tr><th>Prime ATC (niveau ${PAIE.niveau})</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(nivATC(p.i), 0)}</td>`).join('')}</tr>` +
     `<tr><th>Prime linguistique (art. 17.09)</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(PAIE.primeLangue[p.i], 0)}</td>`).join('')}</tr>` +
     `<tr class="total"><th>Total des primes</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(primes(p.i), 0)}</td>`).join('')}</tr>` +
-    '</tbody></table></div></div>';
+    '</tbody></table></div></details></div>';
   // 3b. shift and weekend premiums (art. 22), for reference
   const Q = PAIE.quart, rangQ = (lib, f) => `<tr><th>${lib}</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(f(p.i), 2)}</td>`).join('')}</tr>`;
-  const t3b = `<div class="carte"><h2>Primes de quart et de fin de semaine (art. 22)</h2>` +
+  const t3b = `<div class="carte">${pli('quart', 'Primes de quart et de fin de semaine (art. 22)')}` +
     `<p class="sous">Pour référence : elles ne sont pas comptées dans les taux horaires.</p>` +
     `<div class="defile"><table class="quart"><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
     rangQ('Soir (16 h à 23 h), par quart', i => Q.soir[i]) +
@@ -554,7 +555,7 @@ function afficher() {
     rangQ('Fin de semaine (ven. 22 h à lun. 6 h), par heure', i => Q.finSemaine[i]) +
     '</tbody></table></div>' +
     `<p class="source">Prime de quart : au moins 4 h dans la plage ; si un quart compte pour le soir et la nuit, seule la prime de nuit est payée. ` +
-    `La prime de fin de semaine s'ajoute (heures régulières seulement, pas l'OT, au prorata). Année des nuits : du 1er avril au 31 mars.</p></div>`;
+    `La prime de fin de semaine s'ajoute (heures régulières seulement, pas l'OT, au prorata). Année des nuits : du 1er avril au 31 mars.</p></details></div>`;
   // 4. how it's calculated
   const t4 = `<div class="carte"><h2>Calcul</h2><ul class="calcul">` +
     `<li>Heures par année : <b>${PAIE.heuresSemaine} h × ${PAIE.semaines} semaines = ${nombre(HEURES)} h</b></li>` +
@@ -563,13 +564,13 @@ function afficher() {
     `<p class="source">Source : convention collective (appendice A, taux de rémunération annuels ; prime ATC annuelle ; art. 17.09 et 22). ` +
     `Les périodes passées ne sont plus affichées.</p></div>`;
   // 5. ATC premium, every level
-  const t5 = `<div class="carte large"><details class="tous"${mem.get('tous') ? ' open' : ''}><summary>Prime ATC, tous les niveaux</summary>` +
+  const t5 = `<div class="carte large">${pli('tous', 'Prime ATC, tous les niveaux')}` +
     `<p class="sous">St-Laurent est au niveau ${PAIE.niveau} (surligné).</p>` +
     `<div class="defile"><table><thead><tr class="per"><th></th>${tetePer(P, 1)}</tr></thead><tbody>` +
     PAIE.primeATC.map((r, n) => `<tr${n + 1 === PAIE.niveau ? ' class="moi"' : ''}><th>Niveau ${n + 1}</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(r[p.i], 0)}</td>`).join('')}</tr>`).join('') +
     `<tr><th>Postes hors contrôle (RCN)</th>${P.map((p, k) => `<td${k ? ' class="p0"' : ''}>${argent(PAIE.primeRCN[p.i], 0)}</td>`).join('')}</tr>` +
     '</tbody></table></div></details></div>';
-  document.getElementById('contenu').innerHTML = t1 + t2 + t3 + t3b + t4 + t5;
+  document.getElementById('contenu').innerHTML = t2 + t1 + t3 + t3b + t4 + t5;
 }
 
 document.addEventListener('click', e => {
@@ -579,7 +580,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'ans') { S.ans = +e.target.value; mem.set('ans', String(S.ans)); afficher(); }
 });
-document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.tous')) mem.set('tous', e.target.open ? '1' : ''); }, true);
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.pli')) mem.set(e.target.dataset.mem, e.target.open ? '1' : ''); }, true);
 window.surLangue = () => afficher();      // FR/EN switch: dates and amounts in the new language
 afficher();
 </script>
