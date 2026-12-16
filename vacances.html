@@ -725,9 +725,7 @@ window.EN_PAGE = [
   body.mobile .grille { margin: 6px 8px 0; max-height: none; }
   body.mobile .g0, body.mobile .g2, body.mobile .g3, body.mobile .g4 { display: none; }
   body.mobile .g1 { left: 0; width: 36px; min-width: 36px; padding: 0 4px; border-right: 1px solid #bdc1c6; }
-  body.mobile button.plier, body.mobile thead tr.m { display: none; }
-  body.mobile thead tr.n th { top: 0; }
-  body.mobile thead tr.w th { top: 22px; }
+  body.mobile button.plier { display: none; }
   body.mobile .leg { margin: 6px 8px 0; font-size: 11.5px; }
   .leg-d { width: 100%; }
   .leg-d summary { cursor: pointer; font-weight: 500; color: var(--fg); width: max-content; }
@@ -751,7 +749,10 @@ window.EN_PAGE = [
   .note-d textarea { display: block; width: 100%; min-height: 38px; margin-top: 4px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 
   /* « Afficher juste moi » in the mobile version: my month as a calendar, big days to tap */
-  .grille.calm { border: 0; border-radius: 0; overflow: visible; }
+  .grille.calm, body.mobile .grille.calm { overflow-x: hidden; overflow-y: auto; max-height: 400px; padding: 0 2px 4px; }
+  .cal thead th { position: sticky; top: 0; z-index: 3; background: #fff; box-shadow: 0 -3px 0 #fff; }
+  .cal tr.mt th { position: static; height: auto; padding: 12px 4px 2px; text-align: left; font-size: 13.5px; font-weight: 600; color: #202124; }
+  .cal tbody tr.mt:first-child th { padding-top: 4px; }
   table.cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 12px; }
   .cal th { position: static; height: 18px; border: 0; background: none; font-size: 11px; font-weight: 500; color: var(--muted); }
   .cal td { position: relative; height: 46px; padding: 2px 3px; border: 1px solid #e3e5e8; border-radius: 6px; background: #fff;
@@ -855,7 +856,8 @@ const estMobile = () => {
 };
 S.vue = /^(mobile|bureau)$/.test(mem.get('vue') || '') ? mem.get('vue') : estMobile() ? 'mobile' : 'bureau';
 S.moiSeul = mem.get('moiSeul') === '1';
-S.mois = null;                                       // mobile: index of the first day of the month shown
+S.mois = null;                                       // mobile: index of the first day of the month shown in the bar
+S.allerA = -1;                                       // mobile: month to scroll to after the next render (-1 = S.mois; null = stay put)
 const mobile = () => S.vue === 'mobile';
 document.body.classList.toggle('mobile', mobile());
 
@@ -943,7 +945,54 @@ function bornesMois() {
   if (i < 0) { S.mois = moisDefaut(L); i = L.indexOf(S.mois); }
   return [L[i], i + 1 < L.length ? L[i + 1] - 1 : S.d.n - 1];
 }
-function allerMois(k) { S.mois = k; mem.set('mois', dateDe(k).slice(0, 7)); S.razDefil = true; afficher(); }
+// mobile: the whole year stays loaded; the month bar only scrolls to a month, and follows the scroll
+function majNav() {
+  const L = moisListe(), i = L.indexOf(S.mois), sel = document.getElementById('moisSel');
+  if (sel) sel.value = String(S.mois);
+  document.querySelectorAll('[data-mnav]').forEach(b => { b.disabled = +b.dataset.mnav < 0 ? i <= 0 : i >= L.length - 1; });
+}
+let auto = 0;                                         // scrolling by itself (bar): the bar doesn't follow meanwhile
+function allerMois(k) {
+  S.mois = k; mem.set('mois', dateDe(k).slice(0, 7)); majNav();
+  auto = Date.now(); defilerMois(k, true);
+}
+function defilerMois(k, lisse) {
+  const el = document.getElementById('grille'), comment = lisse ? 'smooth' : 'auto';
+  if (el.classList.contains('calm')) {               // calendar: down to the month's title, under the weekdays
+    const r = document.getElementById('cm' + k), h = el.querySelector('thead');
+    if (r) el.scrollTo({ top: el.scrollTop + r.getBoundingClientRect().top - el.getBoundingClientRect().top - (h ? h.offsetHeight : 0), behavior: comment });
+    return;
+  }
+  const c = document.getElementById('m' + k);         // grid: the month's first column right after the stuck columns
+  if (!c) return;
+  // measured on screen: the sticky columns' offsetLeft moves with the scroll, so it can't be used
+  const r0 = el.getBoundingClientRect().left, fixe = [...el.querySelectorAll('thead tr.n .g')].filter(x => x.offsetWidth);
+  const gauche = fixe.length ? Math.max(...fixe.map(x => x.getBoundingClientRect().right)) - r0 : 0;
+  el.scrollTo({ left: el.scrollLeft + c.getBoundingClientRect().left - r0 - gauche, behavior: comment });
+}
+// the month seen a third of the way into the view (top of the calendar, left of the grid)
+function moisVu() {
+  const el = document.getElementById('grille'), b = el.getBoundingClientRect();
+  let vu = null;
+  if (el.classList.contains('calm')) {
+    const y = b.top + el.clientHeight / 3;
+    el.querySelectorAll('tr.mt').forEach(r => { if (r.getBoundingClientRect().top <= y) vu = +r.id.slice(2); });
+  } else {
+    const x = b.left + el.clientWidth / 3;
+    el.querySelectorAll('thead tr.m th[id^="m"]').forEach(c => { if (c.getBoundingClientRect().left <= x) vu = +c.id.slice(1); });
+  }
+  return vu;
+}
+let suivi = 0;
+document.getElementById('grille').addEventListener('scroll', () => {
+  if (!mobile() || !S.d || suivi) return;
+  suivi = requestAnimationFrame(() => {
+    suivi = 0;
+    if (Date.now() - auto < 800) return;
+    const k = moisVu();
+    if (k != null && k !== S.mois) { S.mois = k; mem.set('mois', dateDe(k).slice(0, 7)); majNav(); }
+  });
+}, { passive: true });
 
 const unParUnDe = g => (g.tour in S.unParUn ? S.unParUn[g.tour] : (CONFIG.regles[g.tour] || {}).complet === false);
 const unJour = g => !!(CONFIG.regles[g.tour] || { jours: true }).jours || unParUnDe(g);
@@ -1018,9 +1067,9 @@ const boutonPlier = () => `<button class="plier" data-plier title="${T(S.replie 
 function afficherGrille() {
   const el = document.getElementById('grille');
   if (!mobile()) return grille(el, 0, S.d.n - 1);
-  const [a, b] = bornesMois();
-  if (seulMoi()) return calendrier(el, a, b);
-  grille(el, a, b);
+  bornesMois();
+  if (seulMoi()) calendrier(el); else grille(el, 0, S.d.n - 1);
+  if (S.allerA != null) { auto = Date.now(); defilerMois(S.allerA === -1 ? S.mois : S.allerA, false); S.allerA = null; }
 }
 function grille(el, a0, b0) {
   const d = S.d, g = grp(), mm = moiDe(), seul = seulMoi();
@@ -1089,20 +1138,23 @@ function grille(el, a0, b0) {
   const sx = el.scrollLeft, sy = el.scrollTop, raz = S.razDefil; S.razDefil = false;
   el.classList.remove('calm'); el.classList.toggle('replie', S.replie);
   // mobile: the days a bit narrower so more of the month fits (the rest scrolls sideways)
-  if (mobile()) el.style.setProperty('--cw', Math.max(17, Math.min(28, Math.floor(((el.clientWidth || 320) - 40) / (b0 - a0 + 1)))) + 'px');
+  if (mobile()) el.style.setProperty('--cw', Math.max(17, Math.min(28, Math.floor(((el.clientWidth || 320) - 40) / 31))) + 'px');
   else el.style.removeProperty('--cw');
   el.innerHTML = `<table><thead>${m}</tr>${n}</tr>${w}</tr></thead><tbody>${rangees}${sep}${bas}</tbody></table>`;
   el.scrollLeft = raz ? 0 : sx; el.scrollTop = raz ? 0 : sy;
 }
 
-// mobile + « Afficher juste moi »: my month as a calendar (weeks from Sunday), each day big enough to tap; same colours as
-// the grid, the number in the corner = spots still free that day
-function calendrier(el, a, b) {
+// mobile + « Afficher juste moi »: my whole year as a calendar, one month after the other (weeks from Sunday) in a box that
+// scrolls, each day big enough to tap; same colours as the grid, the number in the corner = spots still free that day
+function calendrier(el) {
   const d = S.d, { g, p } = seulMoi();
   const fer = new Map((d.feries || []).map(([x, n]) => [x, n]));
   const rel = k => (d.relache || []).find(([x, y]) => dateDe(k) >= x && dateDe(k) <= y);
   const tetes = [0, 1, 2, 3, 4, 5, 6].map(i => `<th>${esc(fmt(ymd(new Date(utc('2026-11-29').getTime() + i * 864e5)), { weekday: 'short' }).replace('.', ''))}</th>`).join('');
-  const cel = [];
+  const L = moisListe();
+  let corps = '';
+  L.forEach((a, im) => {
+  const b = im + 1 < L.length ? L[im + 1] - 1 : d.n - 1, cel = [];
   for (let i = utc(dateDe(a)).getUTCDay(); i > 0; i--) cel.push('<td class="vide"></td>');
   for (let k = a; k <= b; k++) {
     const x = dateDe(k), dow = utc(x).getUTCDay(), v = p.j[k], base = baseTravail(p, k), col = etatCol(g, k), nb = g.enVac[k] || 0;
@@ -1134,11 +1186,14 @@ function calendrier(el, a, b) {
       `${clic ? `<span class="pl">${g.places[k] || 0}</span>` : ''}</td>`);
   }
   while (cel.length % 7) cel.push('<td class="vide"></td>');
-  let corps = '';
+  corps += `<tr class="mt" id="cm${a}"><th colspan="7">${esc(nomMois(a))}</th></tr>`;
   for (let i = 0; i < cel.length; i += 7) corps += '<tr>' + cel.slice(i, i + 7).join('') + '</tr>';
+  });
+  const deja = el.classList.contains('calm'), sy = el.scrollTop;   // redrawn after a tap: stays where it was
   S.razDefil = false;
   el.classList.add('calm'); el.style.removeProperty('--cw');
   el.innerHTML = `<table class="cal"><thead><tr>${tetes}</tr></thead><tbody>${corps}</tbody></table>`;
+  if (deja) el.scrollTop = sy;
 }
 
 function afficherLegende() {
@@ -1395,18 +1450,14 @@ function jsonp(u, fini) {
 document.addEventListener('click', e => {
   const t = e.target;
   const g = t.closest('[data-g]');
-  if (g) { S.g = +g.dataset.g; afficher(); return; }
+  if (g) { S.g = +g.dataset.g; S.allerA = -1; afficher(); return; }
   if (t.closest('[data-plier]')) { S.replie = !S.replie; mem.set('replie', S.replie ? '1' : '0');
     const el = document.getElementById('grille'); el.classList.toggle('replie', S.replie); t.closest('[data-plier]').outerHTML = boutonPlier(); return; }
   const mo = t.closest('[data-mois]');
-  if (mo) { const c = document.getElementById('m' + mo.dataset.mois), el = document.getElementById('grille');
-    // measured on screen: the sticky columns' offsetLeft moves with the scroll, so it can't be used
-    const r0 = el.getBoundingClientRect().left, fixe = [...el.querySelectorAll('thead tr.n .g')].filter(x => x.offsetWidth);
-    const gauche = fixe.length ? Math.max(...fixe.map(x => x.getBoundingClientRect().right)) - r0 : 0;
-    if (c) el.scrollTo({ left: el.scrollLeft + c.getBoundingClientRect().left - r0 - gauche, behavior: 'smooth' }); return; }
+  if (mo) { defilerMois(+mo.dataset.mois, true); return; }
   if (t.id === 'maj') { charger(true); return; }
   const vu = t.closest('[data-vue]');
-  if (vu) { if (vu.dataset.vue !== S.vue) { S.vue = vu.dataset.vue; mem.set('vue', S.vue); S.razDefil = true; afficherVue(); afficher(); } return; }
+  if (vu) { if (vu.dataset.vue !== S.vue) { S.vue = vu.dataset.vue; mem.set('vue', S.vue); S.razDefil = true; S.allerA = -1; afficherVue(); afficher(); } return; }
   const nav = t.closest('[data-mnav]');
   if (nav && S.d) { const L = moisListe(), i = L.indexOf(S.mois) + +nav.dataset.mnav; if (i >= 0 && i < L.length) allerMois(L[i]); return; }
   const td = t.closest('#grille .cl[data-k]');          // my row in the grid, or a day of my calendar
@@ -1455,7 +1506,7 @@ document.addEventListener('change', e => {
     S.code = codeDe(S.moi); S.codeSaisie = ''; S.msgDem = ['', '']; S.msgEch = ['', ''];
     const mm = moiDe(); if (mm) S.g = mm.gi;
     afficher();
-  } else if (e.target.id === 'moiSeul') { S.moiSeul = e.target.checked; mem.set('moiSeul', S.moiSeul ? '1' : ''); S.razDefil = true; afficher(); }
+  } else if (e.target.id === 'moiSeul') { S.moiSeul = e.target.checked; mem.set('moiSeul', S.moiSeul ? '1' : ''); S.razDefil = true; S.allerA = -1; afficher(); }
   else if (e.target.id === 'moisSel') allerMois(+e.target.value);
   else if (e.target.id === 'unParUn') { const mm = moiDe(); if (mm) S.unParUn[mm.g.tour] = e.target.checked; afficherMode(); afficherDemande(); }
   else if (e.target.id === 'codeRet') S.codeRet = e.target.checked;
