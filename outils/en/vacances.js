@@ -46,6 +46,8 @@
 ['1 jour au maximum : il faudrait ton overlap', '1 day at the maximum: you\'d need your overlap'],
 ['{n} jours au maximum : il faudrait ton overlap', '{n} days at the maximum: you\'d need your overlap'],
 ['{n} cycles : au tour {r}, c\'est {m} au maximum', '{n} cycles: in round {r}, it\'s {m} at most'],
+['au tour {r}, {n} jours optionnels au maximum', 'in round {r}, {n} optional days at most'],
+['jours optionnels permis seulement à partir du {d} : {x}', 'optional days allowed only from {d}: {x}'],
 ['1 jour choisi, il t\'en reste {s} (solde)', '1 day chosen, you have {s} left (balance)'],
 ['{n} jours choisis, il t\'en reste {s} (solde)', '{n} days chosen, you have {s} left (balance)'],
 ['il te faudrait {n} overlaps, il t\'en reste {m}', 'you\'d need {n} overlaps, you have {m} left'],

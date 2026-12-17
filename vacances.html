@@ -376,6 +376,8 @@ window.EN_PAGE = [
 ['1 jour au maximum : il faudrait ton overlap', '1 day at the maximum: you\'d need your overlap'],
 ['{n} jours au maximum : il faudrait ton overlap', '{n} days at the maximum: you\'d need your overlap'],
 ['{n} cycles : au tour {r}, c\'est {m} au maximum', '{n} cycles: in round {r}, it\'s {m} at most'],
+['au tour {r}, {n} jours optionnels au maximum', 'in round {r}, {n} optional days at most'],
+['jours optionnels permis seulement à partir du {d} : {x}', 'optional days allowed only from {d}: {x}'],
 ['1 jour choisi, il t\'en reste {s} (solde)', '1 day chosen, you have {s} left (balance)'],
 ['{n} jours choisis, il t\'en reste {s} (solde)', '{n} days chosen, you have {s} left (balance)'],
 ['il te faudrait {n} overlaps, il t\'en reste {m}', 'you\'d need {n} overlaps, you have {m} left'],
@@ -900,8 +902,10 @@ const CONFIG = {
   rafraichir: 2,            // minutes entre deux relectures de la feuille (la page reste ouverte pendant les tours)
   // règles par tour (les mêmes que le script) : cycles au maximum, jours minimum par cycle, cycle complet obligatoire
   // quand ses jours sont libres (l'overlap n'est jamais obligatoire), ou jours seuls n'importe où
+  // the same for controllers and supervisors (UK, Dec 17): 4 single days, no limit · 5 optional (comp) days: at most
+  // Paramètres B10, from B11 (sent by the server as « opt ») · 6 carryover leave (may not happen)
   regles: { 1: { maxCycles: 2, minJours: 3, complet: true }, 2: { maxCycles: 2, minJours: 3, complet: true },
-            3: { maxCycles: 2, minJours: 3, complet: false }, 4: { jours: true } },
+            3: { maxCycles: 2, minJours: 3, complet: false }, 4: { jours: true }, 5: { jours: true, opt: true }, 6: { jours: true } },
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -1079,8 +1083,11 @@ document.getElementById('grille').addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-const unParUnDe = g => (g.tour in S.unParUn ? S.unParUn[g.tour] : (CONFIG.regles[g.tour] || {}).complet === false);
-const unJour = g => !!(CONFIG.regles[g.tour] || { jours: true }).jours || unParUnDe(g);
+// ticked by default from round 3 on (UK, Dec 17): round 3 (incomplete cycles) and the rounds of single days (4-6);
+// unticked, a click takes the whole cycle — also handy in rounds 4-6
+const parDefautUnParUn = g => { const R = CONFIG.regles[g.tour] || { jours: true }; return R.complet === false || !!R.jours; };
+const unParUnDe = g => (g.tour in S.unParUn ? S.unParUn[g.tour] : parDefautUnParUn(g));
+const unJour = g => unParUnDe(g);
 
 /* ---------- rendering ---------- */
 // the « Bureau | Mobile » switch, next to FR/EN (data-notr: written in the current language here)
@@ -1107,7 +1114,7 @@ function changerTheme(s) { document.documentElement.classList.toggle('sombre', s
 function afficherMode() {
   // « Afficher juste moi » (UK, Dec 15) sits beside it, whenever I'm chosen and my group is shown
   const el = document.getElementById('modebar'), mm = S.d && moiDe(), moi = mm && mm.gi === S.g;
-  const ok = moi && !(CONFIG.regles[mm.g.tour] || { jours: true }).jours;
+  const ok = moi;
   el.hidden = !moi; if (!moi) { el.innerHTML = ''; return; }
   const on = ok && unParUnDe(mm.g);
   el.innerHTML = (ok ? `<label class="${on ? 'on' : ''}"><input type="checkbox" id="unParUn"${on ? ' checked' : ''}> Choisir les jours un par un</label>` : '') +
@@ -1360,13 +1367,18 @@ function analyse() {
   const gen = [], n3 = [...tous.values()].filter(e => e === 'trois').length;
   if (n3) gen.push(['ok', `${n3} jour${n3 > 1 ? 's' : ''} à ${g.max + 1} (sur ${g.pool}) : il en restera ${g.poolReste - n3}`]);
   if (parCycles && cycles.length > R.maxCycles) gen.push(['w', `${cycles.length} cycles : au tour ${g.tour}, c'est ${R.maxCycles} au maximum`]);
+  // round 5: the optional (comp) days — no more than Paramètres B10, none before B11 (October 1)
+  const opt = R.opt ? S.d.opt : null;
+  if (opt && opt.n && S.sel.size > opt.n) gen.push(['w', `au tour ${g.tour}, ${opt.n} jours optionnels au maximum`]);
+  const tot = opt && opt.depuis ? [...S.sel].filter(k => dateDe(k) < opt.depuis).sort((a, b) => a - b) : [];
+  if (tot.length) gen.push(['w', `jours optionnels permis seulement à partir du ${jour(opt.depuis)} : ${tot.map(k => jour(dateDe(k))).join(', ')}`]);
   const solde = parseFloat(String(p.solde).replace(',', '.'));
   if (!isNaN(solde) && S.sel.size > solde) gen.push(['x', `${S.sel.size} jour${S.sel.size > 1 ? 's' : ''} choisi${S.sel.size > 1 ? 's' : ''}, il t'en reste ${solde} (solde)`]);
   if (nOvTot(cycles) > p.ov) gen.push(['x', `il te faudrait ${nOvTot(cycles)} overlaps, il t'en reste ${p.ov}`]);
   const qui = aQui(g);
   if (p.fini) gen.push(['x', 'tu as déjà fini ce tour (✓ dans la feuille) : reviens au prochain tour']);
   else if (qui && qui !== p) gen.push(['w', `ce n'est pas encore ton tour (c'est au tour de ${qui.i}) : ce sera un pre-bid, inscrit automatiquement à ton tour`]);
-  if (cycles.some(c => c.msgs.some(([n]) => n !== 'ok' && n !== 'ov')) || gen.some(([n, t]) => n === 'x' || / cycles :/.test(t)))
+  if (cycles.some(c => c.msgs.some(([n]) => n !== 'ok' && n !== 'ov')) || gen.some(([n, t]) => n === 'x' || / cycles :|jours optionnels/.test(t)))
     gen.push(['w', 'un bid qui ne respecte pas les règles n\'est pas inscrit : il est envoyé à UK, qui décide']);
   const ovJours = ovOk ? cycles.flatMap(c => c.ovKs).sort((x, y) => x - y) : [];
   return { g, p, cycles, gen, ovJours };
@@ -1688,7 +1700,7 @@ function demo() {
     ['S06','GA','2027-03-29'],['S07','XV','2027-03-28'],['S08','CZ','2027-03-31']];
   const ix = d => Math.round((utc(d) - utc(debut)) / 864e5);
   const mk = (l, ov) => l.map(([o, i, cy]) => ({ o, i, dispo: '', t: [0, 0, 0, 0, 0, 0], pris: 0, solde: '', ov, fini: false, cy, form: !cy, j: {} }));
-  const groupes = [{ cle: 'C', nom: 'Contrôleurs', tour: 2, nbTours: 5, max: 2, ovlp: 1, pool: 120, gens: mk(C, 1) },
+  const groupes = [{ cle: 'C', nom: 'Contrôleurs', tour: 2, nbTours: 6, max: 2, ovlp: 1, pool: 120, gens: mk(C, 1) },
     { cle: 'S', nom: 'Surveillants', tour: 1, nbTours: 6, max: 1, ovlp: 5, pool: 0, gens: mk(SU, 5) }];
   const prendre = (g, i, autour, tour) => {
     const p = groupes[g].gens.find(x => x.i === i); let k = ix(autour);
@@ -1725,7 +1737,8 @@ function demo() {
     feries: [['2027-05-24', 'Fête de la Reine'], ['2027-06-24', 'Fête de la St-Jean'], ['2027-07-01', 'Fête du Canada'], ['2027-09-06', 'Fête du Travail'],
       ['2027-09-30', 'Journée nationale de la vérité et de la réconciliation'], ['2027-10-11', 'Action de grâce'], ['2027-11-11', 'Jour du Souvenir'],
       ['2027-12-25', 'Noël'], ['2027-12-26', 'Boxing Day'], ['2028-01-01', 'Jour de l\'An']],
-    relache: [['2028-02-26', '2028-03-03', 'CSS des Affluents (probable, à confirmer)'], ['2028-03-04', '2028-03-12', 'La plupart des CSS (à confirmer)']] };
+    relache: [['2028-02-26', '2028-03-03', 'CSS des Affluents (probable, à confirmer)'], ['2028-03-04', '2028-03-12', 'La plupart des CSS (à confirmer)']],
+    opt: { n: 3, depuis: '2027-10-01' } };
 }
 // « Plein écran »: opens a new tab and writes this same page into it (as on the schedule page: no web
 // address involved). Shown only inside the Wix frame.
