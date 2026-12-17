@@ -9,7 +9,7 @@ Une page modifiée ici est sur le site en 10 minutes au plus, sans rien coller d
 | Fichier | Page du site |
 | --- | --- |
 | `horaire_equipe.html` | Horaire (calendrier) |
-| `vacances.html` | Vacances |
+| `vacances.html` | Vacances (thème « Flight strips », clair / sombre) |
 | `comp.html` | Comp |
 | `echanges.html` | Échanges |
 | `equipes54.html` | Équipes 5-4 |
@@ -19,6 +19,13 @@ Une page modifiée ici est sur le site en 10 minutes au plus, sans rien coller d
 | `paie.html` | Paie (salaires, primes, taux horaires) |
 
 Rien de privé ici : ces pages sont déjà visibles sur le site. La page Contacts (clé privée) n'y est pas.
+
+## Thème de la page Vacances
+
+`vacances.html` a son propre thème, « Flight strips » : papier manille, bleu porte-strip, chiffres de machine à écrire
+(IBM Plex Mono, texte en Atkinson Hyperlegible), coins carrés. Toutes ses couleurs sont des variables CSS en tête de son
+style (`:root` = clair, `html.sombre` = sombre). Le bouton lune / soleil dans l'en-tête passe de l'un à l'autre ; sans
+choix sur l'appareil, la page suit le réglage clair / sombre de l'appareil. Les autres pages gardent l'ancien style.
 
 ## Français / English
 
