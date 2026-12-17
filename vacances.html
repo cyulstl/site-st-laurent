@@ -364,7 +364,7 @@ window.EN_PAGE = [
 ['vacances (le chiffre = le tour)', 'vacation (the number = the round)'], ['jour au maximum (plus foncé : en congé)', 'day at the maximum (darker: day off)'],
 ['overlap utilisé', 'overlap used'], ['congé (cycle 5-4)', 'day off (5-4 cycle)'], ['initiales : le collègue travaille à sa place', 'initials: the colleague works in their place'],
 ['pris sur un congé (à vérifier)', 'taken on a day off (to be checked)'], ['à son tour', 'their turn'],
-['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
+['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'stat'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
 // checks while choosing
 ['1 jour déjà complet', '1 day already full'], ['{n} jours déjà complets', '{n} days already full'],
 ['cycle incomplet alors que 1 autre jour est libre ({d})', 'incomplete cycle while 1 other day is free ({d})'],
@@ -849,7 +849,12 @@ window.EN_PAGE = [
   .cal td.we .n { color: var(--we-num); }
   .cal td .x { display: block; margin-top: 1px; text-align: center; font-size: 15px; font-weight: 700; color: var(--strong); line-height: 18px; }
   .cal td .pl { position: absolute; right: 4px; bottom: 2px; font-size: 10px; color: var(--muted); }
-  .cal td .d3 { position: absolute; right: 4px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--d3); }
+  /* holiday: a small « férié » label, bottom left, on any day (UK, Dec 17: the old pink date clashed with « overlap utilisé ») */
+  .fp { display: inline-block; padding: 0 3px; border: 1px solid var(--accent); border-radius: 7px; background: var(--card); color: var(--accent);
+        font-family: var(--f-txt); font-size: 8.5px; font-weight: 700; line-height: 10px; text-transform: lowercase; letter-spacing: .01em; }
+  .cal td .fp { position: absolute; left: 3px; bottom: 3px; }      /* bottom left: the places count is bottom right */
+  .cala .cal td .fp { font-size: 8px; }
+  .leg .fp { margin-right: 5px; vertical-align: 1px; }
   .cal td.off { background: var(--off); border-color: var(--off); }
   .cal td.off .n { color: var(--off-fg); }
   .cal td.cj { background: var(--plein); border-color: var(--plein-bd); }
@@ -872,8 +877,7 @@ window.EN_PAGE = [
   .cal td.sel.ovp { box-shadow: inset 0 0 0 2px var(--ovlp); }
   .cal td.sel.ko { background: repeating-linear-gradient(135deg, var(--ovlp-soft) 0 5px, var(--ovlp-soft2) 5px 10px); box-shadow: inset 0 0 0 2px var(--ovlp); }
   .cal td.sel.ko .x, .cal td.sel.ko .n { color: var(--ovlp-soft-fg); }
-  /* holiday / relâche: the date keeps its own badge whatever the day's colour (last, so it wins) */
-  .cal td.fer .n { background: var(--fer); color: var(--fer-fg); }
+  /* relâche: the date keeps its own badge whatever the day's colour (last, so it wins) */
   .cal td.rel .n { background: var(--rel); color: var(--rel-fg); }
 </style>
 </head>
@@ -1295,9 +1299,9 @@ function cellulesMois(g, p, a, b) {
       titre.push(T(`places libres : ${g.places[k] || 0}`));
       if (S.sel.has(k)) { const e = etatJour(g, p, k); cls.push('sel', e === 'ovlp' ? 'ovp' : e === 'complet' ? 'ko' : ''); if (!txt) txt = '✓'; }
     }
-    if (t3) titre.push(`${T('Jour à 3')} #${t3} / ${g.pool}`);
+    if (t3 && clic) titre.push(`${T('Jour à 3')} #${t3} / ${g.pool}`);
     cel.push(`<td class="${cls.filter(Boolean).join(' ')}" data-k="${k}" title="${esc(titre.filter(Boolean).join(' — '))}">` +
-      `<span class="n">${utc(x).getUTCDate()}</span>${t3 ? '<i class="d3"></i>' : ''}<span class="x">${txt}</span>` +
+      `<span class="n">${utc(x).getUTCDate()}</span>${f ? `<b class="fp">${T('Férié')}</b>` : ''}<span class="x">${txt}</span>` +
       `${clic ? `<span class="pl">${g.places[k] || 0}</span>` : ''}</td>`);
   }
   while (cel.length % 7) cel.push('<td class="vide"></td>');
@@ -1339,14 +1343,15 @@ function calendrierAn(el) {
 function afficherLegende() {
   const it = (style, t) => `<span><i style="${style}"></i>${t}</span>`, el = document.getElementById('leg');
   const hachure = 'background:repeating-linear-gradient(135deg,var(--sel1) 0 4px,var(--sel2) 4px 8px);box-shadow:inset 0 0 0 1px var(--sel-bd)';
+  const legCal = () => it('background:var(--vac)', 'mes vacances (le chiffre = le tour)') + it(hachure, 'mon bid (pas encore dans la feuille)') +
+    it('background:var(--cell);box-shadow:inset 0 0 0 1px var(--clic-bd)', mobile() ? 'jour de travail : touche pour choisir' : 'jour de travail : clique pour choisir') +
+    `<span><b class="pl">2</b>places libres</span>` + it('background:var(--plein)', 'jour au maximum') + it('background:var(--ovlp-soft)', 'overlap utilisé ce jour-là') +
+    it('background:var(--off)', 'congé (cycle 5-4)') + `<span><b class="fp">${T('Férié')}</b>${T('jour férié')}</span>` + it('background:var(--rel)', 'relâche');
+  if (!mobile() && seulMoi()) { el.innerHTML = legCal(); return; }
   if (mobile()) {                   // a short legend, folded (kept open or closed on the device)
     const g = grp(), cal = !!seulMoi();
     const h = cal
-      ? it('background:var(--vac)', 'mes vacances (le chiffre = le tour)') + it(hachure, 'mon bid (pas encore dans la feuille)') +
-        it('background:var(--cell);box-shadow:inset 0 0 0 1px var(--clic-bd)', 'jour de travail : touche pour choisir') + `<span><b class="pl">2</b>places libres</span>` +
-        it('background:var(--plein)', 'jour au maximum') + it('background:var(--ovlp-soft)', 'overlap utilisé ce jour-là') +
-        (g.pool > 0 ? it('background:var(--d3);border-radius:50%;width:8px;height:8px;vertical-align:0', 'jour à 3') : '') +
-        it('background:var(--off)', 'congé (cycle 5-4)') + it('background:var(--fer)', 'férié') + it('background:var(--rel)', 'relâche')
+      ? legCal()
       : it('background:var(--vac)', 'vacances (le chiffre = le tour)') + it('background:var(--plein)', 'jour au maximum') + it('background:var(--ovlp)', 'overlap utilisé') +
         (g.pool > 0 ? it('background:var(--d3-cell)', 'jour à 3 (contrôleurs, premier arrivé)') : '') + it('background:var(--off)', 'congé (cycle 5-4)') +
         it('background:var(--tour-g)', 'à son tour') + it(hachure, 'mon bid (pas encore dans la feuille)') + it('background:var(--vo)', 'pris sur un congé (à vérifier)') +
