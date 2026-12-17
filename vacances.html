@@ -364,7 +364,7 @@ window.EN_PAGE = [
 ['vacances (le chiffre = le tour)', 'vacation (the number = the round)'], ['jour au maximum (plus foncé : en congé)', 'day at the maximum (darker: day off)'],
 ['overlap utilisé', 'overlap used'], ['congé (cycle 5-4)', 'day off (5-4 cycle)'], ['initiales : le collègue travaille à sa place', 'initials: the colleague works in their place'],
 ['pris sur un congé (à vérifier)', 'taken on a day off (to be checked)'], ['à son tour', 'their turn'],
-['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'stat'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
+['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'stat'], ['Férié payé 1,5x', 'Stat holiday, paid 1.5x'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
 // checks while choosing
 ['1 jour déjà complet', '1 day already full'], ['{n} jours déjà complets', '{n} days already full'],
 ['cycle incomplet alors que 1 autre jour est libre ({d})', 'incomplete cycle while 1 other day is free ({d})'],
@@ -855,6 +855,12 @@ window.EN_PAGE = [
   .cal td .fp { position: absolute; left: 3px; bottom: 3px; }      /* bottom left: the places count is bottom right */
   .cala .cal td .fp { font-size: 8px; }
   .leg .fp { margin-right: 5px; vertical-align: 1px; }
+  [data-fer] { cursor: pointer; }
+  .cal td .fp::before { content: ''; position: absolute; inset: -8px -5px; }      /* a bigger target for a finger */
+  .infofer { position: fixed; z-index: 60; max-width: 230px; padding: 7px 11px; border: 1px solid var(--accent); border-radius: 8px;
+             background: var(--card); box-shadow: 0 4px 16px rgba(0, 0, 0, .2); font-family: var(--f-txt); line-height: 1.35; }
+  .infofer b { display: block; font-size: 13.5px; color: var(--accent); }
+  .infofer span { display: block; font-size: 12px; color: var(--muted); }
   .cal td.off { background: var(--off); border-color: var(--off); }
   .cal td.off .n { color: var(--off-fg); }
   .cal td.cj { background: var(--plein); border-color: var(--plein-bd); }
@@ -1213,8 +1219,9 @@ function grille(el, a0, b0) {
     const f = fer.get(x), r = rel(k), we = dow === 0 || dow === 6, c = etatCol(g, k), nb = g.enVac[k] || 0;
     const titre = [jour(x), f ? 'Férié payé 1,5x : ' + f : '', r ? 'Relâche : ' + r[2] : '',
       c === 'cr' ? `${nb} en vacances : overlap utilisé` : c === 'cj' ? `${nb} en vacances : maximum atteint` : ''].filter(Boolean).map(T).join(' — ');
-    n += `<th class="j ${c || (f ? 'fer' : we ? 'we' : '')}${mdeb(k)}" title="${esc(titre)}">${t.getUTCDate()}</th>`;
-    w += `<th class="j ${c || (f ? 'fer' : r ? 'rel' : we ? 'we' : '')}${mdeb(k)}" title="${esc(titre)}">${(LANG === 'en' ? 'SMTWTFS' : 'dlmmjvs')[dow]}</th>`;
+    const df = f ? ` data-fer="${k}"` : '';
+    n += `<th class="j ${c || (f ? 'fer' : we ? 'we' : '')}${mdeb(k)}"${df} title="${esc(titre)}">${t.getUTCDate()}</th>`;
+    w += `<th class="j ${c || (f ? 'fer' : r ? 'rel' : we ? 'we' : '')}${mdeb(k)}"${df} title="${esc(titre)}">${(LANG === 'en' ? 'SMTWTFS' : 'dlmmjvs')[dow]}</th>`;
   }
   const qui = aQui(g);
   const rangees = (seul ? [seul.p] : g.gens).map(p => {
@@ -1300,8 +1307,8 @@ function cellulesMois(g, p, a, b) {
       if (S.sel.has(k)) { const e = etatJour(g, p, k); cls.push('sel', e === 'ovlp' ? 'ovp' : e === 'complet' ? 'ko' : ''); if (!txt) txt = '✓'; }
     }
     if (t3 && clic) titre.push(`${T('Jour à 3')} #${t3} / ${g.pool}`);
-    cel.push(`<td class="${cls.filter(Boolean).join(' ')}" data-k="${k}" title="${esc(titre.filter(Boolean).join(' — '))}">` +
-      `<span class="n">${utc(x).getUTCDate()}</span>${f ? `<b class="fp">${T('Férié')}</b>` : ''}<span class="x">${txt}</span>` +
+    cel.push(`<td class="${cls.filter(Boolean).join(' ')}" data-k="${k}"${f && !clic ? ` data-fer="${k}"` : ''} title="${esc(titre.filter(Boolean).join(' — '))}">` +
+      `<span class="n">${utc(x).getUTCDate()}</span>${f ? `<b class="fp" data-fer="${k}">${T('Férié')}</b>` : ''}<span class="x">${txt}</span>` +
       `${clic ? `<span class="pl">${g.places[k] || 0}</span>` : ''}</td>`);
   }
   while (cel.length % 7) cel.push('<td class="vide"></td>');
@@ -1597,9 +1604,31 @@ function jsonp(u, fini) {
   document.head.appendChild(s);
 }
 
+/* ---------- holiday info box (UK, Dec 17): tap or click a holiday → its name and date ---------- */
+function infoFerie(el) {
+  const k = +el.dataset.fer, x = dateDe(k), nom = new Map((S.d.feries || []).map(([a, n]) => [a, n])).get(x);
+  if (!nom) return;
+  let b = document.getElementById('infoFer');
+  if (!b) { b = document.createElement('div'); b.id = 'infoFer'; b.className = 'infofer'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  if (!b.hidden && b.dataset.k === String(k)) { fermerInfoFerie(); return; }     // a second tap closes it
+  const d = fmt(x, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  b.innerHTML = `<b>${esc(T(nom))}</b><span>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</span><span>${esc(T('Férié payé 1,5x'))}</span>`;
+  b.dataset.k = String(k); b.hidden = false;
+  const r = el.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, vw = document.documentElement.clientWidth;
+  b.style.left = Math.max(6, Math.min(vw - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  b.style.top = (r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+}
+function fermerInfoFerie() { const b = document.getElementById('infoFer'); if (b) b.hidden = true; }
+window.addEventListener('scroll', fermerInfoFerie, true);       // it sits where the holiday was: any scroll closes it
+window.addEventListener('resize', fermerInfoFerie);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerInfoFerie(); });
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const t = e.target;
+  const fe = t.closest('[data-fer]');
+  if (fe) { infoFerie(fe); return; }                     // before the day itself: the label doesn't pick the day
+  if (!t.closest('#infoFer')) fermerInfoFerie();
   const g = t.closest('[data-g]');
   if (g) { S.g = +g.dataset.g; S.allerA = -1; afficher(); return; }
   if (t.closest('[data-plier]')) { S.replie = !S.replie; mem.set('replie', S.replie ? '1' : '0');
