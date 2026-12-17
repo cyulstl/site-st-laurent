@@ -507,11 +507,11 @@ window.EN_PAGE = [
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
 <script>
-// light or dark, set before anything is drawn: the choice made with the button in the header (kept on the device),
-// otherwise the device's own setting
+// light or dark, set before anything is drawn: light for everyone (UK, Dec 17), dark only for someone who chose it
+// with the button in the header (kept on the device) — the device's own dark setting doesn't count
 (function () {
   var t = null; try { t = localStorage.getItem('vac.theme'); } catch (e) { /* no storage */ }
-  var sombre = t ? t === 'sombre' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  var sombre = t === 'sombre';
   document.documentElement.classList.toggle('sombre', sombre);
 })();
 </script>
@@ -1102,8 +1102,6 @@ function afficherTheme() {
   b.innerHTML = sombre() ? SOLEIL : LUNE; b.title = t; b.setAttribute('aria-label', t);
 }
 function changerTheme(s) { document.documentElement.classList.toggle('sombre', s); afficherTheme(); }
-// no choice made on this device yet: follow the device when it switches (e.g. dark mode at sunset)
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!mem.get('theme')) changerTheme(e.matches); }); } catch (e) { /* old browser */ }
 // « choisir les jours un par un » : right above the months, for my row, in a round of cycles
 function afficherMode() {
   // « Afficher juste moi » (UK, Dec 15) sits beside it, whenever I'm chosen and my group is shown

@@ -24,8 +24,8 @@ Rien de privé ici : ces pages sont déjà visibles sur le site. La page Contact
 
 `vacances.html` a son propre thème, « Flight strips » : papier manille, bleu porte-strip, chiffres de machine à écrire
 (IBM Plex Mono, texte en Atkinson Hyperlegible), coins carrés. Toutes ses couleurs sont des variables CSS en tête de son
-style (`:root` = clair, `html.sombre` = sombre). Le bouton lune / soleil dans l'en-tête passe de l'un à l'autre ; sans
-choix sur l'appareil, la page suit le réglage clair / sombre de l'appareil. Les autres pages gardent l'ancien style.
+style (`:root` = clair, `html.sombre` = sombre). Le bouton lune / soleil dans l'en-tête passe de l'un à l'autre (gardé sur
+l'appareil) ; sans ce choix, la page est en clair pour tout le monde, même si l'appareil est en mode sombre. Les autres pages gardent l'ancien style.
 
 ## Français / English
 
