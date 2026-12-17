@@ -416,7 +416,7 @@ window.EN_PAGE = [
 ['Touchez une personne pour voir ses tours.', 'Tap a person to see their turns.'], ['Le texte (onglet Texte) se modifie avant de copier.', 'The text (Text tab) can be edited before copying.'],
 ['Pas de longues pauses : quelqu\'un qui resterait plus de 1 h 30 sans s\'asseoir s\'assoit (une position de plus, jusqu\'à 5) ; plus de 2 h, jamais : à 5 positions, il prend la place de quelqu\'un qui peut sauter son tour.', 'No long breaks: someone who would go more than 1 h 30 without sitting sits (one more position, up to 5); more than 2 h, never: with 5 positions, they take the seat of someone who can skip their turn.'],
 ['En dernier recours seulement, après les pauses de 45 : le flow ({x}) peut s\'asseoir.', 'Last resort only, after the 45-min breaks: the flow ({x}) can sit.'],
-['Un superviseur 1030 pas prolongé (10:30-19:15) est le flow (coordo), dans la bulle « Coordo » : pas dans le plan, en dernier recours seulement, après les pauses de 45.', 'A non-extended 1030 supervisor shift (10:30-19:15) is the flow (coordo), in the « Coordo » bubble: not in the plan, a last resort only, after the 45-min breaks.'],
+['Le superviseur dont la couverture est le 1030 (10:30-19:15, à 15 min près ; une activité avant ou après ne compte pas, une couverture prolongée oui) est le flow (coordo), dans la bulle « Coordo » : pas dans le plan, en dernier recours seulement, après les pauses de 45.', 'The supervisor whose coverage is the 1030 (10:30-19:15, give or take 15 min; an activity before or after doesn\'t count, extended coverage does) is the flow (coordo), in the « Coordo » bubble: not in the plan, a last resort only, after the 45-min breaks.'],
 ['Début', 'Start'], ['Fin', 'End'], ['Assis comme d\'habitude en dehors de ces heures.', 'Sits as usual outside these hours.'],
 ['Ses heures de coordo (10:30-19:15 au départ) se changent au-dessus du plan : ses tours pendant ces heures sont retirés, les autres restent.', 'Their coordo hours (10:30-19:15 to start with) are changed above the plan: their turns during those hours come off, the others stay.'],
 ['🕘 Quarts… corrige un quart qu\'ESS ne montre pas encore (prolongé, ajouté, changé).', '🕘 Shifts… corrects a shift ESS doesn\'t show yet (extended, added, changed).'],
@@ -1001,6 +1001,13 @@ const CONFIG = {
     // même côté (mêmes tours, mêmes pauses) quand leurs quarts se chevauchent — sauf à l'ouverture (0545 / 0615), où
     // chacun garde son côté (demande de UK, 29 nov. 2026). Éteint : le plan normal.
     ensemble: [['ZZ', 'OF', 'YH']],
+    // les superviseurs de l'équipe (UK, 17 déc.) : ESS ne marque presque jamais leurs quarts « (S) », alors le coordo
+    // (flow) se cherche parmi eux, et parmi ceux qu'ESS marque « (S) ». Un superviseur qui fait un quart de contrôleur
+    // (OT…) s'assoit comme un contrôleur : seul le « (S) » d'ESS en fait un renfort.
+    superviseurs: ['CZ', 'DB', 'DE', 'DK', 'GA', 'HY', 'IQ', 'XV'],
+    // le coordo : la couverture du 1030, à 15 min près — un seul bloc qui commence entre 10:15 et 10:45 et finit entre
+    // 18:45 et 19:30 (DB le 17 déc. : 10:15-19:00 après Airspace Modernization $ ; un 1030 en OT : 10:30-19:00)
+    flowDebut: [615, 645], flowFin: [1125, 1170],
   },
 };
 // the calendar never scrolls inside Wix's frame on a phone (its embed holds it all, UK Dec 4): every swipe moves the
@@ -2532,26 +2539,20 @@ const hhmmP = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 6
 // the people of an operational day: the day shifts of that date, then its nights (22:15, 23:00, and the 00:00 of
 // the next date, shown the evening before). Supervisors, trainees and other activities don't sit.
 function gensPlan(day) {
-  const pris = [], hors = [], flows = [], auto = [], ch = coordoChoisi(day), corr = quartsCorriges(day);
+  const pris = [], hors = [], flows = [], ch = coordoChoisi(day), corr = quartsCorriges(day);
+  const leFlow = flowDuJour(day, corr), auto = leFlow ? [leFlow.q.who] : [];
   for (const q of S.byDay[day] || []) {
     if (corr[q.who] && !estStag(q.who)) continue;          // corrected by hand: the correction below replaces it
     const pourquoi = estStag(q.who) ? 'en formation' : ((q.f & 4) && !q.parts) ? (q.act || 'autre activité') : '';
     if (pourquoi) { hors.push([q.who, pourquoi]); continue; }
     const fen = q.parts ? couvertureQ(q).map(([x, y]) => [q.off + x, q.off + y]) : null;
     if (fen && !fen.length) { hors.push([q.who, q.act || 'autre activité']); continue; }
-    // the coordo / flow (UK, Dec 4): a clean 10:30-19:15 supervisor shift (not extended) has its own duty all shift long
-    // — not in the plan; a last resort only, after the 45-min breaks (said in « Il manque du monde »). The ICS can't
-    // tell, so a real supervisor 1030 now and then is taken for the flow: tick « + » to add them.
-    // The « Coordo » bubble (UK, Dec 8) shows who it is; someone chosen there by hand takes the place of the 1030
-    // (who then counts like any supervisor).
-    // What counts is the coverage part: 10:30-19:15 exactly. An extra activity before or after it doesn't change that
-    // (UK, Dec 10: DB came in at 09:30 for an hour of « Procedures $ », then the 1030 — he wasn't found); coverage
-    // extended (10:30-21:15 on OT) is not the flow.
-    const cov = fen || [[q.off, q.fin]];
-    const flow = !!(q.f & 2) && cov.length === 1 && cov[0][0] === 630 && cov[0][1] === 1155;
-    if (flow && !auto.includes(q.who)) auto.push(q.who);
+    // the coordo / flow (UK, Dec 4): has its own duty all shift long — not in the plan; a last resort only, after the
+    // 45-min breaks (said in « Il manque du monde »). Found by flowDuJour (below). The « Coordo » bubble (UK, Dec 8)
+    // shows who it is; someone chosen there by hand takes the place of the 1030 (who then counts like any supervisor).
+    const flow = !!leFlow && leFlow.q === q;
     if (ch == null && flow) {
-      hors.push([q.who, 'flow / coordo']); flows.push({ i: q.who, s: cov[0][0], e: cov[0][1], ot: !!(q.f & 1), sup: true, flow: true }); continue;
+      hors.push([q.who, 'flow / coordo']); flows.push({ i: q.who, s: leFlow.s, e: leFlow.e, ot: !!(q.f & 1), sup: true, flow: true }); continue;
     }
     // the 1030 replaced as coordo (someone else chosen, or nobody): back on the plan, sitting like a controller
     // (UK, Dec 8: GA coordo → IQ goes back on the plan) — still « (S) » in the list
@@ -2582,9 +2583,30 @@ function gensPlan(day) {
   const coordo = ch == null ? auto.join(' / ') : ch.i;
   return { pris: pris.sort((x, y) => x.s - y.s || (x.i < y.i ? -1 : 1)), hors, flows, coordo, auto: ch == null, coordoAuto: auto.join(' / ') };
 }
+// a supervisor: in CONFIG.plan.superviseurs, or marked « (S) » by ESS on this shift or another one
+function estSuperviseur(i, q) {
+  return !!(q && q.f & 2) || ((CONFIG.plan || {}).superviseurs || []).includes(i) || ((S.data && S.data.q || {})[i] || []).some(x => x[3] & 2);
+}
+// the coordo / flow found on the schedule (UK, Dec 4; Dec 17): a supervisor whose coverage is the 1030, give or take
+// 15 min — one block that starts 10:15-10:45 and ends 18:45-19:30 (CONFIG.plan.flowDebut / flowFin). An activity before
+// or after it doesn't count (Dec 10: Procedures $ from 09:30; Dec 17: DB, Airspace Modernization $ 07:00-10:15, then
+// coverage 10:15-19:00 — not found before, nor the OT 1030s, 10:30-19:00, nor the 1030s ESS doesn't mark « (S) »).
+// Coverage extended (07:00-19:00, 10:30-21:15) is not the flow: that 1030 stays an ordinary supervisor. Only one: the
+// closest to 10:30-19:15, then not on OT, then by initials. → { q, s, e } or null
+function flowDuJour(day, corr) {
+  const P = CONFIG.plan || {}, [d0, d1] = P.flowDebut || [615, 645], [f0, f1] = P.flowFin || [1125, 1170];
+  return (S.byDay[day] || []).map(q => {
+    if ((corr || {})[q.who] || estStag(q.who) || !estSuperviseur(q.who, q) || ((q.f & 4) && !q.parts)) return null;
+    const cov = q.parts ? couvertureQ(q).map(([x, y]) => [q.off + x, q.off + y]) : [[q.off, q.fin]];
+    if (cov.length !== 1) return null;
+    const [s, e] = cov[0];
+    return s >= d0 && s <= d1 && e >= f0 && e <= f1 ? { q, s, e, ecart: Math.abs(s - 630) + Math.abs(e - 1155) } : null;
+  }).filter(Boolean).sort((x, y) => x.ecart - y.ecart || (x.q.f & 1) - (y.q.f & 1) || (x.q.who < y.q.who ? -1 : 1))[0] || null;
+}
 // the 2215 night sits from 22:00 in the plan (UK, Dec 9: 22:15 made too many odd lines — the 15 min are settled among
-// themselves); its shift on the schedule stays 22:15
-const debutPlan = (a, off) => (a === '2215' ? off - 15 : off);
+// themselves); its shift on the schedule stays 22:15. A 2230 holds the same post (the first night): from 22:00 too
+// (UK, Dec 17: « 2215 AU DW », DW on a 2230 — the plan had the closer alone from 22:00 to 22:30)
+const debutPlan = (a, off) => (a === '2215' ? off - 15 : a === '2230' ? off - 30 : off);
 // a shift's start and end on the plan's day (minutes): before 04:00 = the night after (00:00 is shown the evening before)
 function bornesQuart(a, b) { let s = mins(a); if (s < 240) s += 1440; let e = mins(b); while (e <= s) e += 1440; return { s, e }; }
 // the coordo's hours (minutes): those chosen, else 10:30-19:15 (the flow's shift)
@@ -2953,7 +2975,7 @@ function candidats(day, t, qui) {
   // those who work as supervisors
   const ici = new Set([...pris, ...flows].map(p => p.i)), tous = (S.data && S.data.gens) || [];
   const reste = tous.filter(w => !ici.has(w) && !deja.includes(w) && !estStag(w)).sort()
-    .map(w => ({ i: w, sup: ((S.data.q || {})[w] || []).some(x => x[3] & 2) }));
+    .map(w => ({ i: w, sup: estSuperviseur(w) }));
   return '<option value="">＋</option>' + (la.length ? `<optgroup label="${T('Au travail à cette heure')}">${la.map(o).join('')}</optgroup>` : '') +
     (autres.length ? `<optgroup label="${T('Autres')}">${autres.map(o).join('')}</optgroup>` : '') +
     (reste.length ? `<optgroup label="${T('Pas à l\'horaire ce jour-là')}">${reste.map(o).join('')}</optgroup>` : '');
@@ -3255,7 +3277,7 @@ function htmlDuPlan(day) {
     (ed && pris.some(p => !debut.includes(p.i)) ? `<div class="plan-aide">Nouveau à l'horaire depuis que le plan a été modifié : coche pour l'ajouter au plan ` +
       `(ses tours calculés, le reste du plan ne bouge pas), décoche pour retirer ses tours.</div>` : '') +
     (hors.length ? `<div class="plan-hors">${T('Pas comptés :')} ${hors.map(([w, r]) => `${esc(w)} (${esc(T(r))})`).join(', ')}</div>` : '') +
-    `<div class="plan-aide">${nb} personne${nb > 1 ? 's' : ''} comptée${nb > 1 ? 's' : ''} · décoche quelqu'un qui ne sera pas là. Positions visées : 2 à 3 dès 07:00, 3 à 4 dès 10:00, 4 à 5 de 11:00 à 17:00, 3 à 4 jusqu'à 20:00, puis 2 à 3 (une de moins le samedi). Superviseurs (S) : avant 10 h, assis comme un contrôleur s'il manque du monde (du côté qui a moins de contrôleurs) ; dès 10 h, en renfort entre parenthèses pour garder le minimum. Un superviseur 1030 pas prolongé (10:30-19:15) est le flow (coordo), dans la bulle « Coordo » : pas dans le plan, en dernier recours seulement, après les pauses de 45. Assis jusqu'à 45 min avant la fin du quart (30 en OT), ` +
+    `<div class="plan-aide">${nb} personne${nb > 1 ? 's' : ''} comptée${nb > 1 ? 's' : ''} · décoche quelqu'un qui ne sera pas là. Positions visées : 2 à 3 dès 07:00, 3 à 4 dès 10:00, 4 à 5 de 11:00 à 17:00, 3 à 4 jusqu'à 20:00, puis 2 à 3 (une de moins le samedi). Superviseurs (S) : avant 10 h, assis comme un contrôleur s'il manque du monde (du côté qui a moins de contrôleurs) ; dès 10 h, en renfort entre parenthèses pour garder le minimum. Le superviseur dont la couverture est le 1030 (10:30-19:15, à 15 min près ; une activité avant ou après ne compte pas, une couverture prolongée oui) est le flow (coordo), dans la bulle « Coordo » : pas dans le plan, en dernier recours seulement, après les pauses de 45. Assis jusqu'à 45 min avant la fin du quart (30 en OT), ` +
     `1 h assis / 1 h de pause, pauses de 45 puis 30 min quand il manque du monde ; la nuit, 1 position (22 h jusqu'à 2 h, puis 23 h ; le 2215 s'assoit à 22 h). ` +
     `Touchez une personne pour voir ses tours. Souligné : son dernier tour avant de partir. Le dernier tour de chacun finit le plus près possible de son départ : à la bascule de 13:00-13:30, on prend le côté où il finit le mieux, et un dernier tour passe avant les autres (sauf pour éviter plus de 2 h de pause). Le texte (onglet Texte) se modifie avant de copier.` +
     ` <span>Deux côtés qui alternent d'heure en heure comme sur les vrais plans (05:45 et heures impaires / 06:15 et heures paires, ` +
