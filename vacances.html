@@ -384,8 +384,8 @@ window.EN_PAGE = [
 ['tu as déjà fini ce tour (✓ dans la feuille) : reviens au prochain tour', 'you\'ve already finished this round (✓ in the sheet): come back next round'],
 ['ce n\'est pas encore ton tour (c\'est au tour de {ini}) : ce sera un pre-bid, inscrit automatiquement à ton tour',
  'it\'s not your turn yet ({ini} is picking): this will be a pre-bid, entered automatically at your turn'],
-['un bid qui ne respecte pas les règles n\'est pas inscrit : il est envoyé à UK, qui décide',
- 'a bid that doesn\'t follow the rules isn\'t entered: it\'s sent to UK, who decides'],
+['ton bid ne respecte pas les règles du tour : il ne peut pas être envoyé. Corrige-le d\'abord.', 'your bid doesn\'t follow the round\'s rules: it can\'t be sent. Fix it first.'],
+['Pas envoyé — ton bid ne respecte pas les règles du tour : {x}. Corrige-le et renvoie-le.', 'Not sent — your bid doesn\'t follow the round\'s rules: {x}. Fix it and send it again.'],
 ['✓ {t}', '✓ {t}'], ['✗ {t}', '✗ {t}'], ['↑ {t}', '↑ {t}'], ['⚠ {t}', '⚠ {t}'],
 // my request
 ['Mon bid', 'My bid'],
@@ -1412,10 +1412,11 @@ function analyse() {
   const qui = aQui(g);
   if (p.fini) gen.push(['x', 'tu as déjà fini ce tour (✓ dans la feuille) : reviens au prochain tour']);
   else if (qui && qui !== p) gen.push(['w', `ce n'est pas encore ton tour (c'est au tour de ${qui.i}) : ce sera un pre-bid, inscrit automatiquement à ton tour`]);
-  if (cycles.some(c => c.msgs.some(([n]) => n !== 'ok' && n !== 'ov')) || gen.some(([n, t]) => n === 'x' || / cycles :|jours optionnels/.test(t)))
-    gen.push(['w', 'un bid qui ne respecte pas les règles n\'est pas inscrit : il est envoyé à UK, qui décide']);
+  // a bid that breaks a rule can't be sent at all (UK, Dec 17: no more « UK decides »); the server refuses it too
+  const bloque = cycles.some(c => c.msgs.some(([n]) => n !== 'ok' && n !== 'ov')) || gen.some(([n, t]) => n === 'x' || / cycles :|jours optionnels/.test(t));
+  if (bloque) gen.push(['x', 'ton bid ne respecte pas les règles du tour : il ne peut pas être envoyé. Corrige-le d\'abord.']);
   const ovJours = ovOk ? cycles.flatMap(c => c.ovKs).sort((x, y) => x - y) : [];
-  return { g, p, cycles, gen, ovJours };
+  return { g, p, cycles, gen, ovJours, bloque };
 }
 const nOvTot = cycles => { const mm = moiDe(), e = etatsChoix(S.d.groupes[mm.gi], mm.p, cycles.flatMap(c => c.ks));
   return [...e.values()].filter(x => x === 'ovlp').length; };
@@ -1450,14 +1451,14 @@ function afficherDemande() {
         `<button data-enlever="${i}">enlever</button></div>`;
     }).join('') + '</div>';
   }
-  if (a.cycles.length && !S.envoi) h += '<div class="avis w" id="pasEnvoye">' + (m ? 'Pas encore envoyé : « Envoyer mon bid » plus bas.'
+  if (a.cycles.length && !S.envoi && !a.bloque) h += '<div class="avis w" id="pasEnvoye">' + (m ? 'Pas encore envoyé : « Envoyer mon bid » plus bas.'
     : 'Pas encore envoyé : clique « Envoyer mon bid » plus bas. D\'ici là, tes jours restent gardés sur cet appareil.') + '</div>';
   h += (m ? `<details class="note-d"${note ? ' open' : ''}><summary>Note pour UK (facultatif)</summary><textarea id="note">${esc(note)}</textarea></details>`
     : `<label class="t">Note pour UK (facultatif)<textarea id="note">${esc(note)}</textarea></label>`) +
     (S.ovConf ? `<div class="ovconf" id="ovconf"><b>Ton bid utilise ton overlap</b> : ${a.ovJours.map(k => esc(jour(dateDe(k)))).join(', ')} ` +
       `${a.ovJours.length > 1 ? 'sont' : 'est'} déjà au maximum. Il te reste ${a.p.ov} overlap${a.p.ov > 1 ? 's' : ''} pour l'année ; une fois utilisé, il ne revient pas.` +
       `<div class="actions"><button id="ovOui">Oui, utiliser mon overlap et envoyer</button><button class="sec" id="ovNon">Annuler</button></div></div>` : '') +
-    `<div class="actions"${S.ovConf ? ' hidden' : ''}><button id="envoyer"${!S.sel.size || S.envoi || !S.code ? ' disabled' : ''}>Envoyer mon bid</button>` +
+    `<div class="actions"${S.ovConf ? ' hidden' : ''}><button id="envoyer"${!S.sel.size || S.envoi || !S.code || a.bloque ? ' disabled' : ''}>Envoyer mon bid</button>` +
     `<button class="sec" id="rien"${S.envoi || !S.code ? ' disabled' : ''}>Je ne prends rien à ce tour-ci</button><span class="msg ${S.msgDem[0]}" id="msg">${S.msgDem[1]}</span></div>`;
   el.innerHTML = h;
 }
@@ -1669,6 +1670,7 @@ function progres(id, etapes) {
 }
 function envoyer(rien) {
   const a = analyse(); if (!a) return;
+  if (!rien && a.bloque) { afficherDemande(); return; }          // breaks a rule: never sent (the button is off anyway)
   // a pick that uses the overlap: one more click, so nobody spends it by accident
   if (!rien && a.ovJours.length && !S.ovOk) { S.ovConf = true; afficherDemande(); const b = document.getElementById('ovconf'); if (b) b.scrollIntoView({ block: 'nearest' }); return; }
   S.ovConf = false; S.ovOk = false;
@@ -1692,6 +1694,7 @@ function envoyer(rien) {
       else msg('ok', 'Envoyé ✓');
       charger(true);
     } else if (codeRefuse(r)) { msg('x', esc(r.erreur)); }
+    else if (r && r.regles) { afficherDemande(); msg('x', 'Pas envoyé — ton bid ne respecte pas les règles du tour : ' + esc((r.raisons || []).join(' ; ')) + '. Corrige-le et renvoie-le.'); }
     else { afficherDemande(); msg('x', esc((r && r.erreur) || 'Envoi impossible pour le moment. Réessaie dans quelques minutes, ou texte UK.')); }
   };
   appel(Object.assign({ quoi: 'vac_demande' }, c), fini);

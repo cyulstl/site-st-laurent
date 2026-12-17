@@ -54,8 +54,8 @@
 ['tu as déjà fini ce tour (✓ dans la feuille) : reviens au prochain tour', 'you\'ve already finished this round (✓ in the sheet): come back next round'],
 ['ce n\'est pas encore ton tour (c\'est au tour de {ini}) : ce sera un pre-bid, inscrit automatiquement à ton tour',
  'it\'s not your turn yet ({ini} is picking): this will be a pre-bid, entered automatically at your turn'],
-['un bid qui ne respecte pas les règles n\'est pas inscrit : il est envoyé à UK, qui décide',
- 'a bid that doesn\'t follow the rules isn\'t entered: it\'s sent to UK, who decides'],
+['ton bid ne respecte pas les règles du tour : il ne peut pas être envoyé. Corrige-le d\'abord.', 'your bid doesn\'t follow the round\'s rules: it can\'t be sent. Fix it first.'],
+['Pas envoyé — ton bid ne respecte pas les règles du tour : {x}. Corrige-le et renvoie-le.', 'Not sent — your bid doesn\'t follow the round\'s rules: {x}. Fix it and send it again.'],
 ['✓ {t}', '✓ {t}'], ['✗ {t}', '✗ {t}'], ['↑ {t}', '↑ {t}'], ['⚠ {t}', '⚠ {t}'],
 // my request
 ['Mon bid', 'My bid'],
