@@ -341,7 +341,8 @@ window.EN_PAGE = [
 ['Tout le monde a fini ce tour.', 'Everyone has finished this round.'],
 ['Pre-bids (inscrits automatiquement à leur tour) : {x}', 'Pre-bids (entered automatically at their turn): {x}'],
 ['Maximum {n} par jour · {m} overlap par personne', 'Maximum {n} per day · {m} overlap per person'],
-['Jours à 3 restants :', 'Days at 3 left:'], ['À 3', 'At 3'], ['Jour à 3', 'Day at 3'], ['Jour à 3 (n° sur le total)', 'Day at 3 (no. out of the total)'],
+['Jours à 3 restants :', 'Days at 3 left:'], ['Maximum {n} par jour :', 'Maximum {n} per day:'], ['jours à 3 restants', 'days at 3 left'],
+['ensuite {n} par jour · {m} overlap par personne', 'then {n} per day · {m} overlap per person'], ['ensuite {n} par jour · {m} overlaps par personne', 'then {n} per day · {m} overlaps per person'], ['Jours à 3 : tous pris', 'Days at 3: all taken'], ['À 3', 'At 3'], ['Jour à 3', 'Day at 3'], ['Jour à 3 (n° sur le total)', 'Day at 3 (no. out of the total)'],
 ['Premier arrivé : le 3e de la journée prend un des jours qui restent ; après, il faut un overlap.', 'First come, first served: the 3rd person on a day takes one of the days left; after that, it takes an overlap.'],
 ['jour à 3 (contrôleurs, premier arrivé)', 'day at 3 (controllers, first come)'],
 ['{n} jour à {a} (sur {t}) : il en restera {r}', '{n} day at {a} (out of {t}): {r} will be left'], ['{n} jours à {a} (sur {t}) : il en restera {r}', '{n} days at {a} (out of {t}): {r} will be left'],
@@ -1149,9 +1150,13 @@ function afficherTour() {
     (qui ? `${moiTour ? '<b class="qui">C\'est ton tour !</b>' : `C'est au tour de <b class="qui">${esc(qui.i)}</b>${m ? '' : ` <span class="regle">(${esc(qui.o)})</span>`}`}`
       : 'Tout le monde a fini ce tour.') +
     ((g.attente || []).length ? `<br><span class="suivants">Pre-bids (inscrits automatiquement à leur tour) : ${g.attente.map(esc).join(', ')}</span>` : '') +
-    `<br><span class="suivants">Maximum ${g.max} par jour · ${g.ovlp} overlap${g.ovlp > 1 ? 's' : ''} par personne</span>` +
-    (g.pool > 0 ? ` <span class="compteur3" title="${T('Premier arrivé : le 3e de la journée prend un des jours qui restent ; après, il faut un overlap.')}">` +
-      `${T('Jours à 3 restants :')} <b>${g.poolReste}</b> / ${g.pool}</span>` : '') + '</div>';
+    // days at 3 still left: the 3 per day first, with its countdown, then the 2 (UK, Dec 17)
+    (g.pool > 0 && g.poolReste > 0
+      ? `<br><span class="compteur3" title="${T('Premier arrivé : le 3e de la journée prend un des jours qui restent ; après, il faut un overlap.')}">` +
+        `${T('Maximum {n} par jour :').replace('{n}', g.max + 1)} <b>${g.poolReste}</b> / ${g.pool} ${T('jours à 3 restants')}</span> ` +
+        `<span class="suivants">ensuite ${g.max} par jour · ${g.ovlp} overlap${g.ovlp > 1 ? 's' : ''} par personne</span>`
+      : `<br><span class="suivants">Maximum ${g.max} par jour · ${g.ovlp} overlap${g.ovlp > 1 ? 's' : ''} par personne</span>` +
+        (g.pool > 0 ? ` <span class="compteur3">${T('Jours à 3 : tous pris')} (${g.pool})</span>` : '')) + '</div>';
 }
 
 // the grid is marked data-notr (thousands of cells: the FR/EN switch skips it); its few words go through T() here instead
