@@ -34,7 +34,7 @@
 ['vacances (le chiffre = le tour)', 'vacation (the number = the round)'], ['jour au maximum (plus foncé : en congé)', 'day at the maximum (darker: day off)'],
 ['overlap utilisé', 'overlap used'], ['congé (cycle 5-4)', 'day off (5-4 cycle)'], ['initiales : le collègue travaille à sa place', 'initials: the colleague works in their place'],
 ['pris sur un congé (à vérifier)', 'taken on a day off (to be checked)'], ['à son tour', 'their turn'],
-['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'stat'], ['Férié payé 1,5x', 'Stat holiday, paid 1.5x'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
+['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'hol.'], ['Voir les crédits', 'Show credits'], ['Férié payé 1,5x', 'Stat holiday, paid 1.5x'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
 // checks while choosing
 ['1 jour déjà complet', '1 day already full'], ['{n} jours déjà complets', '{n} days already full'],
 ['cycle incomplet alors que 1 autre jour est libre ({d})', 'incomplete cycle while 1 other day is free ({d})'],
