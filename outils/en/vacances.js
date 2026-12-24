@@ -48,6 +48,7 @@
 ['{n} cycles : au tour {r}, c\'est {m} au maximum', '{n} cycles: in round {r}, it\'s {m} at most'],
 ['au tour {r}, {n} jours optionnels au maximum', 'in round {r}, {n} optional days at most'],
 ['jours optionnels permis seulement à partir du {d} : {x}', 'optional days allowed only from {d}: {x}'],
+['Jours optionnels seulement à partir du {d}', 'Optional days only from {d}'],
 ['{n} jours optionnels : au tour {r}, {m} au maximum', '{n} optional days: in round {r}, {m} at most'],
 ['Jours optionnels (comp) : jusqu\'à 3, à partir du 1er octobre  •  1 quart d\'OT l\'été par jour', 'Optional (comp) days: up to 3, from October 1  •  1 summer OT shift per day'],
 ['Un par un par ordre d\'ancienneté ; jusqu\'à 3 jours de plus, en plus de ton bid de vacances (pas pris dans ta banque annuelle) : payés plus tard avec tes heures comp, seulement à partir du 1er octobre 2027. Pour chaque jour pris, tu t\'engages à faire 1 quart d\'OT entre la Fête nationale (24 juin 2027) et la Fête du Travail (6 septembre 2027), dont au moins 1 la fin de semaine (un quart qui commence entre le vendredi 05:45 et le dimanche 15:15). Les quarts sont fixés au cours de l\'été, pas pendant le bid.',
