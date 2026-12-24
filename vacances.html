@@ -364,7 +364,7 @@ window.EN_PAGE = [
 ['vacances (le chiffre = le tour)', 'vacation (the number = the round)'], ['jour au maximum (plus foncé : en congé)', 'day at the maximum (darker: day off)'],
 ['overlap utilisé', 'overlap used'], ['congé (cycle 5-4)', 'day off (5-4 cycle)'], ['initiales : le collègue travaille à sa place', 'initials: the colleague works in their place'],
 ['pris sur un congé (à vérifier)', 'taken on a day off (to be checked)'], ['à son tour', 'their turn'],
-['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'hol.'], ['Voir les crédits', 'Show credits'], ['Férié payé 1,5x', 'Stat holiday, paid 1.5x'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
+['mon bid (pas encore dans la feuille)', 'my bid (not in the sheet yet)'], ['férié', 'stat holiday'], ['Férié', 'hol.'], ['Férié payé 1,5x', 'Stat holiday, paid 1.5x'], ['jour férié', 'stat holiday'], ['jour de travail : clique pour choisir', 'work day: click to pick'], ['relâche', 'spring break'], ['fin de semaine', 'weekend'],
 // checks while choosing
 ['1 jour déjà complet', '1 day already full'], ['{n} jours déjà complets', '{n} days already full'],
 ['cycle incomplet alors que 1 autre jour est libre ({d})', 'incomplete cycle while 1 other day is free ({d})'],
@@ -827,9 +827,7 @@ window.EN_PAGE = [
   body.mobile .g2 { left: 36px; width: 30px; min-width: 30px; }
   body.mobile .g3 { left: 66px; width: 40px; min-width: 40px; }
   body.mobile .g4 { left: 106px; width: 34px; min-width: 34px; }
-  .modebar label.cred { border-color: var(--line-strong); background: var(--card); color: var(--fg); }
-  .modebar label.cred.on { background: var(--strong); border-color: var(--strong); color: var(--bg); }
-  body.mobile button.plier { display: none; }
+  body.mobile button.plier { line-height: 18px; padding: 0 7px; }   /* phone (UK, Dec 24): the « / » button again, instead of the switch */
   body.mobile .leg { margin: 6px 8px 0; font-size: 11.5px; }
   .leg-d { width: 100%; }
   .leg-d summary { cursor: pointer; font-weight: 700; color: var(--fg); width: max-content; }
@@ -1165,14 +1163,11 @@ function afficherMode() {
   // « Afficher juste moi » (UK, Dec 15) sits beside it, whenever I'm chosen and my group is shown
   const el = document.getElementById('modebar'), mm = S.d && moiDe(), moi = mm && mm.gi === S.g;
   const ok = moi;
-  // phone (UK, Dec 18): Pris / Solde / Ovlp. are folded away; this switch shows them (not in « juste moi », a calendar)
-  const cred = S.d && mobile() && !(moi && S.moiSeul)
-    ? `<label class="cred${S.replie ? '' : ' on'}"><input type="checkbox" id="voirCredits"${S.replie ? '' : ' checked'}> Voir les crédits</label>` : '';
-  el.hidden = !moi && !cred; if (el.hidden) { el.innerHTML = ''; return; }
+  el.hidden = !moi; if (el.hidden) { el.innerHTML = ''; return; }
   const on = ok && unParUnDe(mm.g);
   el.innerHTML = (ok ? `<label class="${on ? 'on' : ''}"><input type="checkbox" id="unParUn"${on ? ' checked' : ''}> Choisir les jours un par un</label>` : '') +
     (moi ? `<label class="juste${S.moiSeul ? ' on' : ''}" title="Cacher tout le monde sauf moi"><input type="checkbox" id="moiSeul"${S.moiSeul ? ' checked' : ''}> Afficher juste moi</label>` : '') +
-    cred + (on ? '<span class="aide">Chaque clic ajoute ou enlève un seul jour.</span>' : '');
+    (on ? '<span class="aide">Chaque clic ajoute ou enlève un seul jour.</span>' : '');
 }
 function afficher() {
   if (!S.d) return;
@@ -1251,7 +1246,8 @@ function grille(el, a0, b0) {
     const titre = [jour(x), f ? 'Férié payé 1,5x : ' + f : '', r ? 'Relâche : ' + r[2] : '',
       c === 'cr' ? `${nb} en vacances : overlap utilisé` : c === 'cj' ? `${nb} en vacances : maximum atteint` : ''].filter(Boolean).map(T).join(' — ');
     const df = f ? ` data-fer="${k}"` : '';
-    n += `<th class="j ${c || (f ? 'fer' : we ? 'we' : '')}${mdeb(k)}"${df} title="${esc(titre)}">${t.getUTCDate()}</th>`;
+    // the date row keeps the holiday colour even on a day at the maximum (UK, Dec 24); the letter row below shows yellow / red
+    n += `<th class="j ${f ? 'fer' : c || (we ? 'we' : '')}${mdeb(k)}"${df} title="${esc(titre)}">${t.getUTCDate()}</th>`;
     w += `<th class="j ${c || (f ? 'fer' : r ? 'rel' : we ? 'we' : '')}${mdeb(k)}"${df} title="${esc(titre)}">${(LANG === 'en' ? 'SMTWTFS' : 'dlmmjvs')[dow]}</th>`;
   }
   const qui = aQui(g);
@@ -1736,8 +1732,6 @@ document.addEventListener('change', e => {
     afficher();
   } else if (e.target.id === 'moiSeul') { S.moiSeul = e.target.checked; mem.set('moiSeul', S.moiSeul ? '1' : ''); S.razDefil = true; S.allerA = -1; afficher(); }
   else if (e.target.id === 'moisSel') allerMois(+e.target.value);
-  else if (e.target.id === 'voirCredits') { S.replie = !e.target.checked; mem.set('replie', S.replie ? '1' : '0');
-    document.getElementById('grille').classList.toggle('replie', S.replie); afficherMode(); }
   else if (e.target.id === 'unParUn') { const mm = moiDe(); if (mm) S.unParUn[mm.g.tour] = e.target.checked; afficherMode(); afficherDemande(); }
   else if (e.target.id === 'codeRet') S.codeRet = e.target.checked;
 });
