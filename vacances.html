@@ -378,6 +378,17 @@ window.EN_PAGE = [
 ['{n} cycles : au tour {r}, c\'est {m} au maximum', '{n} cycles: in round {r}, it\'s {m} at most'],
 ['au tour {r}, {n} jours optionnels au maximum', 'in round {r}, {n} optional days at most'],
 ['jours optionnels permis seulement à partir du {d} : {x}', 'optional days allowed only from {d}: {x}'],
+['Je m\'engage à faire', 'I commit to working'],
+['{n} quart d\'OT', '{n} OT shift'], ['{n} quarts d\'OT', '{n} OT shifts'],
+['entre le {a} et le {b} (Fête nationale → Fête du Travail), dont au moins {n} la fin de semaine (un quart qui commence entre le vendredi 05:45 et le dimanche 15:15). Ces jours ne sont pas pris dans ma banque de vacances : ils seront payés avec mes heures comp.',
+ 'between {a} and {b} (Fête nationale → Labour Day), at least {n} of them on a weekend (a shift starting between Friday 05:45 and Sunday 15:15). These days don\'t come out of my vacation bank: they\'ll be paid with my comp hours.'],
+['entre la Fête nationale et la Fête du Travail, dont au moins {n} la fin de semaine (un quart qui commence entre le vendredi 05:45 et le dimanche 15:15). Ces jours ne sont pas pris dans ma banque de vacances : ils seront payés avec mes heures comp.',
+ 'between the Fête nationale and Labour Day, at least {n} of them on a weekend (a shift starting between Friday 05:45 and Sunday 15:15). These days don\'t come out of my vacation bank: they\'ll be paid with my comp hours.'],
+['au tour {r}, il faut cocher ton engagement d\'OT (1 quart d\'OT l\'été par jour pris)', 'in round {r}, you must tick your OT commitment (1 summer OT shift per day taken)'],
+['{n} jours optionnels : au tour {r}, {m} au maximum', '{n} optional days: in round {r}, {m} at most'],
+['Jours optionnels (comp) : jusqu\'à 3, à partir du 1er octobre  •  1 quart d\'OT l\'été par jour', 'Optional (comp) days: up to 3, from October 1  •  1 summer OT shift per day'],
+['Un par un par ordre d\'ancienneté ; jusqu\'à 3 jours de plus, en plus de ton bid de vacances (pas pris dans ta banque annuelle) : payés plus tard avec tes heures comp, seulement à partir du 1er octobre 2027. Pour chaque jour pris, tu t\'engages à faire 1 quart d\'OT entre la Fête nationale (24 juin 2027) et la Fête du Travail (6 septembre 2027), dont au moins 1 la fin de semaine (un quart qui commence entre le vendredi 05:45 et le dimanche 15:15).',
+ 'One at a time by seniority; up to 3 more days, on top of your vacation bid (not taken from your annual bank): paid later with your comp hours, only from October 1, 2027. For each day taken, you commit to 1 OT shift between the Fête nationale (June 24, 2027) and Labour Day (September 6, 2027), at least 1 of them on a weekend (a shift starting between Friday 05:45 and Sunday 15:15).'],
 ['1 jour choisi, il t\'en reste {s} (solde)', '1 day chosen, you have {s} left (balance)'],
 ['{n} jours choisis, il t\'en reste {s} (solde)', '{n} days chosen, you have {s} left (balance)'],
 ['il te faudrait {n} overlaps, il t\'en reste {m}', 'you\'d need {n} overlaps, you have {m} left'],
@@ -674,12 +685,12 @@ window.EN_PAGE = [
                    background: var(--mode-bg); color: var(--mode-fg); font-weight: 700; font-size: 14px; cursor: pointer; user-select: none; }
   .modebar label.on { background: var(--mode-on-bg); border-color: var(--mode-on-bg); color: var(--mode-on-fg); }
   /* the tick box is drawn here, in the label's own text colour: some phone browsers drew a white tick on a white box (UK, Dec 17) */
-  .modebar input { -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0;
+  .modebar input, label.engage input { -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0;
                    border: 2px solid currentColor; border-radius: var(--r); background: transparent; color: inherit; cursor: pointer; }
-  .modebar input::before { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 0 2.5px 2.5px;
+  .modebar input::before, label.engage input::before { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 0 2.5px 2.5px;
                            transform: rotate(-45deg); visibility: hidden; }
-  .modebar input:checked::before { visibility: visible; }
-  .modebar input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .modebar input:checked::before, label.engage input:checked::before { visibility: visible; }
+  .modebar input:focus-visible, label.engage input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .modebar .aide { font-size: 12px; color: var(--muted); }
   .blocs { margin: 8px 0; }
   .bloc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
@@ -863,6 +874,10 @@ window.EN_PAGE = [
   .cala .cal td .fp { font-size: 8px; }
   .leg .fp { margin-right: 5px; vertical-align: 1px; }
   [data-fer] { cursor: pointer; }
+  label.engage { display: flex; gap: 9px; align-items: flex-start; margin: 10px 0 2px; padding: 9px 11px; border: 1px solid var(--line-strong);
+                 border-left: 4px solid var(--accent); border-radius: 6px; background: var(--card); font-size: 13px; line-height: 1.4; cursor: pointer; }
+  label.engage input { margin-top: 2px; flex: none; }
+  label.engage.on { border-left-color: var(--ok, #3b7d3b); }
   .cal td .fp::before { content: ''; position: absolute; inset: -8px -5px; }      /* a bigger target for a finger */
   .infofer { position: fixed; z-index: 60; max-width: 230px; padding: 7px 11px; border: 1px solid var(--accent); border-radius: 8px;
              background: var(--card); box-shadow: 0 4px 16px rgba(0, 0, 0, .2); font-family: var(--f-txt); line-height: 1.35; }
@@ -1425,7 +1440,9 @@ function analyse() {
   if (parCycles && cycles.length > R.maxCycles) gen.push(['w', `${cycles.length} cycles : au tour ${g.tour}, c'est ${R.maxCycles} au maximum`]);
   // round 5: the optional (comp) days — no more than Paramètres B10, none before B11 (October 1)
   const opt = R.opt ? S.d.opt : null;
-  if (opt && opt.n && S.sel.size > opt.n) gen.push(['w', `au tour ${g.tour}, ${opt.n} jours optionnels au maximum`]);
+  let deja5 = 0;                                                    // round 5 days already in the grid
+  if (opt) for (let k = 0; k < S.d.n; k++) if (/^\d+$/.test(p.j[k] || '') && +p.j[k] === g.tour) deja5++;
+  if (opt && opt.n && S.sel.size + deja5 > opt.n) gen.push(['w', `au tour ${g.tour}, ${opt.n} jours optionnels au maximum`]);
   const tot = opt && opt.depuis ? [...S.sel].filter(k => dateDe(k) < opt.depuis).sort((a, b) => a - b) : [];
   if (tot.length) gen.push(['w', `jours optionnels permis seulement à partir du ${jour(opt.depuis)} : ${tot.map(k => jour(dateDe(k))).join(', ')}`]);
   const solde = parseFloat(String(p.solde).replace(',', '.'));
@@ -1438,7 +1455,9 @@ function analyse() {
   const bloque = cycles.some(c => c.msgs.some(([n]) => n !== 'ok' && n !== 'ov')) || gen.some(([n, t]) => n === 'x' || / cycles :|jours optionnels/.test(t));
   if (bloque) gen.push(['x', 'ton bid ne respecte pas les règles du tour : il ne peut pas être envoyé. Corrige-le d\'abord.']);
   const ovJours = ovOk ? cycles.flatMap(c => c.ovKs).sort((x, y) => x - y) : [];
-  return { g, p, cycles, gen, ovJours, bloque };
+  // round 5 (UK, Dec 24): 1 summer OT shift promised per optional day; the box must be ticked before sending
+  const engage = opt && S.sel.size ? { n: S.sel.size, ot: opt.ot || {} } : null;
+  return { g, p, cycles, gen, ovJours, bloque, engage };
 }
 const nOvTot = cycles => { const mm = moiDe(), e = etatsChoix(S.d.groupes[mm.gi], mm.p, cycles.flatMap(c => c.ks));
   return [...e.values()].filter(x => x === 'ovlp').length; };
@@ -1480,9 +1499,21 @@ function afficherDemande() {
     (S.ovConf ? `<div class="ovconf" id="ovconf"><b>Ton bid utilise ton overlap</b> : ${a.ovJours.map(k => esc(jour(dateDe(k)))).join(', ')} ` +
       `${a.ovJours.length > 1 ? 'sont' : 'est'} déjà au maximum. Il te reste ${a.p.ov} overlap${a.p.ov > 1 ? 's' : ''} pour l'année ; une fois utilisé, il ne revient pas.` +
       `<div class="actions"><button id="ovOui">Oui, utiliser mon overlap et envoyer</button><button class="sec" id="ovNon">Annuler</button></div></div>` : '') +
-    `<div class="actions"${S.ovConf ? ' hidden' : ''}><button id="envoyer"${!S.sel.size || S.envoi || !S.code || a.bloque ? ' disabled' : ''}>Envoyer mon bid</button>` +
+    (a.engage && !a.bloque ? boiteEngagement(a.engage) : '') +
+    `<div class="actions"${S.ovConf ? ' hidden' : ''}><button id="envoyer"${!S.sel.size || S.envoi || !S.code || a.bloque || (a.engage && !S.engage) ? ' disabled' : ''}>Envoyer mon bid</button>` +
     `<button class="sec" id="rien"${S.envoi || !S.code ? ' disabled' : ''}>Je ne prends rien à ce tour-ci</button><span class="msg ${S.msgDem[0]}" id="msg">${S.msgDem[1]}</span></div>`;
   el.innerHTML = h;
+}
+
+// Round 5's pledge (UK, Dec 24): the optional days aren't taken from the annual bank, they're paid later with comp
+// hours; each one = 1 OT shift between the Fête nationale and the Fête du Travail, at least 1 of them on a weekend.
+function boiteEngagement(e) {
+  const n = e.n, s = n > 1 ? 's' : '', ot = e.ot || {};
+  const quand = ot.du && ot.au ? `entre le ${jour(ot.du)} et le ${jour(ot.au)} (Fête nationale → Fête du Travail)` : 'entre la Fête nationale et la Fête du Travail';
+  return `<label class="engage${S.engage ? ' on' : ''}"><input type="checkbox" id="engage"${S.engage ? ' checked' : ''}>` +
+    `<span>Je m'engage à faire <b>${n} quart${s} d'OT</b> ${quand}` +
+    (ot.fds === 0 ? '' : `, dont au moins ${ot.fds || 1} la fin de semaine (un quart qui commence entre le vendredi 05:45 et le dimanche 15:15)`) +
+    `. Ces jours ne sont pas pris dans ma banque de vacances : ils seront payés avec mes heures comp.</span></label>`;
 }
 
 /* ---------- personal code ---------- */
@@ -1699,6 +1730,7 @@ document.addEventListener('change', e => {
     afficher();
   } else if (e.target.id === 'moiSeul') { S.moiSeul = e.target.checked; mem.set('moiSeul', S.moiSeul ? '1' : ''); S.razDefil = true; S.allerA = -1; afficher(); }
   else if (e.target.id === 'moisSel') allerMois(+e.target.value);
+  else if (e.target.id === 'engage') { S.engage = e.target.checked; afficherDemande(); }
   else if (e.target.id === 'voirCredits') { S.replie = !e.target.checked; mem.set('replie', S.replie ? '1' : '0');
     document.getElementById('grille').classList.toggle('replie', S.replie); afficherMode(); }
   else if (e.target.id === 'unParUn') { const mm = moiDe(); if (mm) S.unParUn[mm.g.tour] = e.target.checked; afficherMode(); afficherDemande(); }
@@ -1717,6 +1749,7 @@ function progres(id, etapes) {
 function envoyer(rien) {
   const a = analyse(); if (!a) return;
   if (!rien && a.bloque) { afficherDemande(); return; }          // breaks a rule: never sent (the button is off anyway)
+  if (!rien && a.engage && !S.engage) { afficherDemande(); return; }   // round 5: the OT pledge first
   // a pick that uses the overlap: one more click, so nobody spends it by accident
   if (!rien && a.ovJours.length && !S.ovOk) { S.ovConf = true; afficherDemande(); const b = document.getElementById('ovconf'); if (b) b.scrollIntoView({ block: 'nearest' }); return; }
   S.ovConf = false; S.ovOk = false;
@@ -1724,14 +1757,14 @@ function envoyer(rien) {
   const avert = [...a.gen.map(x => x[1]), ...a.cycles.flatMap(c => c.msgs.filter(([n]) => n !== 'ok')
     .map(([, t]) => `${blocs(c.ks).map(([x, y]) => dateDe(x) + (x === y ? '' : '→' + dateDe(y))).join(', ')} : ${t}`))].join(' ; ');
   const c = { ini: S.moi, code: S.code, tour: String(a.g.tour), jours: rien ? '' : [...S.sel].sort((x, y) => x - y).map(dateDe).join(','), rien: rien ? '1' : '',
-    alt: '', note: document.getElementById('note').value, avert };
+    alt: '', note: document.getElementById('note').value, avert, engage: !rien && a.engage && S.engage ? '1' : '' };
   S.envoi = true; afficherDemande(); document.getElementById('note').value = c.note;
   const stop = progres('msg', ['Envoi…', 'Vérification de ton code…', 'Vérification des règles du tour…', rien ? 'Ton tour est noté…' : 'Inscription de tes jours…', 'Copie à UK…', 'Presque fini…']);
   const fini = r => {
     stop(); S.envoi = false;
     if (r && r.ok) {
       ['note'].forEach(id => { const x = document.getElementById(id); if (x) x.value = ''; });
-      S.sel.clear(); selGarder(); afficherGrille(); afficherDemande();
+      S.sel.clear(); S.engage = false; selGarder(); afficherGrille(); afficherDemande();
       if (r.statut === 'inscrite') msg('ok', rien ? 'C\'est noté ✓ — tu ne prends rien à ce tour-ci, ton tour est terminé.' : 'Inscrit ✓ dans la feuille — ton tour est terminé. UK en a reçu une copie.');
       else if (r.statut === 'attente' && r.confirmation) msg('ok', 'Reçu ✓ — c\'est ton tour, mais UK vérifie d\'abord les choix de la personne avant toi. Ton bid s\'inscrira tout seul dès qu\'il les aura confirmés.');
       else if (r.statut === 'attente') msg('ok', `Pre-bid ✓ — ${r.avant ? `${r.avant} personne${r.avant > 1 ? 's' : ''} avant toi. ` : ''}Il s'inscrira tout seul à ton tour ; UK sera avisé s'il ne peut plus passer.` +
@@ -1821,7 +1854,7 @@ function demo() {
       ['2027-09-30', 'Journée nationale de la vérité et de la réconciliation'], ['2027-10-11', 'Action de grâce'], ['2027-11-11', 'Jour du Souvenir'],
       ['2027-12-25', 'Noël'], ['2027-12-26', 'Boxing Day'], ['2028-01-01', 'Jour de l\'An']],
     relache: [['2028-02-26', '2028-03-03', 'CSS des Affluents (probable, à confirmer)'], ['2028-03-04', '2028-03-12', 'La plupart des CSS (à confirmer)']],
-    opt: { n: 3, depuis: '2027-10-01' } };
+    opt: { n: 3, depuis: '2027-10-01', ot: { du: '2027-06-24', au: '2027-09-06', fds: 1 } } };
 }
 // « Plein écran »: opens a new tab and writes this same page into it (as on the schedule page: no web
 // address involved). Shown only inside the Wix frame.
