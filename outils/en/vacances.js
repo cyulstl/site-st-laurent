@@ -85,7 +85,7 @@
  'Your pre-bid is saved: it will be entered automatically at your turn. A new bid replaces it.'],
 ['Ton pre-bid n\'a pas pu être inscrit à ton tour (jours plus libres ou règle) : UK a été avisé. C\'est toujours ton tour : refais ton bid.',
  'Your pre-bid couldn\'t be entered at your turn (days no longer free, or a rule): UK has been told. It\'s still your turn: bid again.'],
-['Aucun jour choisi pour l\'instant.', 'No day chosen yet.'], ['1 jour', '1 day'], ['{n} jours', '{n} days'], ['enlever', 'remove'],
+['Aucun jour choisi pour l\'instant.', 'No day chosen yet.'], ['1 jour', '1 day'], ['{n} jours', '{n} days'], ['enlever', 'remove'], ['Tes choix :', 'Your picks:'],
 ['Pas encore envoyé : clique « Envoyer mon bid » plus bas. D\'ici là, tes jours restent gardés sur cet appareil.',
  'Not sent yet: click “Send my bid” below. Until then, your days stay saved on this device.'],
 ['Note pour UK (facultatif)', 'Note for UK (optional)'], ['Ton bid utilise ton overlap', 'Your bid uses your overlap'],
