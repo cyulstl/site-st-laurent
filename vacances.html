@@ -367,7 +367,7 @@ window.EN_PAGE = [
 ['cycle incomplet alors que 1 autre jour est libre ({d})', 'incomplete cycle while 1 other day is free ({d})'],
 ['cycle incomplet alors que {n} autres jours sont libres ({d})', 'incomplete cycle while {n} other days are free ({d})'],
 ['moins de {n} jours', 'fewer than {n} days'], ['ok', 'ok'], ['cycle complet', 'full cycle'],
-['cycle incomplet : les autres jours sont déjà pris', 'incomplete cycle: the other days are already taken'],
+['cycle incomplet : les autres jours sont déjà pris', 'incomplete cycle: the other days are already taken'], ['cycle incomplet : les autres jours ne sont pas disponibles', 'incomplete cycle: the other days aren\'t available'],
 ['cycle incomplet (permis à ce tour)', 'incomplete cycle (allowed this round)'],
 ['{d} : déjà au maximum, ton overlap sera utilisé', '{d}: already at the maximum, your overlap will be used'],
 ['1 jour au maximum : il faudrait ton overlap', '1 day at the maximum: you\'d need your overlap'],
@@ -436,7 +436,7 @@ window.EN_PAGE = [
 // shift trades
 ['date hors de l\'année de vacances', 'date outside the vacation year'], ['{ini} est en vacances ce jour-là', '{ini} is on vacation that day'],
 ['déjà un échange inscrit pour {ini} ce jour-là ({x})', 'already a trade entered for {ini} that day ({x})'],
-['{ini} ne travaille pas ce jour-là (cycle 5-4)', '{ini} doesn\'t work that day (5-4 cycle)'], ['{ini} travaille déjà ce jour-là', '{ini} already works that day'],
+['{ini} ne travaille pas ce jour-là (cycle 5-4)', '{ini} doesn\'t work that day (5-4 cycle)'], ['{ini} n\'est pas disponible ce jour-là', '{ini} isn\'t available that day'], ['Non disponible', 'Not available'], ['non disponible (absence)', 'not available (absence)'], ['{ini} travaille déjà ce jour-là', '{ini} already works that day'],
 ['Échange de quart', 'Shift trade'], ['+ Ajouter un échange', '+ Add a trade'],
 ['Pour inscrire dans la grille un échange de quart : qui travaille à la place de qui, et quel jour. Il est inscrit tout de suite s\'il est possible (sinon UK décide) ; UK en reçoit une copie.',
  'To enter a shift trade in the grid: who works instead of whom, and which day. It\'s entered right away if possible (otherwise UK decides); UK gets a copy.'],
@@ -536,7 +536,7 @@ window.EN_PAGE = [
           --bg: #FBF6E9; --surface: #F4E7C5; --card: #FFFDF6; --line: #D9C796; --line-strong: #B8A472; --grid: #EADFC1; --fg: #2B2414;
           --strong: #1F190C; --muted: #6B5D3A; --dim: #9C8D66; --accent: #2B5C8A; --on-accent: #FFFFFF; --accent-soft: #DCE6F0;
           --accent-soft-fg: #1F4468; --hover: #EFE5CA; --head-bg: #2B5C8A; --head-fg: #FFFFFF; --head-muted: #DCE6F0; --head-on-bg: #F4E7C5;
-          --head-on-fg: #1F4468; --cell: #FFFDF6; --cell-bd: #E2D5AF; --input-bd: #A8955F; --clic-bd: #8FB0CF; --off: #E7DDC2; --off-fg: #5E5236;
+          --head-on-fg: #1F4468; --cell: #FFFDF6; --cell-bd: #E2D5AF; --input-bd: #A8955F; --clic-bd: #8FB0CF; --off: #E7DDC2; --off-fg: #5E5236; --abs1: #DDD2B4; --abs2: #C6B992;
           --vac: #3E7D3A; --vac-fg: #FFFFFF; --sel1: #CFE3C2; --sel2: #F2F7EC; --sel-bd: #3E7D3A; --sel-fg: #234A20; --plein: #F2CF6B;
           --plein-fg: #4A3A00; --plein-off: #DDB447; --plein-bd: #E2BC4E; --ovlp: #C4483B; --ovlp-fg: #FFFFFF; --ovlp-off: #A3382D;
           --ovlp-soft: #F2C3BB; --ovlp-soft2: #FBE6E2; --ovlp-soft-bd: #E39E93; --ovlp-soft-fg: #5C1A12; --d3: #B67A12; --d3-soft: #F6E2B8;
@@ -549,7 +549,7 @@ window.EN_PAGE = [
           --bg: #1C1A14; --surface: #2A261B; --card: #24211A; --line: #4A4330; --line-strong: #6B5F3F; --grid: #332E23; --fg: #F1E6C8;
           --strong: #FBF3DE; --muted: #B3A57E; --dim: #7F7459; --accent: #7FB0E0; --on-accent: #0F1C2A; --accent-soft: #23384E;
           --accent-soft-fg: #A9CCEF; --hover: #2F2B21; --head-bg: #13202E; --head-fg: #F4E7C5; --head-muted: #B3A57E; --head-on-bg: #7FB0E0;
-          --head-on-fg: #0F1C2A; --cell: #24211A; --cell-bd: #3E3829; --input-bd: #6B5F3F; --clic-bd: #3F5E7E; --off: #3A3427; --off-fg: #B0A684;
+          --head-on-fg: #0F1C2A; --cell: #24211A; --cell-bd: #3E3829; --input-bd: #6B5F3F; --clic-bd: #3F5E7E; --off: #3A3427; --off-fg: #B0A684; --abs1: #3A3427; --abs2: #4E4535;
           --vac: #468142; --vac-fg: #FFFFFF; --sel1: #35512E; --sel2: #232B1C; --sel-bd: #8CCB7F; --sel-fg: #D3F0C9; --plein: #6B5414;
           --plein-fg: #FFE39A; --plein-off: #574410; --plein-bd: #85691C; --ovlp: #9B3A30; --ovlp-fg: #FFE2DD; --ovlp-off: #7E2E26;
           --ovlp-soft: #4A2420; --ovlp-soft2: #2E1A17; --ovlp-soft-bd: #7A3A32; --ovlp-soft-fg: #FFD3CC; --d3: #E3A43A; --d3-soft: #3D2E12;
@@ -634,6 +634,7 @@ window.EN_PAGE = [
   td.j { background: var(--cell); color: var(--strong); }
   td.j.tr { background: var(--tour-row); }          /* whose turn */
   td.j.off { background: var(--off); color: var(--off-fg); }   /* day off (5-4 cycle) */
+  td.j.abs { background: repeating-linear-gradient(135deg, var(--abs1) 0 3px, var(--abs2) 3px 6px); }   /* not available: a long leave, « — » in the sheet (UK, Dec 29) */
   td.j.cj { background: var(--plein); color: var(--plein-fg); }   /* day at the maximum */
   td.j.cr { background: var(--ovlp); color: var(--ovlp-fg); }     /* over the maximum (overlap used) */
   tr.tot td.j.t3 { background: var(--d3-cell); color: var(--d3-fg); font-weight: 700; }   /* one of the days at 3 */
@@ -871,6 +872,8 @@ window.EN_PAGE = [
   .infofer span { display: block; font-size: 12px; color: var(--muted); }
   .cal td.off { background: var(--off); border-color: var(--off); }
   .cal td.off .n { color: var(--off-fg); }
+  .cal td.abs { background: repeating-linear-gradient(135deg, var(--abs1) 0 5px, var(--abs2) 5px 10px); border-color: var(--off); }
+  .cal td.abs .n { color: var(--off-fg); }
   .cal td.cj { background: var(--plein); border-color: var(--plein-bd); }
   .cal td.cj .n, .cal td.cj .pl, .cal td.cj .x { color: var(--plein-fg); }
   .cal td.cr { background: var(--ovlp-soft); border-color: var(--ovlp-soft-bd); }
@@ -985,6 +988,19 @@ function selReprendre() {
   try { (JSON.parse(mem.get('sel.' + S.moi) || '[]') || []).map(idxDe).filter(k => k >= 0 && k < S.d.n).forEach(k => S.sel.add(k)); } catch (e) { /* illisible */ }
 }
 const estVac = v => /^\d+$/.test(String(v || ''));
+// « — » in the sheet (on the person's work days): not available that day, a long leave (UK, Dec 29) — no bid, no trade
+const estAbs = v => /^(—|–|-|abs|absent)$/i.test(String(v || '').trim());
+// …and their days off inside such a leave: a run of days off with « — » on both sides (or the start / end of the year)
+function absent(p, k) {
+  if (estAbs(p.j[k])) return true;
+  if (p.j[k] || baseTravail(p, k) !== false) return false;
+  let a = k - 1, b = k + 1;
+  while (a >= 0 && baseTravail(p, a) === false && !p.j[a]) a--;
+  while (b < S.d.n && baseTravail(p, b) === false && !p.j[b]) b++;
+  if (a < 0 && b >= S.d.n) return false;
+  return (a < 0 || estAbs(p.j[a])) && (b >= S.d.n || estAbs(p.j[b]));
+}
+const groupeAbs = g => g.gens.some(p => Object.values(p.j || {}).some(estAbs));
 // base 5-4 pattern of a person (work = true), from the cycle start date
 function baseTravail(p, k) { if (!p.cy) return null; return mod9(k - idxDe(p.cy)) < 5; }
 // work that day, taking shift exchanges written in the grid into account
@@ -992,6 +1008,7 @@ function baseTravail(p, k) { if (!p.cy) return null; return mod9(k - idxDe(p.cy)
 //  for that colleague)
 function travaille(g, p, k) {
   const v = p.j[k], base = baseTravail(p, k);
+  if (estAbs(v)) return false;
   if (v && !estVac(v)) return !base;
   if (!base && pourQui(g, p, k)) return true;                        // the small mention isn't in their row
   return base;
@@ -1243,7 +1260,8 @@ function grille(el, a0, b0) {
     for (let k = a0; k <= b0; k++) {
       const v = p.j[k], base = baseTravail(p, k), col = etatCol(g, k);
       let cls, txt = '', titre = '';
-      if (v && !estVac(v)) {
+      if (absent(p, k)) { cls = 'abs'; titre = T('Non disponible'); }
+      else if (v && !estVac(v)) {
         if (p.cy && base) { cls = 'ech'; titre = T(`${v} travaille à la place de ${p.i}`); } else { cls = 'pour'; titre = T(`${p.i} travaille pour ${v}`); }
         txt = esc(v);
       } else if (estVac(v)) {
@@ -1298,7 +1316,8 @@ function cellulesMois(g, p, a, b) {
     const cls = [dow === 0 || dow === 6 ? 'we' : '', f ? 'fer' : r ? 'rel' : ''];
     const titre = [jour(x), f ? T('Férié payé 1,5x : ' + f) : '', r ? T('Relâche : ' + r[2]) : ''];
     let txt = '';
-    if (v && !estVac(v)) {
+    if (absent(p, k)) { cls.push('abs'); titre.push(T('Non disponible')); }
+    else if (v && !estVac(v)) {
       if (p.cy && base) { cls.push('ech'); titre.push(T(`${v} travaille à la place de ${p.i}`)); } else { cls.push('pour'); titre.push(T(`${p.i} travaille pour ${v}`)); }
       txt = esc(v);
     } else if (estVac(v)) {
@@ -1364,14 +1383,14 @@ function afficherLegende() {
   const legCal = () => it('background:var(--vac)', 'mes vacances (le chiffre = le tour)') + it(hachure, 'mon bid (pas encore dans la feuille)') +
     it('background:var(--cell);box-shadow:inset 0 0 0 1px var(--clic-bd)', mobile() ? 'jour de travail : touche pour choisir' : 'jour de travail : clique pour choisir') +
     `<span><b class="pl">2</b>places libres</span>` + it('background:var(--plein)', 'jour au maximum') + it('background:var(--ovlp-soft)', 'overlap utilisé ce jour-là') +
-    it('background:var(--off)', 'congé (cycle 5-4)') + `<span><b class="fp">${T('Férié')}</b>${T('jour férié')}</span>` + it('background:var(--rel)', 'relâche');
+    it('background:var(--off)', 'congé (cycle 5-4)') + (groupeAbs(grp()) ? it('background:repeating-linear-gradient(135deg,var(--abs1) 0 3px,var(--abs2) 3px 6px)', 'non disponible (absence)') : '') + `<span><b class="fp">${T('Férié')}</b>${T('jour férié')}</span>` + it('background:var(--rel)', 'relâche');
   if (!mobile() && seulMoi()) { el.innerHTML = legCal(); return; }
   if (mobile()) {                   // a short legend, folded (kept open or closed on the device)
     const g = grp(), cal = !!seulMoi();
     const h = cal
       ? legCal()
       : it('background:var(--vac)', 'vacances (le chiffre = le tour)') + it('background:var(--plein)', 'jour au maximum') + it('background:var(--ovlp)', 'overlap utilisé') +
-        (g.pool > 0 ? it('background:var(--d3-cell)', 'jour à 3 (contrôleurs, premier arrivé)') : '') + it('background:var(--off)', 'congé (cycle 5-4)') +
+        (g.pool > 0 ? it('background:var(--d3-cell)', 'jour à 3 (contrôleurs, premier arrivé)') : '') + it('background:var(--off)', 'congé (cycle 5-4)') + (groupeAbs(grp()) ? it('background:repeating-linear-gradient(135deg,var(--abs1) 0 3px,var(--abs2) 3px 6px)', 'non disponible (absence)') : '') +
         it('background:var(--tour-g)', 'à son tour') + it(hachure, 'mon bid (pas encore dans la feuille)') + it('background:var(--vo)', 'pris sur un congé (à vérifier)') +
         it('background:var(--fer)', 'férié') + it('background:var(--rel)', 'relâche') + it('background:var(--we)', 'fin de semaine');
     el.innerHTML = `<details class="leg-d" data-mem="leg"${mem.get('leg') ? ' open' : ''}><summary>Légende</summary><div class="leg-l">${h}</div></details>`;
@@ -1380,7 +1399,7 @@ function afficherLegende() {
   el.innerHTML =
     it('background:var(--vac)', 'vacances (le chiffre = le tour)') + it('background:linear-gradient(90deg,var(--plein) 50%,var(--plein-off) 50%);box-shadow:inset 0 0 0 1px var(--plein-bd)', 'jour au maximum (plus foncé : en congé)') +
     it('background:var(--ovlp)', 'overlap utilisé') + it('background:var(--d3-cell)', 'jour à 3 (contrôleurs, premier arrivé)') + it('background:var(--off)', 'congé (cycle 5-4)') +
-    it('background:var(--off);box-shadow:inset 0 0 0 1px var(--line-strong)', 'initiales : le collègue travaille à sa place') +
+    it('background:var(--off);box-shadow:inset 0 0 0 1px var(--line-strong)', 'initiales : le collègue travaille à sa place') + (groupeAbs(grp()) ? it('background:repeating-linear-gradient(135deg,var(--abs1) 0 3px,var(--abs2) 3px 6px)', 'non disponible (absence)') : '') +
     it('background:var(--vo)', 'pris sur un congé (à vérifier)') + it('background:var(--tour-g)', 'à son tour') +
     it('background:repeating-linear-gradient(135deg,var(--sel1) 0 4px,var(--sel2) 4px 8px);box-shadow:inset 0 0 0 1px var(--sel-bd)', 'mon bid (pas encore dans la feuille)') +
     it('background:var(--fer)', 'férié') + it('background:var(--rel)', 'relâche') + it('background:var(--we)', 'fin de semaine');
@@ -1412,7 +1431,7 @@ function analyse() {
     const libres = x.c.filter(k => !S.sel.has(k) && etatJour(g, p, k) === 'libre');
     if (complet && libres.length) msgs.push(['w', `cycle incomplet alors que ${libres.length} autre${libres.length > 1 ? 's' : ''} jour${libres.length > 1 ? 's sont libres' : ' est libre'} (${libres.map(k => jour(dateDe(k))).join(', ')})`]);
     if (parCycles && ks.length < R.minJours) msgs.push(['w', `moins de ${R.minJours} jours`]);
-    if (!msgs.length) msgs.push(['ok', !parCycles ? 'ok' : ks.length === 5 ? 'cycle complet' : complet ? 'cycle incomplet : les autres jours sont déjà pris' : 'cycle incomplet (permis à ce tour)']);
+    if (!msgs.length) msgs.push(['ok', !parCycles ? 'ok' : ks.length === 5 ? 'cycle complet' : complet ? (x.c.some(k => !S.sel.has(k) && absent(p, k)) ? 'cycle incomplet : les autres jours ne sont pas disponibles' : 'cycle incomplet : les autres jours sont déjà pris') : 'cycle incomplet (permis à ce tour)']);
     return { ks, msgs, ovKs };
   });
   // days already at the maximum: within the overlaps left, the overlap is simply used (the pick goes through);
@@ -1534,10 +1553,12 @@ S.ech = []; S.echOuvert = false; S.echF = { d: '', qui: '', pour: '' };
 function verifEchange(g, l) {
   const k = idxDe(l.d), P = g.gens.find(x => x.i === l.pour), Q = g.gens.find(x => x.i === l.qui), out = [];
   if (!(k >= 0 && k < S.d.n)) return [['x', 'date hors de l\'année de vacances']];
-  if (estVac(P.j[k])) out.push(['w', `${P.i} est en vacances ce jour-là`]);
+  if (absent(P, k)) out.push(['w', `${P.i} n'est pas disponible ce jour-là`]);
+  else if (estVac(P.j[k])) out.push(['w', `${P.i} est en vacances ce jour-là`]);
   else if (P.j[k]) out.push(['w', `déjà un échange inscrit pour ${P.i} ce jour-là (${P.j[k]})`]);
   else if (baseTravail(P, k) === false) out.push(['w', `${P.i} ne travaille pas ce jour-là (cycle 5-4)`]);
-  if (baseTravail(Q, k)) out.push(['w', `${Q.i} travaille déjà ce jour-là`]);
+  if (absent(Q, k)) out.push(['w', `${Q.i} n'est pas disponible ce jour-là`]);
+  else if (baseTravail(Q, k)) out.push(['w', `${Q.i} travaille déjà ce jour-là`]);
   if (estVac(Q.j[k])) out.push(['w', `${Q.i} est en vacances ce jour-là`]);
   return out.length ? out : [['ok', 'ok']];
 }

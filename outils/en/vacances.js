@@ -37,7 +37,7 @@
 ['cycle incomplet alors que 1 autre jour est libre ({d})', 'incomplete cycle while 1 other day is free ({d})'],
 ['cycle incomplet alors que {n} autres jours sont libres ({d})', 'incomplete cycle while {n} other days are free ({d})'],
 ['moins de {n} jours', 'fewer than {n} days'], ['ok', 'ok'], ['cycle complet', 'full cycle'],
-['cycle incomplet : les autres jours sont déjà pris', 'incomplete cycle: the other days are already taken'],
+['cycle incomplet : les autres jours sont déjà pris', 'incomplete cycle: the other days are already taken'], ['cycle incomplet : les autres jours ne sont pas disponibles', 'incomplete cycle: the other days aren\'t available'],
 ['cycle incomplet (permis à ce tour)', 'incomplete cycle (allowed this round)'],
 ['{d} : déjà au maximum, ton overlap sera utilisé', '{d}: already at the maximum, your overlap will be used'],
 ['1 jour au maximum : il faudrait ton overlap', '1 day at the maximum: you\'d need your overlap'],
@@ -106,7 +106,7 @@
 // shift trades
 ['date hors de l\'année de vacances', 'date outside the vacation year'], ['{ini} est en vacances ce jour-là', '{ini} is on vacation that day'],
 ['déjà un échange inscrit pour {ini} ce jour-là ({x})', 'already a trade entered for {ini} that day ({x})'],
-['{ini} ne travaille pas ce jour-là (cycle 5-4)', '{ini} doesn\'t work that day (5-4 cycle)'], ['{ini} travaille déjà ce jour-là', '{ini} already works that day'],
+['{ini} ne travaille pas ce jour-là (cycle 5-4)', '{ini} doesn\'t work that day (5-4 cycle)'], ['{ini} n\'est pas disponible ce jour-là', '{ini} isn\'t available that day'], ['Non disponible', 'Not available'], ['non disponible (absence)', 'not available (absence)'], ['{ini} travaille déjà ce jour-là', '{ini} already works that day'],
 ['Échange de quart', 'Shift trade'], ['+ Ajouter un échange', '+ Add a trade'],
 ['Pour inscrire dans la grille un échange de quart : qui travaille à la place de qui, et quel jour. Il est inscrit tout de suite s\'il est possible (sinon UK décide) ; UK en reçoit une copie.',
  'To enter a shift trade in the grid: who works instead of whom, and which day. It\'s entered right away if possible (otherwise UK decides); UK gets a copy.'],
