@@ -345,11 +345,11 @@ window.EN_PAGE = [
 ['{n} jour à {a} (sur {t}) : il en restera {r}', '{n} day at {a} (out of {t}): {r} will be left'], ['{n} jours à {a} (sur {t}) : il en restera {r}', '{n} days at {a} (out of {t}): {r} will be left'],
 ['Maximum {n} par jour · {m} overlaps par personne', 'Maximum {n} per day · {m} overlaps per person'],
 // grid (through T())
-['Afficher Ordre, Pris, Solde et Ovlp.', 'Show Order, Used, Left and Ovlp.'],
-['Masquer Ordre, Pris, Solde et Ovlp. (garder les initiales)', 'Hide Order, Used, Left and Ovlp. (keep the initials)'],
+['Afficher Ordre, Crédits, Pris, Solde et Ovlp.', 'Show Order, Credits, Used, Left and Ovlp.'],
+['Masquer Ordre, Crédits, Pris, Solde et Ovlp. (garder les initiales)', 'Hide Order, Credits, Used, Left and Ovlp. (keep the initials)'],
 ['Afficher les colonnes', 'Show the columns'], ['Masquer les colonnes', 'Hide the columns'],
 ['Mode sombre', 'Dark mode'], ['Mode clair', 'Light mode'],
-['Ordre', 'Order'], ['Ini.', 'Ini.'], ['Jours de vacances pris', 'Vacation days taken'], ['Pris', 'Used'],
+['Ordre', 'Order'], ['Ini.', 'Ini.'], ['Créd.', 'Cred.'], ['Crédits de l\'année : jours de vacances au départ', 'The year\'s credits: vacation days at the start'], ['Jours de vacances pris', 'Vacation days taken'], ['Pris', 'Used'],
 ['Jours qu\'il reste (crédits − pris)', 'Days left (credits − taken)'], ['Solde', 'Left'], ['Overlaps restants', 'Overlaps left'], ['Ovlp.', 'Ovlp.'],
 ['Férié payé 1,5x : {f}', 'Stat holiday paid 1.5x: {f}'], ['Relâche : {r}', 'Spring break: {r}'],
 ['{n} en vacances : overlap utilisé', '{n} on vacation: overlap used'], ['{n} en vacances : maximum atteint', '{n} on vacation: maximum reached'],
@@ -621,9 +621,10 @@ window.EN_PAGE = [
   .g0 { left: 0; width: 44px; min-width: 44px; color: var(--muted); }
   .g1 { left: 44px; width: 40px; min-width: 40px; font-weight: 600; color: var(--strong); }
   tr.p .g1 { font-family: var(--f-num); }
-  .g2 { left: 84px; width: 38px; min-width: 38px; text-align: right; }
-  .g3 { left: 122px; width: 44px; min-width: 44px; text-align: right; }
-  .g4 { left: 166px; width: 42px; min-width: 42px; text-align: right; border-right: 1px solid var(--line-strong); }
+  .gc { left: 84px; width: 40px; min-width: 40px; text-align: right; }   /* the year's credits, always shown (UK, Dec 29) */
+  .g2 { left: 124px; width: 38px; min-width: 38px; text-align: right; }
+  .g3 { left: 162px; width: 44px; min-width: 44px; text-align: right; }
+  .g4 { left: 206px; width: 42px; min-width: 42px; text-align: right; border-right: 1px solid var(--line-strong); }
   tr.p:hover td.g { background: var(--hover); }
   tr.p.tour td.g { background: var(--tour-g); font-weight: 700; }
   tr.p.fini td.g1::after { content: ' ✓'; color: var(--ok); font-weight: 400; }
@@ -732,10 +733,10 @@ window.EN_PAGE = [
   #ech h2 .ouvrir { margin-left: 8px; font-family: var(--f-txt); font-size: 13px; vertical-align: 1px; }
   @media (max-width: 600px) {
     .grille { max-height: none; margin: 8px 8px 0; } .tour, .dem, .leg, .mois { margin-left: 8px; margin-right: 8px; }
-    .g0, .g3 { display: none; } .g1 { left: 0; } .g2 { left: 40px; } .g4 { left: 78px; }   /* narrow: Ini., Pris, Ovlp. only */
+    .g0, .g3 { display: none; } .g1 { left: 0; } .gc { left: 40px; } .g2 { left: 80px; } .g4 { left: 118px; }   /* narrow: Ini., Créd., Pris, Ovlp. only */
   }
   /* « » in the top-left corner: fold the frozen columns down to Ini. only (remembered on the device) */
-  .grille.replie .g0, .grille.replie .g2, .grille.replie .g3, .grille.replie .g4 { display: none; }
+  .grille.replie .g0, .grille.replie .gc, .grille.replie .g2, .grille.replie .g3, .grille.replie .g4 { display: none; }
   .grille.replie .g1 { left: 0; border-right: 1px solid var(--line-strong); }
   button.plier { border: 1px solid var(--line); background: var(--card); color: var(--accent); border-radius: var(--r); font-family: inherit; font-weight: 700; font-size: 12px; line-height: 14px;
                  padding: 0 6px; cursor: pointer; }
@@ -809,10 +810,11 @@ window.EN_PAGE = [
   body.mobile .g0 { display: none; }
   body.mobile .g1 { left: 0; width: 36px; min-width: 36px; padding: 0 4px; border-right: 1px solid var(--line-strong); }
   body.mobile .grille:not(.replie) .g1 { border-right: 0; }
-  body.mobile .grille:not(.replie) .g2, body.mobile .grille:not(.replie) .g3, body.mobile .grille:not(.replie) .g4 { display: table-cell; padding: 0 3px; }
-  body.mobile .g2 { left: 36px; width: 30px; min-width: 30px; }
-  body.mobile .g3 { left: 66px; width: 40px; min-width: 40px; }
-  body.mobile .g4 { left: 106px; width: 34px; min-width: 34px; }
+  body.mobile .grille:not(.replie) .gc, body.mobile .grille:not(.replie) .g2, body.mobile .grille:not(.replie) .g3, body.mobile .grille:not(.replie) .g4 { display: table-cell; padding: 0 3px; }
+  body.mobile .gc { left: 36px; width: 32px; min-width: 32px; }
+  body.mobile .g2 { left: 68px; width: 30px; min-width: 30px; }
+  body.mobile .g3 { left: 98px; width: 40px; min-width: 40px; }
+  body.mobile .g4 { left: 138px; width: 34px; min-width: 34px; }
   body.mobile button.plier { line-height: 18px; padding: 0 7px; }   /* phone (UK, Dec 24): the « / » button again, instead of the switch */
   body.mobile .leg { margin: 6px 8px 0; font-size: 11.5px; }
   .leg-d { width: 100%; }
@@ -1214,7 +1216,7 @@ function afficherTour() {
 }
 
 // the grid is marked data-notr (thousands of cells: the FR/EN switch skips it); its few words go through T() here instead
-const boutonPlier = () => `<button class="plier" data-plier title="${T(S.replie ? 'Afficher Ordre, Pris, Solde et Ovlp.' : 'Masquer Ordre, Pris, Solde et Ovlp. (garder les initiales)')}" ` +
+const boutonPlier = () => `<button class="plier" data-plier title="${T(S.replie ? 'Afficher Ordre, Crédits, Pris, Solde et Ovlp.' : 'Masquer Ordre, Crédits, Pris, Solde et Ovlp. (garder les initiales)')}" ` +
   `aria-label="${T(S.replie ? 'Afficher les colonnes' : 'Masquer les colonnes')}">${S.replie ? '»' : '«'}</button>`;
 // bureau: the whole year; mobile: the month shown (« Afficher juste moi »: my month as a calendar)
 function afficherGrille() {
@@ -1228,9 +1230,9 @@ function grille(el, a0, b0) {
   const d = S.d, g = grp(), mm = moiDe(), seul = seulMoi();
   const fer = new Map((d.feries || []).map(([x, n]) => [x, n]));
   const rel = k => (d.relache || []).find(([a, b]) => dateDe(k) >= a && dateDe(k) <= b);
-  const vide = '<th class="g g0"></th><th class="g g1"></th><th class="g g2"></th><th class="g g3"></th><th class="g g4"></th>';
+  const vide = '<th class="g g0"></th><th class="g g1"></th><th class="g gc"></th><th class="g g2"></th><th class="g g3"></th><th class="g g4"></th>';
   let m = '<tr class="m">' + vide.replace('<th class="g g1"></th>', `<th class="g g1">${boutonPlier()}</th>`);
-  let n = `<tr class="n"><th class="g g0">${T('Ordre')}</th><th class="g g1">${T('Ini.')}</th><th class="g g2" title="${T('Jours de vacances pris')}">${T('Pris')}</th>` +
+  let n = `<tr class="n"><th class="g g0">${T('Ordre')}</th><th class="g g1">${T('Ini.')}</th><th class="g gc" title="${T('Crédits de l\'année : jours de vacances au départ')}">${T('Créd.')}</th><th class="g g2" title="${T('Jours de vacances pris')}">${T('Pris')}</th>` +
     `<th class="g g3" title="${T('Jours qu\'il reste (crédits − pris)')}">${T('Solde')}</th><th class="g g4" title="${T('Overlaps restants')}">${T('Ovlp.')}</th>`;
   let w = '<tr class="w">' + vide;
   const mdeb = k => dateDe(k).slice(8) === '01' ? ' mdeb' : '';
@@ -1255,7 +1257,7 @@ function grille(el, a0, b0) {
     const cl = ['p', moi ? 'moi' : '', p.fini ? 'fini' : '', tour ? 'tour' : '', p.form || !p.cy ? 'form' : ''].filter(Boolean).join(' ');
     const solde = parseFloat(String(p.solde).replace(',', '.'));
     let h = `<tr class="${cl}" data-i="${esc(p.i)}"><td class="g g0">${esc(p.o)}</td><td class="g g1">${esc(p.i)}</td>` +
-      `<td class="g g2">${p.pris || ''}</td><td class="g g3${solde < 0 ? ' neg' : ''}">${esc(p.solde || '')}</td>` +
+      `<td class="g gc">${esc(p.dispo || '')}</td><td class="g g2">${p.pris || ''}</td><td class="g g3${solde < 0 ? ' neg' : ''}">${esc(p.solde || '')}</td>` +
       `<td class="g g4${p.form || !p.cy ? '' : p.ov < 0 ? ' ovneg' : p.ov === 0 ? ' ov0' : ''}">${p.form || !p.cy ? '' : p.ov}</td>`;
     for (let k = a0; k <= b0; k++) {
       const v = p.j[k], base = baseTravail(p, k), col = etatCol(g, k);
@@ -1283,8 +1285,8 @@ function grille(el, a0, b0) {
     }
     return h + '</tr>';
   }).join('');
-  const sep = `<tr class="sep"><td class="g g0"></td><td class="g g1"></td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td><td colspan="${b0 - a0 + 1}"></td></tr>`;
-  const ligne = (cls, lab, titre, cell) => `<tr class="tot ${cls}"><td class="g g0"></td><td class="g g1" title="${titre}">${lab}</td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td>` +
+  const sep = `<tr class="sep"><td class="g g0"></td><td class="g g1"></td><td class="g gc"></td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td><td colspan="${b0 - a0 + 1}"></td></tr>`;
+  const ligne = (cls, lab, titre, cell) => `<tr class="tot ${cls}"><td class="g g0"></td><td class="g g1" title="${titre}">${lab}</td><td class="g gc"></td><td class="g g2"></td><td class="g g3"></td><td class="g g4"></td>` +
     Array.from({ length: b0 - a0 + 1 }, (_, x) => cell(a0 + x)).join('') + '</tr>';
   const bas = ligne('', T('Vac.'), T('En vacances'), k => `<td class="j ${etatCol(g, k)}${mdeb(k)}">${g.enVac[k] || ''}</td>`) +
     ligne('places', T('Libres'), T('Places restantes'), k => `<td class="j${etatCol(g, k) === 'cr' ? ' crb' : ''}${mdeb(k)}">${g.places[k] || 0}</td>`) +
