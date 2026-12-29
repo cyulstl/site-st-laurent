@@ -329,9 +329,6 @@ window.EN_PAGE = [
 ['Noël', 'Christmas'], ['Lendemain de Noël', 'Boxing Day'], ['Journée nationale des patriotes', 'National Patriots\' Day'],
 ['↻ Nouvelle version de cette page : cliquez ici pour recharger', '↻ New version of this page: click here to reload'],
 ['Vacances — St-Laurent', 'Vacation — St-Laurent'], ['Vacances — sélection', 'Vacation bid'],
-['TEST EN COURS', 'TEST IN PROGRESS'],
-['Données fictives : ce ne sont pas les vrais choix de vacances. Ne pas en tenir compte. La vraie sélection sera annoncée par UK.',
- 'Fake data: these aren\'t the real vacation picks. Ignore them. UK will announce the real selection.'],
 ['Je suis :', 'I am:'], ['Ouvrir la sélection dans un nouvel onglet, sur toute la largeur de l\'écran', 'Open the bid in a new tab, full screen width'],
 ['⤢ Plein écran', '⤢ Full screen'], ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
 ['Surveillants', 'Supervisors'],
@@ -547,7 +544,6 @@ window.EN_PAGE = [
           --we-fg: #2B2414; --we-num: #3B6631; --fer: #F0C4BB; --fer-fg: #2B2414; --rel: #E2D6EF; --rel-fg: #4E2E73; --ok: #2F6B2B; --wait: #8A5A00;
           --x: #B03A2E; --ok-bg: #E3EED9; --ok-bd: #B9D3A6; --ok-fg: #24501F; --warn-bg: #FAEBC4; --warn-fg: #6B4600; --x-bg: #F8DDD8; --conf-bg: #F6D3A8; --conf-bd: #D27F2A; --conf-fg: #5E2F00;
           --x-bd: #E9B1A8; --x-fg: #7A1F16; --mode-bd: #C98A1B; --mode-bg: #F6E2B8; --mode-fg: #6B4600; --mode-on-bg: #8A5A00; --mode-on-fg: #FFFFFF;
-          --test-bd: #D9A21B; --test-bg: #FAEBC4; --test-b: #7A4E00; --test-fg: #2B2414; --test-s1: #D9A21B; --test-s2: #2B2414;
           --head-pill-bd: rgba(255,255,255,.55); --head-hover: rgba(255,255,255,.14); --head-err: #FFD9D2; }
   html.sombre { color-scheme: dark;
           --bg: #1C1A14; --surface: #2A261B; --card: #24211A; --line: #4A4330; --line-strong: #6B5F3F; --grid: #332E23; --fg: #F1E6C8;
@@ -561,7 +557,6 @@ window.EN_PAGE = [
           --we-fg: #B9D9A8; --we-num: #9CCB8C; --fer: #4A2722; --fer-fg: #FFD9D2; --rel: #33284A; --rel-fg: #D9C6F5; --ok: #8CCB7F; --wait: #E3A43A;
           --x: #F0897C; --ok-bg: #1F3320; --ok-bd: #35512E; --ok-fg: #A8DB9C; --warn-bg: #3D2E12; --warn-fg: #FFCF7D; --x-bg: #3F1D1A; --conf-bg: #4A2B10; --conf-bd: #A8621F; --conf-fg: #FFC88E;
           --x-bd: #6B3029; --x-fg: #FFB4A8; --mode-bd: #E3A43A; --mode-bg: #3D2E12; --mode-fg: #FFCF7D; --mode-on-bg: #E3A43A; --mode-on-fg: #1C1A14;
-          --test-bd: #C98A1B; --test-bg: #33270F; --test-b: #FFCF7D; --test-fg: #F1E6C8; --test-s1: #C98A1B; --test-s2: #0F0D09;
           --head-pill-bd: rgba(244,231,197,.4); --head-hover: rgba(244,231,197,.1); --head-err: #FFB4A8; }
   :root { --cw: 22px; --r: 2px;
           --f-txt: "Atkinson Hyperlegible", Roboto, "Segoe UI", Arial, sans-serif;
@@ -745,12 +740,6 @@ window.EN_PAGE = [
                  padding: 0 6px; cursor: pointer; }
   button.plier:hover { background: var(--accent-soft); border-color: var(--accent); }
   /* bandeau TEST (à enlever quand la vraie sélection commence) */
-  .bandeau-test { margin: 10px 16px 0; border-radius: var(--r); overflow: hidden; border: 2px solid var(--test-bd); background: var(--test-bg); }
-  .bandeau-test .ruban { height: 10px; background: repeating-linear-gradient(135deg, var(--test-s1) 0 14px, var(--test-s2) 14px 28px); }
-  .bandeau-test .txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 16px 14px; }
-  .bandeau-test b { font-family: var(--f-num); font-size: 22px; font-weight: 700; letter-spacing: .06em; color: var(--test-b); }
-  .bandeau-test span { font-size: 15px; line-height: 1.45; color: var(--test-fg); }
-  @media (max-width: 600px) { .bandeau-test { margin: 8px 8px 0; } .bandeau-test b { font-size: 19px; } .bandeau-test span { font-size: 14px; } }
 
   #stlLang.rangee { background: var(--card); border-color: var(--line); border-radius: var(--r); font-family: var(--f-txt); }
   #stlLang.rangee button { color: var(--muted); }
@@ -802,11 +791,6 @@ window.EN_PAGE = [
   body.mobile .onglets button { padding: 4px 10px; font-size: 13px; }
   body.mobile label.moi { font-size: 14px; }
   body.mobile input, body.mobile select, body.mobile textarea { font-size: 16px; }   /* iPhone zooms in on smaller text fields */
-  body.mobile .bandeau-test { margin: 6px 8px 0; border-width: 1.5px; }
-  body.mobile .bandeau-test .ruban { height: 6px; }
-  body.mobile .bandeau-test .txt { padding: 5px 10px 7px; gap: 0 10px; }
-  body.mobile .bandeau-test b { font-size: 14px; }
-  body.mobile .bandeau-test span { font-size: 12px; line-height: 1.35; }
   body.mobile .tour { margin: 8px 8px 4px; padding: 6px 10px; font-size: 13px; line-height: 1.45; }
   body.mobile .tour b.qui { font-size: 14.5px; }
   body.mobile .tour .suivants { font-size: 12px; }
@@ -912,9 +896,6 @@ window.EN_PAGE = [
 </style>
 </head>
 <body>
-<!-- TEST : enlever ce bandeau quand la vraie sélection commence -->
-<div class="bandeau-test" role="note"><div class="ruban"></div><div class="txt"><b>TEST EN COURS</b>
-  <span>Données fictives : ce ne sont pas les vrais choix de vacances. Ne pas en tenir compte. La vraie sélection sera annoncée par UK.</span></div></div>
 <header data-langue-ici>
   <h1>Vacances — sélection</h1>
   <span class="etat" id="etat">Chargement…</span>

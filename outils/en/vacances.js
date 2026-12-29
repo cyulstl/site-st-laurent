@@ -1,7 +1,4 @@
 ['Vacances — St-Laurent', 'Vacation — St-Laurent'], ['Vacances — sélection', 'Vacation bid'],
-['TEST EN COURS', 'TEST IN PROGRESS'],
-['Données fictives : ce ne sont pas les vrais choix de vacances. Ne pas en tenir compte. La vraie sélection sera annoncée par UK.',
- 'Fake data: these aren\'t the real vacation picks. Ignore them. UK will announce the real selection.'],
 ['Je suis :', 'I am:'], ['Ouvrir la sélection dans un nouvel onglet, sur toute la largeur de l\'écran', 'Open the bid in a new tab, full screen width'],
 ['⤢ Plein écran', '⤢ Full screen'], ['Fenêtre bloquée par le navigateur', 'Window blocked by the browser'],
 ['Surveillants', 'Supervisors'],
